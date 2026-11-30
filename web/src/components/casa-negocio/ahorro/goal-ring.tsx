@@ -3,7 +3,6 @@ import Link from "next/link";
 import { cnAhorroRecipes } from "@/design-system/recipes/casa-negocio-ahorro-arqueo";
 import { pesos } from "@/features/casa-negocio/domain";
 
-import { CASA_NEGOCIO_HREF } from "../shell/rail-items";
 
 /**
  * SVG geometry of the canvas ring (viewBox units, not visual tokens): a
@@ -70,7 +69,7 @@ export function GoalRing({
             <div className={cnAhorroRecipes.goalDetail}>{meta.falta > 0 ? `Faltan ${pesos(meta.falta)}` : "Meta cumplida"}</div>
           </>
         ) : puedeConfigurar ? (
-          <Link href={`${CASA_NEGOCIO_HREF}/configuracion`} className={cnAhorroRecipes.goalLink}>
+          <Link href="/casa/configuracion" className={cnAhorroRecipes.goalLink}>
             Poner una meta
           </Link>
         ) : null}

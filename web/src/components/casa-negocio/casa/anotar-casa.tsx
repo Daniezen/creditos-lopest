@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { anotarMovimientoAction } from "@/app/(casa-negocio)/casa-negocio/casa/actions";
+import { anotarMovimientoAction } from "@/app/(casa-negocio)/_acciones/casa";
 import { cnCardRecipes, cnFormRecipes } from "@/design-system/recipes/casa-negocio-libros";
 import type { VistaCasa } from "@/server/casa-negocio/vista-casa";
 

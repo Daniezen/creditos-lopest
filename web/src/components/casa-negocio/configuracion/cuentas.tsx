@@ -8,7 +8,7 @@ import {
   editarConfiguracionAction,
   editarCuentaAction,
   eliminarCuentaAction,
-} from "@/app/(casa-negocio)/casa-negocio/configuracion/actions";
+} from "@/app/(casa-negocio)/_acciones/configuracion";
 import { formatMoney } from "@/components/casa-negocio/shared/format";
 import { cnConfigRecipes as r } from "@/design-system/recipes/casa-negocio-configuracion";
 import { GRUPOS_CUENTA, TIPOS_CUENTA } from "@/features/casa-negocio/schemas";
@@ -41,18 +41,22 @@ const ARRANQUE = "2026-12-01";
  * account is chosen («Poner una meta» in Ahorro leads here).
  */
 export function Cuentas({
-  cuentas,
+  cuentas: todas,
   configuracion,
   puedeConfigurar,
   hoy,
+  grupo,
 }: {
   cuentas: CuentaConfig[];
   configuracion: VistaConfiguracion["configuracion"];
   puedeConfigurar: boolean;
   hoy: string;
+  /** The module's accounts only (Negocio or Casa); a new account joins this group. */
+  grupo?: (typeof GRUPOS_CUENTA)[number];
 }) {
   const [edicion, setEdicion] = useState<Edicion>(null);
   const [verArchivadas, setVerArchivadas] = useState(false);
+  const cuentas = grupo ? todas.filter((c) => c.grupo === grupo) : todas;
   const activas = cuentas.filter((c) => !c.archivada);
   const archivadas = cuentas.filter((c) => c.archivada);
 
@@ -63,7 +67,7 @@ export function Cuentas({
           Cuentas
         </h2>
         {/* The goal belongs to the savings account: offered once there is one. */}
-        {configuracion.cuentaAhorroId ? (
+        {configuracion.cuentaAhorroId && grupo !== "NEGOCIO" ? (
           <MetaInline campo="metaAhorro" etiqueta="Meta de ahorro" configuracion={configuracion} puedeConfigurar={puedeConfigurar} />
         ) : null}
       </div>
@@ -96,6 +100,7 @@ export function Cuentas({
           edicion={edicion}
           configuracion={configuracion}
           hoy={hoy}
+          grupoFijo={grupo}
           onCerrar={() => setEdicion(null)}
         />
       ) : null}
@@ -129,18 +134,21 @@ function EditorCuenta({
   edicion,
   configuracion,
   hoy,
+  grupoFijo,
   onCerrar,
 }: {
   edicion: Edicion;
   configuracion: VistaConfiguracion["configuracion"];
   hoy: string;
+  /** Set inside a module: the group is the module's and is not offered. */
+  grupoFijo?: (typeof GRUPOS_CUENTA)[number];
   onCerrar: () => void;
 }) {
   const guardar = useAccion();
   const archivar = useAccion();
   const borrar = useAccion();
   const cuenta = edicion?.modo === "editar" ? edicion.cuenta : null;
-  const [grupo, setGrupo] = useState<(typeof GRUPOS_CUENTA)[number]>(cuenta?.grupo ?? "NEGOCIO");
+  const [grupo, setGrupo] = useState<(typeof GRUPOS_CUENTA)[number]>(cuenta?.grupo ?? grupoFijo ?? "NEGOCIO");
   const [tipo, setTipo] = useState<(typeof TIPOS_CUENTA)[number]>(cuenta?.tipo ?? "EFECTIVO");
   const ocupado = guardar.pendiente || archivar.pendiente || borrar.pendiente;
   const error = guardar.error ?? archivar.error ?? borrar.error;
@@ -183,6 +191,7 @@ function EditorCuenta({
         <Campo etiqueta="Nombre" error={guardar.campos.nombre} ancho>
           {(aria) => <input name="nombre" className={r.control} defaultValue={cuenta?.nombre ?? ""} maxLength={60} required {...aria} />}
         </Campo>
+        {grupoFijo ? null : (
         <Campo etiqueta="Grupo" error={guardar.campos.grupo}>
           {(aria) => (
             <select
@@ -205,6 +214,7 @@ function EditorCuenta({
             </select>
           )}
         </Campo>
+        )}
         <Campo etiqueta="Tipo" error={guardar.campos.tipo}>
           {(aria) => (
             <select name="tipo" className={r.control} value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)} {...aria}>

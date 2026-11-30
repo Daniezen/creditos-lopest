@@ -164,8 +164,10 @@ Deben aparecer las seis cabeceras de seguridad. Luego, en el navegador (lo hace 
 Esto se hace **el 1 de diciembre, antes de anotar cualquier gasto o cobro de ese día**. El saldo inicial es
 lo que hay en cada cuenta **al empezar el 1-dic** (lo mismo que quedó al cerrar el 30-nov).
 
-1. Entre a Lopest con su cuenta de Google y abra **Casa y Negocio → Configuración**.
-2. En **Cuentas** verá: Efectivo, Bancolombia, Nequi (negocio) y Cuenta casa, Nu · ahorro (casa), todas en $ 0.
+1. Entre a Lopest con su cuenta de Google. En la barra de la izquierda toque **Casa y Negocio**: se despliegan
+   **Negocio** y **Casa**. Abra **Negocio → Configuración**.
+2. En **Cuentas** verá Efectivo, Bancolombia y Nequi en $ 0. Las de la casa (Cuenta casa y Nu · ahorro) están en
+   **Casa → Configuración**: repita allí los mismos pasos.
 3. Toque **Efectivo**. En **Saldo inicial** escriba la plata que hay, sin signo pesos: por ejemplo
    `1.250.000`. Deje **Fecha del saldo** en **01/12/2026**. Toque **Guardar**.
 4. Repita con cada cuenta. Para los bancos y Nequi use el saldo que muestra la app del banco esa mañana.

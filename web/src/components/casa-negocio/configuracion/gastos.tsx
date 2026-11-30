@@ -2,7 +2,9 @@
 
 import { useOptimistic, useState } from "react";
 
-import { crearGastoAction, editarGastoAction } from "@/app/(casa-negocio)/casa-negocio/configuracion/actions";
+import { Pencil } from "lucide-react";
+
+import { crearGastoAction, editarGastoAction, eliminarGastoAction } from "@/app/(casa-negocio)/_acciones/configuracion";
 import { formatMoney } from "@/components/casa-negocio/shared/format";
 import { cnConfigRecipes as r } from "@/design-system/recipes/casa-negocio-configuracion";
 import type { ClaseGasto } from "@/features/casa-negocio/types";
@@ -43,6 +45,12 @@ function payload(g: GastoConfig, cambios: Partial<Record<string, string>> = {}) 
  * its movements under the new class in the same transaction, so nothing is
  * lost. A variable is always monthly, so an annual fixed expense becomes
  * monthly when it moves.
+ *
+ * Every expense shows its amount and a pencil: tapping it opens the editor,
+ * where the amount, day and periodicity change. An expense is never lost by
+ * mistake: one with movements can only be deactivated (it leaves the month's
+ * calculations and «Anotar», its past movements stay); one never used can be
+ * deleted. Deactivated expenses wait folded under their column.
  */
 export function Gastos({
   gastos,
@@ -54,6 +62,7 @@ export function Gastos({
   puedeConfigurar: boolean;
 }) {
   const [edicion, setEdicion] = useState<Edicion>(null);
+  const [verInactivos, setVerInactivos] = useState<Record<ClaseGasto, boolean>>({ FIJO: false, VARIABLE: false });
   const mover = useAccion();
   const [vista, moverOptimista] = useOptimistic(gastos, (actual, { id, clase }: { id: string; clase: ClaseGasto }) =>
     actual.map((g) => (g.id === id ? { ...g, clase, periodicidad: clase === "VARIABLE" ? ("MENSUAL" as const) : g.periodicidad } : g)),
@@ -82,7 +91,9 @@ export function Gastos({
       ) : null}
       <div className={r.columns}>
         {COLUMNAS.map((col) => {
-          const items = vista.filter((g) => g.clase === col.clase);
+          const deClase = vista.filter((g) => g.clase === col.clase);
+          const items = deClase.filter((g) => g.activa);
+          const inactivos = deClase.filter((g) => !g.activa);
           return (
             <div key={col.clase} className={`${r.column} ${r.columnTone[col.clase]}`}>
               <div className={r.columnHead}>
@@ -107,6 +118,28 @@ export function Gastos({
                   + {col.clase === "FIJO" ? "Gasto fijo" : "Sobre"}
                 </button>
               ) : null}
+              {inactivos.length > 0 ? (
+                <button
+                  type="button"
+                  className={r.archivedToggle}
+                  aria-expanded={verInactivos[col.clase]}
+                  onClick={() => setVerInactivos((v) => ({ ...v, [col.clase]: !v[col.clase] }))}
+                >
+                  {verInactivos[col.clase] ? "Ocultar desactivados" : `Desactivados (${inactivos.length})`}
+                </button>
+              ) : null}
+              {verInactivos[col.clase]
+                ? inactivos.map((g) => (
+                    <Fila
+                      key={g.id}
+                      gasto={g}
+                      puedeConfigurar={puedeConfigurar}
+                      moviendo={mover.pendiente}
+                      onAbrir={() => setEdicion({ modo: "editar", gasto: g })}
+                      onMover={() => alMover(g)}
+                    />
+                  ))
+                : null}
             </div>
           );
         })}
@@ -145,6 +178,7 @@ function Fila({
         <span className={r.expenseSub}>{sub.texto}</span>
       </button>
       <span className={r.expenseAmount}>{gasto.monto === null ? "—" : formatMoney(gasto.monto)}</span>
+      {puedeConfigurar ? <Pencil aria-hidden="true" className="h-4 w-4 shrink-0 opacity-60" /> : null}
       {puedeConfigurar ? (
         <button type="button" className={r.move} onClick={onMover} disabled={moviendo} aria-label={moverLabel} title={moverLabel}>
           <span aria-hidden="true">{esFijo ? "→" : "←"}</span>
@@ -156,6 +190,10 @@ function Fila({
 
 function EditorGasto({ edicion, onCerrar }: { edicion: Edicion; onCerrar: () => void }) {
   const accion = useAccion();
+  const estado = useAccion();
+  const borrar = useAccion();
+  const ocupado = accion.pendiente || estado.pendiente || borrar.pendiente;
+  const error = accion.error ?? estado.error ?? borrar.error;
   const gasto = edicion?.modo === "editar" ? edicion.gasto : null;
   const [clase, setClase] = useState<ClaseGasto>(gasto?.clase ?? (edicion?.modo === "nuevo" ? edicion.clase : "FIJO"));
   const [periodicidad, setPeriodicidad] = useState(gasto?.periodicidad ?? "MENSUAL");
@@ -169,7 +207,8 @@ function EditorGasto({ edicion, onCerrar }: { edicion: Edicion; onCerrar: () => 
       periodicidad: clase === "VARIABLE" ? "MENSUAL" : periodicidad,
       mesAnual: anual ? texto(datos, "mesAnual") : "",
       diaPago: texto(datos, "diaPago"),
-      activa: String(datos.get("activa") === "on"),
+      // Activating and deactivating are their own buttons; saving keeps the state.
+      activa: String(gasto?.activa ?? true),
       orden: String(gasto?.orden ?? 0),
     };
     accion.ejecutar(
@@ -181,7 +220,7 @@ function EditorGasto({ edicion, onCerrar }: { edicion: Edicion; onCerrar: () => 
   return (
     <Editor
       abierto={edicion !== null}
-      error={accion.error}
+      error={error}
       titulo={gasto ? gasto.nombre : clase === "FIJO" ? "Nuevo gasto fijo" : "Nuevo sobre"}
       onCerrar={onCerrar}
       onEnviar={enviar}
@@ -245,28 +284,45 @@ function EditorGasto({ edicion, onCerrar }: { edicion: Edicion; onCerrar: () => 
             />
           )}
         </Campo>
-        <label className={`${r.check} ${r.fieldWide}`}>
-          <input type="checkbox" name="activa" className={r.checkBox} defaultChecked={gasto?.activa ?? true} />
-          Activo
-        </label>
         {gasto && gasto.movimientos > 0 ? (
           <p className={`${r.hint} ${r.fieldWide}`}>
             {gasto.movimientos} {gasto.movimientos === 1 ? "movimiento" : "movimientos"}; se conservan si cambia de clase.
           </p>
         ) : null}
       </div>
-      {accion.error ? (
+      {error ? (
         <p role="alert" tabIndex={-1} className={r.formError}>
-          {accion.error}
+          {error}
         </p>
       ) : null}
       <div className={r.footer}>
-        <span />
+        <div className={r.footerSide}>
+          {gasto && gasto.movimientos === 0 ? (
+            <button
+              type="button"
+              className={r.danger}
+              disabled={ocupado}
+              onClick={() => borrar.ejecutar(() => eliminarGastoAction({ categoriaId: gasto.id, version: gasto.version }), onCerrar)}
+            >
+              Borrar
+            </button>
+          ) : null}
+          {gasto ? (
+            <button
+              type="button"
+              className={r.secondary}
+              disabled={ocupado}
+              onClick={() => estado.ejecutar(() => editarGastoAction(payload(gasto, { activa: String(!gasto.activa) })), onCerrar)}
+            >
+              {gasto.activa ? "Desactivar" : "Activar"}
+            </button>
+          ) : null}
+        </div>
         <div className={r.footerSide}>
           <button type="button" className={r.secondary} onClick={onCerrar}>
             Cancelar
           </button>
-          <button type="submit" className={r.primary} disabled={accion.pendiente}>
+          <button type="submit" className={r.primary} disabled={ocupado}>
             {accion.pendiente ? "Guardando…" : "Guardar"}
           </button>
         </div>

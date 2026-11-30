@@ -1,7 +1,6 @@
 import { cnCardRecipes, cnCasaRecipes } from "@/design-system/recipes/casa-negocio-libros";
 import type { VistaCasa } from "@/server/casa-negocio/vista-casa";
 
-import { CASA_NEGOCIO_HREF } from "../shell/rail-items";
 import { Notice } from "../shared/notice";
 import { AnotarCasa } from "./anotar-casa";
 import type { OpcionesEdicion } from "./editar-movimiento";
@@ -50,7 +49,7 @@ export function CasaTab({ vista, fijoInicial }: CasaTabProps) {
           <section aria-label="Anotar en la casa" className={cnCardRecipes.card}>
             <Notice
               level="atencion"
-              action={vista.puedeConfigurar ? { label: "Crear una cuenta", href: `${CASA_NEGOCIO_HREF}/configuracion` } : undefined}
+              action={vista.puedeConfigurar ? { label: "Crear una cuenta", href: "/casa/configuracion" } : undefined}
             >
               Para anotar falta una cuenta de la casa.
             </Notice>

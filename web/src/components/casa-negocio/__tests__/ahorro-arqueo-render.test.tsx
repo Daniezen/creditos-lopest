@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { cnArqueoRecipes } from "@/design-system/recipes/casa-negocio-ahorro-arqueo";
-import { mesFixture, movimiento } from "@/server/casa-negocio/__tests__/mes-fixture";
+import { cuenta, mesFixture, movimiento } from "@/server/casa-negocio/__tests__/mes-fixture";
 import { construirVistaAhorro } from "@/server/casa-negocio/vista-ahorro";
 import { construirVistaArqueo } from "@/server/casa-negocio/vista-arqueo";
 
@@ -53,7 +53,7 @@ describe("Ahorro markup", () => {
     const sin = { ...noviembre, configuracion: { ...noviembre.configuracion, cuentaAhorroId: null } };
     const html = renderToStaticMarkup(<AhorroView vista={construirVistaAhorro(sin, [])} />);
     expect(html).toContain("Falta la cuenta de ahorro");
-    expect(html).toContain('href="/casa-negocio/configuracion"');
+    expect(html).toContain('href="/casa/configuracion"');
   });
 });
 
@@ -97,5 +97,20 @@ describe("touch targets of the small controls (44px)", () => {
     const { cnResumenRecipes } = await import("@/design-system/recipes/casa-negocio");
     expect(cnAhorroRecipes.closingSelect).toContain("min-h-11");
     expect(cnResumenRecipes.rangeOption).toContain("min-h-11");
+  });
+});
+
+describe("Arqueo por módulo", () => {
+  const datos = mesFixture({
+    cuentas: [cuenta("caja", "Caja", "NEGOCIO", 100_000), cuenta("hogar", "Cuenta casa", "CASA", 50_000)],
+  });
+
+  it("Negocio cuenta solo sus cuentas y Casa solo las suyas; cada uno lleva a su Configuración", () => {
+    const negocio = construirVistaArqueo(datos, "NEGOCIO");
+    const casa = construirVistaArqueo(datos, "CASA");
+    expect(negocio.grupos.flatMap((g) => g.cuentas.map((c) => c.cuentaId))).toEqual(["caja"]);
+    expect(casa.grupos.flatMap((g) => g.cuentas.map((c) => c.cuentaId))).toEqual(["hogar"]);
+    expect(negocio.hrefConfiguracion).toBe("/negocio/configuracion");
+    expect(casa.hrefConfiguracion).toBe("/casa/configuracion");
   });
 });

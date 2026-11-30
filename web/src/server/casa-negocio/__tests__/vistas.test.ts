@@ -8,15 +8,17 @@ import { describe, expect, it } from "vitest";
 
 import { construirEncabezado, navegacionMes, prefillDe, resolverMes } from "../vista-encabezado";
 import { configAvisosDe, evaluarMes } from "../vista-mes";
+import type { CasaNegocioTab, ModuloCN } from "@/components/casa-negocio/header/tabs";
+
 import { construirTablero } from "../vista-tablero";
 import { mesDiciembre, reglas } from "./mes.fixture";
 
-function encabezado(datos = mesDiciembre(), consulta: Record<string, string> = {}) {
-  return construirEncabezado({ datos, evaluado: evaluarMes(datos), tab: "tablero", consulta });
+function encabezado(datos = mesDiciembre(), consulta: Record<string, string> = {}, tab: CasaNegocioTab = "negocio") {
+  return construirEncabezado({ datos, evaluado: evaluarMes(datos), tab, consulta });
 }
 
-function tablero(datos = mesDiciembre()) {
-  const vista = construirTablero(datos, evaluarMes(datos));
+function tablero(datos = mesDiciembre(), modulo: ModuloCN = "negocio") {
+  const vista = construirTablero(datos, evaluarMes(datos), modulo);
   if (vista.estado !== "listo") throw new Error("esperaba un Tablero listo");
   return vista.data;
 }
@@ -60,31 +62,37 @@ describe("mes activo y navegación", () => {
   it("las flechas y pestañas conservan el mes; el mes de hoy no lleva parámetro", () => {
     const datos = mesDiciembre({ mes: "2027-01" });
     const h = encabezado(datos);
-    expect(h.month).toMatchObject({ title: "Enero", year: "2027", prevHref: "/casa-negocio", nextHref: "/casa-negocio?mes=2027-02" });
+    expect(h.month).toMatchObject({ title: "Enero", year: "2027", prevHref: "/negocio", nextHref: "/negocio?mes=2027-02" });
+    // Inside Casa the arrows stay in Casa.
+    expect(encabezado(datos, {}, "casa/ahorro").month.prevHref).toBe("/casa/ahorro");
     expect(h.tabQuery).toBe("mes=2027-01");
     expect(encabezado().tabQuery).toBeUndefined();
   });
 });
 
 describe("línea del mes", () => {
-  const line = encabezado().line;
+  const negocio = encabezado().line;
+  const casa = encabezado(mesDiciembre(), {}, "casa").line;
 
-  it("marca hechos, por venir, sin pagar y el cierre, sin los cobros ya hechos", () => {
-    expect(line.marks.map((m) => [m.day, m.kind, m.label])).toEqual([
+  it("cada módulo marca lo suyo; el retiro a la casa está en los dos", () => {
+    expect(negocio.marks.map((m) => [m.day, m.kind, m.label])).toEqual([
+      [1, "entrada", "Retiro +3,0 M"],
+      [27, "viene", "1 cobro"],
+    ]);
+    expect(casa.marks.map((m) => [m.day, m.kind, m.label])).toEqual([
       [1, "entrada", "Retiro +3,0 M"],
       [16, "vencido", "Funeraria"],
       [17, "pagado", "Arriendo"],
-      [27, "viene", "1 cobro"],
       [31, "cierre", "Cierre"],
     ]);
-    expect(line).toMatchObject({ daysInMonth: 31, today: 20, period: "actual", monthName: "diciembre" });
+    expect(casa).toMatchObject({ daysInMonth: 31, today: 20, period: "actual", monthName: "diciembre" });
   });
 
   it("cada ventanita lleva su acción real", () => {
-    const porId = Object.fromEntries(line.marks.map((m) => [m.id, m.action]));
-    expect(porId["fijo:funeraria"]).toEqual({ label: "Pagar", href: "/casa-negocio?anotar=gastoCasa&categoria=funeraria&monto=32000" });
+    const porId = Object.fromEntries([...negocio.marks, ...casa.marks].map((m) => [m.id, m.action]));
+    expect(porId["fijo:funeraria"]).toEqual({ label: "Pagar", href: "/casa?anotar=gastoCasa&categoria=funeraria&monto=32000" });
     expect(porId["cobro-esperado:2026-12-27"]).toEqual({ label: "Ver cuotas", href: "/creditos" });
-    expect(porId["cierre:2026-12"]).toEqual({ label: "Ir a Ahorro", href: "/casa-negocio/ahorro" });
+    expect(porId["cierre:2026-12"]).toEqual({ label: "Ir a Ahorro", href: "/casa/ahorro" });
   });
 
   it("un mes pasado se dibuja lleno y sin HOY", () => {
@@ -116,6 +124,15 @@ describe("Anotar y capacidades", () => {
     expect(options.avisoSinSaldo).toBe(true);
   });
 
+  it("cada módulo ofrece sus tipos de movimiento; el traslado queda dentro del módulo", () => {
+    const negocio = encabezado().quickEntry!.options;
+    const casa = encabezado(mesDiciembre(), {}, "casa/movimientos").quickEntry!.options;
+    expect(negocio.kinds).toEqual(["gastoNegocio", "aporte", "retiro", "traslado"]);
+    expect(casa.kinds).toEqual(["gastoCasa", "ingresoCasa", "retiro", "traslado"]);
+    expect(negocio.cuentasTodas.map((o) => o.value)).toEqual(["bancolombia", "nequi"]);
+    expect(casa.cuentasTodas.map((o) => o.value)).toEqual(["casa", "nu"]);
+  });
+
   it("abre el panel precargado desde «Pagar» e ignora valores raros", () => {
     expect(encabezado(mesDiciembre(), { anotar: "gastoCasa", categoria: "funeraria", monto: "32000" }).quickEntry!.prefill).toEqual({
       kind: "gastoCasa",
@@ -129,13 +146,13 @@ describe("Anotar y capacidades", () => {
 
 describe("Tablero", () => {
   it("sin cuentas lleva a Configuración (o lo dice, si no puede configurar)", () => {
-    expect(construirTablero(mesDiciembre({ cuentas: [] }), evaluarMes(mesDiciembre({ cuentas: [] })))).toEqual({
+    expect(construirTablero(mesDiciembre({ cuentas: [] }), evaluarMes(mesDiciembre({ cuentas: [] })), "negocio")).toEqual({
       estado: "sin-cuentas",
       puedeConfigurar: true,
-      hrefConfiguracion: "/casa-negocio/configuracion",
+      hrefConfiguracion: "/negocio/configuracion",
     });
     const madre = mesDiciembre({ cuentas: [], usuario: { id: "m", nombre: "Madre", capacidades: ["VER"] } });
-    expect(construirTablero(madre, evaluarMes(madre))).toMatchObject({ puedeConfigurar: false });
+    expect(construirTablero(madre, evaluarMes(madre), "negocio")).toMatchObject({ puedeConfigurar: false });
   });
 
   it("un mes sin movimientos lo dice en vez de barras vacías", () => {
@@ -153,7 +170,9 @@ describe("Tablero", () => {
   });
 
   it("las ecuaciones llevan los avisos reales (6 en Negocio, 3 en Casa)", () => {
-    const [negocio, casa] = tablero().equations;
+    const [negocio] = tablero().equations;
+    const [casa] = tablero(mesDiciembre(), "casa").equations;
+    expect(tablero().equations).toHaveLength(1);
     expect(negocio.terms.find((t) => t.label === "Reinvertido")!.amount).toBe(-2_980_000);
     expect(negocio.notices?.map((n) => n.level)).toEqual(["problema"]);
     expect(casa.notices?.[0].text).toBe("Si se gasta lo que queda en los sobres, diciembre cierra en −$ 1.719.000.");
@@ -162,18 +181,23 @@ describe("Tablero", () => {
   it("un aviso apagado en Configuración no aparece", () => {
     const datos = mesDiciembre();
     datos.configuracion.reglas = reglas({ RETIRO_SUPERA_GANANCIA: { activa: false }, SOBRES_CIERRE_NEGATIVO: { activa: false } });
-    const [negocio, casa] = tablero(datos).equations;
+    const [negocio] = tablero(datos).equations;
+    const [casa] = tablero(datos, "casa").equations;
     expect(negocio.notices).toBeUndefined();
     expect(casa.notices).toBeUndefined();
   });
 
-  it("dónde está la plata: saldos por cuenta con su estado de arqueo", () => {
-    const money = tablero().money;
-    expect(money.total).toBe(21_339_000);
-    expect(money.accounts.map((a) => [a.name, a.swatch, a.status.text, a.status.tone])).toEqual([
+  it("dónde está la plata: cada módulo sus cuentas, con su estado de arqueo", () => {
+    const negocio = tablero().money;
+    const casa = tablero(mesDiciembre(), "casa").money;
+    // The two modules' money adds up to the family's.
+    expect(negocio.total + casa.total).toBe(21_339_000);
+    expect(negocio.accounts.map((a) => [a.name, a.swatch, a.status.text, a.status.tone])).toEqual([
       ["Bancolombia", "ink", "Sin contar hace 19 días", "neutral"],
-      ["Nu", "ahorro", "Sin contar hace 19 días", "neutral"],
       ["Nequi", "ink-soft", "Faltan $ 50.000", "problema"],
+    ]);
+    expect(casa.accounts.map((a) => [a.name, a.swatch, a.status.text, a.status.tone])).toEqual([
+      ["Nu", "ahorro", "Sin contar hace 19 días", "neutral"],
       ["Cuenta casa", "casa", "Sin contar hace 19 días", "neutral"],
     ]);
   });
@@ -196,6 +220,7 @@ describe("Tablero", () => {
         castigado: false,
       },
     ];
+    expect(tablero(datos, "casa").street).toBeUndefined();
     expect(tablero(datos).street).toEqual({
       amount: 186_400_000,
       activeCredits: 42,
@@ -203,33 +228,41 @@ describe("Tablero", () => {
     });
   });
 
-  it("sobres con el umbral guardado; con el aviso 2 apagado nunca se ponen ámbar", () => {
-    expect(tablero().envelopes).toEqual([
+  it("sobres (solo en Casa) con el umbral guardado; con el aviso 2 apagado nunca se ponen ámbar", () => {
+    expect(tablero().envelopes).toEqual([]);
+    expect(tablero(mesDiciembre(), "casa").envelopes).toEqual([
       { id: "gasolina", name: "Gasolina", spent: 186_000, cap: 200_000 },
       { id: "mercado", name: "Mercado", spent: 0, cap: 2_700_000 },
     ]);
-    expect(tablero().envelopeNearShare).toBe(0.9);
+    expect(tablero(mesDiciembre(), "casa").envelopeNearShare).toBe(0.9);
     const datos = mesDiciembre();
     datos.configuracion.reglas = reglas({ SOBRE_CERCA_DEL_TOPE: { activa: false } });
-    expect(tablero(datos).envelopeNearShare).toBe(Number.POSITIVE_INFINITY);
+    expect(tablero(datos, "casa").envelopeNearShare).toBe(Number.POSITIVE_INFINITY);
   });
 
-  it("calendario: cobros, casa, lo que falta y el conteo pendiente hoy", () => {
-    const { days, today } = tablero().calendar;
-    expect(today).toBe(20);
-    expect(days[5]).toEqual([{ kind: "cobro", text: "1 cuota cobrada · $ 1.000.000", action: undefined }]);
-    expect(days[16][0]).toMatchObject({ kind: "falta", text: "Funeraria · $ 32.000", action: { label: "Pagar" } });
-    expect(days[17][0]).toMatchObject({ kind: "casa", text: "Arriendo · pagado" });
-    expect(days[20].map((e) => e.action?.label)).toEqual(["Contar", "Contar", "Contar", "Contar"]);
-    expect(days[31][0]).toMatchObject({ kind: "ahorro", action: { label: "Ahorrar", href: "/casa-negocio/ahorro" } });
+  it("calendario: Negocio los cobros, Casa sus pagos y el cierre; cada uno cuenta sus cuentas hoy", () => {
+    const negocio = tablero().calendar;
+    const casa = tablero(mesDiciembre(), "casa").calendar;
+    expect(negocio.today).toBe(20);
+    expect(negocio.days[5]).toEqual([{ kind: "cobro", text: "1 cuota cobrada · $ 1.000.000", action: undefined }]);
+    expect(casa.days[5]).toBeUndefined();
+    expect(negocio.days[16]).toBeUndefined();
+    expect(casa.days[16][0]).toMatchObject({ kind: "falta", text: "Funeraria · $ 32.000", action: { label: "Pagar" } });
+    expect(casa.days[17][0]).toMatchObject({ kind: "casa", text: "Arriendo · pagado" });
+    // The four counting alerts of the fixture split by the account's module.
+    const contar = (d: typeof negocio) => (d.days[20] ?? []).filter((e) => e.action?.label === "Contar").length;
+    expect(contar(negocio) + contar(casa)).toBe(4);
+    expect(contar(negocio)).toBeGreaterThan(0);
+    expect(contar(casa)).toBeGreaterThan(0);
+    expect(casa.days[31][0]).toMatchObject({ kind: "ahorro", action: { label: "Ahorrar", href: "/casa/ahorro" } });
   });
 
-  it("en el celular, lo primero es pagar el fijo vencido", () => {
-    expect(tablero().next).toEqual({
+  it("en el celular, lo primero de Casa es pagar el fijo vencido; Negocio empieza por sus cuentas", () => {
+    expect(tablero(mesDiciembre(), "casa").next).toMatchObject({
       title: "Pagar Funeraria",
       detail: "$ 32.000 · venció el 16",
-      href: "/casa-negocio?anotar=gastoCasa&categoria=funeraria&monto=32000",
-      more: 4,
+      href: "/casa?anotar=gastoCasa&categoria=funeraria&monto=32000",
     });
+    expect(tablero().next?.href).toBe("/negocio/arqueo");
   });
 });

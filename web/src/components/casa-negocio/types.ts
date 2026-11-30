@@ -89,6 +89,11 @@ export interface QuickEntryOptions {
   nombresCuenta: Record<string, string>;
   /** Notice 7 («dejaría una cuenta sin saldo») is switched on in Configuración. */
   avisoSinSaldo: boolean;
+  /**
+   * Movement types this module offers, in order; the first is the default.
+   * Negocio and Casa each show their own (`opcionesAnotar`). Absent = all six.
+   */
+  kinds?: QuickEntryKind[];
 }
 
 /* ------------------------------------------------------------------ */

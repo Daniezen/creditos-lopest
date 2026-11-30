@@ -5,6 +5,11 @@
  * PURE MODULE (no Prisma, no NextAuth): it maps one evaluated month
  * (`CasaNegocioMes` + the engine's `MesEvaluado`) to `ModuleHeaderProps`.
  * The loader and the public API for the tabs are in `pagina.ts`.
+ *
+ * TWO MODULES, ONE MONTH. Negocio and Casa share this header; each shows the
+ * events and movement types that are its own (`eventoDelModulo`,
+ * `TIPOS_ANOTAR`). The «retiro a la casa» is both: it is how the business
+ * pays the house, so it appears on both lines and in both «Anotar».
  */
 import { nombreMes, sumarMeses, type EventoAgenda } from "@/features/casa-negocio/domain";
 import { PREFIJO_CUENTA } from "@/features/casa-negocio/anotar";
@@ -12,7 +17,7 @@ import { parseMes } from "@/features/casa-negocio/mes";
 import type { CasaNegocioMes } from "@/features/casa-negocio/types";
 import type { ModuleHeaderProps } from "@/components/casa-negocio/header/module-header";
 import { PREFILL_PARAM, prefillFromParams, type QuickEntryPrefill } from "@/components/casa-negocio/header/quick-entry";
-import { CASA_NEGOCIO_TABS, type CasaNegocioTab } from "@/components/casa-negocio/header/tabs";
+import { CASA_NEGOCIO_TABS, GRUPO_DE_MODULO, moduloDe, type CasaNegocioTab, type ModuloCN } from "@/components/casa-negocio/header/tabs";
 import { formatMillions, formatMoney } from "@/components/casa-negocio/shared/format";
 import type { CnAction, MonthLineData, MonthMark, MonthMarkKind, QuickEntryOptions, QuickOption } from "@/components/casa-negocio/types";
 
@@ -81,21 +86,46 @@ export function accionDeEvento(
 ): CnAction | undefined {
   switch (evento.accion) {
     case "PAGAR":
+      // A fixed expense is the house's: «Pagar» opens Anotar in Casa.
       return evento.refs[0]
-        ? { label: etiquetas.pagar, href: hrefPagarFijo(contexto.tab, contexto.mes, contexto.mesHoy, evento.refs[0], evento.monto) }
+        ? { label: etiquetas.pagar, href: hrefPagarFijo(tabDePago(contexto.tab), contexto.mes, contexto.mesHoy, evento.refs[0], evento.monto) }
         : undefined;
     case "VER_CUOTAS":
       return { label: etiquetas.cuotas, href: HREF_CUOTAS };
     case "IR_A_AHORRO":
-      return { label: etiquetas.ahorro, href: hrefPestana("ahorro", contexto.mes, contexto.mesHoy) };
+      return { label: etiquetas.ahorro, href: hrefPestana("casa/ahorro", contexto.mes, contexto.mesHoy) };
     default:
       return undefined;
   }
 }
 
+/** Where «Pagar» a fixed expense lands: the same tab inside Casa, else Casa's Tablero. */
+export function tabDePago(tab: CasaNegocioTab): CasaNegocioTab {
+  return moduloDe(tab) === "casa" ? tab : "casa";
+}
+
 // ---------------------------------------------------------------------------
 // Month line
 // ---------------------------------------------------------------------------
+
+/**
+ * Whether an engine event belongs to a module: cobros are the business's,
+ * fixed expenses and the month's cierre (passing the leftover to savings) are
+ * the house's, and a retiro is both.
+ */
+export function eventoDelModulo(evento: Pick<EventoAgenda, "tipo">, modulo: ModuloCN): boolean {
+  switch (evento.tipo) {
+    case "COBRO_HECHO":
+    case "COBRO_ESPERADO":
+      return modulo === "negocio";
+    case "PAGO_CASA":
+    case "SIN_PAGAR":
+    case "CIERRE":
+      return modulo === "casa";
+    case "RETIRO":
+      return true;
+  }
+}
 
 /** Engine event → mark kind. Cash already collected is the calendar's, not the line's. */
 export function tipoDeMarca(evento: EventoAgenda): MonthMarkKind | null {
@@ -144,7 +174,9 @@ export function construirLinea(
   const contexto = { tab, mes, mesHoy };
 
   const marks: MonthMark[] = [];
+  const modulo = moduloDe(tab);
   for (const evento of evaluado.calculo.agenda.eventos) {
+    if (!eventoDelModulo(evento, modulo)) continue;
     const kind = tipoDeMarca(evento);
     if (!kind) continue;
     marks.push({
@@ -179,7 +211,13 @@ export const ORIGENES_APORTE_EXTERNOS = ["Ahorros propios", "Otro"] as const;
 
 const comoOpcion = (label: string): QuickOption => ({ value: label, label });
 
-export function opcionesAnotar(datos: CasaNegocioMes, evaluado: MesEvaluado): QuickEntryOptions {
+/** «Anotar» per module, in order (the first is the default). */
+export const TIPOS_ANOTAR: Record<ModuloCN, QuickEntryOptions["kinds"]> = {
+  negocio: ["gastoNegocio", "aporte", "retiro", "traslado"],
+  casa: ["gastoCasa", "ingresoCasa", "retiro", "traslado"],
+};
+
+export function opcionesAnotar(datos: CasaNegocioMes, evaluado: MesEvaluado, modulo?: ModuloCN): QuickEntryOptions {
   const activas = datos.cuentas.filter((c) => !c.archivada);
   const opcion = (c: (typeof activas)[number]): QuickOption => ({ value: c.id, label: c.nombre });
   const negocio = activas.filter((c) => c.grupo === "NEGOCIO");
@@ -203,10 +241,12 @@ export function opcionesAnotar(datos: CasaNegocioMes, evaluado: MesEvaluado): Qu
     ],
     cuentasNegocio: negocio.map(opcion),
     cuentasCasa: casa.map(opcion),
-    cuentasTodas: [...negocio, ...casa].map(opcion),
+    // «Traslado» moves money inside one module; without a module, both groups.
+    cuentasTodas: (modulo ? activas.filter((c) => c.grupo === GRUPO_DE_MODULO[modulo]) : [...negocio, ...casa]).map(opcion),
     saldos: Object.fromEntries(activas.map((c) => [c.id, c.saldoActual])),
     nombresCuenta: Object.fromEntries(activas.map((c) => [c.id, c.nombre])),
     avisoSinSaldo: reglaActiva(evaluado.config, "CUENTA_SIN_SALDO"),
+    kinds: modulo ? TIPOS_ANOTAR[modulo] : undefined,
   };
 }
 
@@ -242,10 +282,16 @@ export function construirEncabezado({ datos, evaluado, tab, consulta }: Encabeza
   // Same figure as «Dónde está la plata»: active accounts, whole pesos. A
   // month before the module started has no balances, so it shows none.
   const antesDelInicio = datos.inicioModulo !== null && mes < datos.inicioModulo.slice(0, 7);
-  const total = datos.cuentas.filter((c) => !c.archivada).reduce((sum, c) => sum + Math.round(c.saldoFinMes), 0);
+  const modulo = moduloDe(tab);
+  const esTablero = tab === modulo;
+  const total = datos.cuentas
+    .filter((c) => !c.archivada && c.grupo === GRUPO_DE_MODULO[modulo])
+    .reduce((sum, c) => sum + Math.round(c.saldoFinMes), 0);
   const summary =
-    tab === "tablero" && hayCuentas && !antesDelInicio
-      ? { total: formatMoney(total), detail: `en cuentas · ${formatMillions(datos.cartera.enLaCalle)} en la calle` }
+    esTablero && hayCuentas && !antesDelInicio
+      ? modulo === "negocio"
+        ? { total: formatMoney(total), detail: `en cuentas · ${formatMillions(datos.cartera.enLaCalle)} en la calle` }
+        : { total: formatMoney(total), detail: "en las cuentas de la casa" }
       : undefined;
 
   return {
@@ -262,7 +308,7 @@ export function construirEncabezado({ datos, evaluado, tab, consulta }: Encabeza
       readOnly || !hayCuentas
         ? null
         : {
-            options: opcionesAnotar(datos, evaluado),
+            options: opcionesAnotar(datos, evaluado, modulo),
             defaultDate: hoy,
             prefill: prefillDe(consulta),
             // Where to go after saving or closing a prefilled panel: the same tab, without `anotar`.

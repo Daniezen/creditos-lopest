@@ -34,8 +34,8 @@ vi.mock("@/server/auth/guards", () => ({
 
 import { CONCURRENT_MODIFICATION_MESSAGE } from "@/server/optimistic-lock";
 
-import { asignarCuentaAction } from "../../negocio/actions";
-import { anotarMovimientoAction, anularMovimientoAction, editarMovimientoAction } from "../actions";
+import { asignarCuentaAction } from "../negocio";
+import { anotarMovimientoAction, anularMovimientoAction, editarMovimientoAction } from "../casa";
 import { MENSAJE_INESPERADO, fallo } from "../resultado-accion";
 
 const APERTURA = new Date("2026-11-01T05:00:00.000Z");
@@ -83,7 +83,9 @@ describe("anotarMovimientoAction", () => {
     ]);
     const r = await anotarMovimientoAction(gastoFijo);
     expect(r).toEqual({ ok: true, mensaje: "Anotado.", datos: { movimientoId: "m1", repetido: false, saldoOrigenDespues: -70_000 } });
-    expect(h.revalidatePath).toHaveBeenCalledWith("/casa-negocio", "layout");
+    // Both modules read the same month, so both are revalidated.
+    expect(h.revalidatePath).toHaveBeenCalledWith("/negocio", "layout");
+    expect(h.revalidatePath).toHaveBeenCalledWith("/casa", "layout");
   });
 
   it("a double submit with the same key is answered without writing twice", async () => {
@@ -156,7 +158,7 @@ describe("editar y anular", () => {
     h.tx.cnMovimiento.updateMany.mockResolvedValue({ count: 1 });
     const r = await anularMovimientoAction({ movimientoId: "m1", version: fila.actualizadoEn.toISOString(), motivo: "Duplicado" });
     expect(r).toEqual({ ok: true, mensaje: "Movimiento anulado.", datos: { movimientoId: "m1" } });
-    expect(h.revalidatePath).toHaveBeenCalledTimes(1);
+    expect(h.revalidatePath).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -168,7 +170,9 @@ describe("asignarCuentaAction", () => {
     h.tx.cnAsignacionCuenta.create.mockResolvedValue({ id: "as1", creditoId: "c3", cuentaId: "banco" });
     const r = await asignarCuentaAction({ creditoId: "c3", eventoFinancieroId: "", cuentaId: "banco", version: "" });
     expect(r).toEqual({ ok: true, mensaje: "Cuenta asignada.", datos: { asignacionId: "as1" } });
-    expect(h.revalidatePath).toHaveBeenCalledWith("/casa-negocio", "layout");
+    // Both modules read the same month, so both are revalidated.
+    expect(h.revalidatePath).toHaveBeenCalledWith("/negocio", "layout");
+    expect(h.revalidatePath).toHaveBeenCalledWith("/casa", "layout");
   });
 
   it("refuses a household account for business money, on the cuenta field", async () => {

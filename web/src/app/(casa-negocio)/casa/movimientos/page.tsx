@@ -5,7 +5,7 @@ import { ModulePage } from "@/components/casa-negocio/module-page";
 import { cargarVistaMes, encabezadoModulo, type PaginaModuloProps } from "@/server/casa-negocio/pagina";
 import { construirVistaCasa } from "@/server/casa-negocio/vista-casa";
 
-export const metadata: Metadata = { title: "Casa · Casa y Negocio" };
+export const metadata: Metadata = { title: "Movimientos · Casa" };
 
 /**
  * Casa tab. The layout already gates `casa_negocio.ver`, and the read inside
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Casa · Casa y Negocio" };
 export default async function CasaPage({ searchParams }: PaginaModuloProps) {
   const vista = await cargarVistaMes(searchParams);
   return (
-    <ModulePage header={encabezadoModulo(vista, "casa")}>
+    <ModulePage header={encabezadoModulo(vista, "casa/movimientos")}>
       <CasaTab vista={construirVistaCasa(vista.datos)} fijoInicial={vista.consulta.categoria} />
     </ModulePage>
   );

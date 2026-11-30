@@ -27,7 +27,7 @@ vi.mock("@/server/casa-negocio/configuracion", () => ({
   eliminarCuenta: vi.fn(),
 }));
 
-import { crearCuentaAction } from "@/app/(casa-negocio)/casa-negocio/configuracion/actions";
+import { crearCuentaAction } from "@/app/(casa-negocio)/_acciones/configuracion";
 import { CasaNegocioReglaError } from "@/server/casa-negocio/errors";
 
 const NU = { nombre: "Nu", grupo: "CASA", tipo: "AHORRO", saldoInicial: "7.006.000", fechaSaldoInicial: "2026-12-01", orden: "0" };
@@ -45,7 +45,9 @@ describe("crear una cuenta y dejarla como cuenta de ahorro", () => {
     expect(r).toEqual({ ok: true });
     expect(h.crearCuenta).toHaveBeenCalledWith(NU);
     expect(h.editarConfiguracion).not.toHaveBeenCalled();
-    expect(h.revalidatePath).toHaveBeenCalledWith("/casa-negocio", "layout");
+    // Both modules read the same month, so both are revalidated.
+    expect(h.revalidatePath).toHaveBeenCalledWith("/negocio", "layout");
+    expect(h.revalidatePath).toHaveBeenCalledWith("/casa", "layout");
   });
 
   it("con la marca elige la cuenta recién creada, conservando las metas leídas", async () => {
@@ -74,6 +76,8 @@ describe("crear una cuenta y dejarla como cuenta de ahorro", () => {
     if (r.ok) return;
     expect(r.error).toMatch(/^La cuenta se creó, pero no quedó como cuenta de ahorro/);
     // The new card must show up anyway.
-    expect(h.revalidatePath).toHaveBeenCalledWith("/casa-negocio", "layout");
+    // Both modules read the same month, so both are revalidated.
+    expect(h.revalidatePath).toHaveBeenCalledWith("/negocio", "layout");
+    expect(h.revalidatePath).toHaveBeenCalledWith("/casa", "layout");
   });
 });

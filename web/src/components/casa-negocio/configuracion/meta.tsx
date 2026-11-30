@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-import { editarConfiguracionAction } from "@/app/(casa-negocio)/casa-negocio/configuracion/actions";
+import { editarConfiguracionAction } from "@/app/(casa-negocio)/_acciones/configuracion";
 import { formatMoney } from "@/components/casa-negocio/shared/format";
 import { cnConfigRecipes as r } from "@/design-system/recipes/casa-negocio-configuracion";
 import type { VistaConfiguracion } from "@/server/casa-negocio/vista-configuracion";

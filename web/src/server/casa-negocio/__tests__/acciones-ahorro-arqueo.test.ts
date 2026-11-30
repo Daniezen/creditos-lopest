@@ -40,8 +40,8 @@ vi.mock("../saldos", () => ({
   saldosActuales: vi.fn((cuentas: { id: string }[]) => new Map(cuentas.map((c) => [c.id, h.saldo.valor]))),
 }));
 
-import { guardarArqueoAction } from "@/app/(casa-negocio)/casa-negocio/arqueo/actions";
-import { pasarCierreAlAhorroAction } from "@/app/(casa-negocio)/casa-negocio/ahorro/actions";
+import { guardarArqueoAction } from "@/app/(casa-negocio)/_acciones/arqueo";
+import { pasarCierreAlAhorroAction } from "@/app/(casa-negocio)/_acciones/ahorro";
 
 import { CasaNegocioPermisoError } from "../errors";
 import { pasarCierreAlAhorro } from "../vista-ahorro";

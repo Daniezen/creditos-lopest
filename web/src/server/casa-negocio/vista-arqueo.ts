@@ -72,6 +72,8 @@ export interface VistaArqueo {
   totalCuentas: number;
   historial: HistorialArqueoVista[];
   avisos: AvisoVista[];
+  /** Where «Ir a Configuración» goes: the Configuración of the same module. */
+  hrefConfiguracion: string;
 }
 
 const HISTORIAL_VISIBLE = 6;
@@ -147,8 +149,15 @@ function diferenciaFirmada(diferencia: number): string {
   return diferencia < 0 ? pesos(diferencia) : `+${pesos(diferencia)}`;
 }
 
-export function construirVistaArqueo(data: CasaNegocioMes): VistaArqueo {
-  const activas = data.cuentas.filter((c) => !c.archivada);
+/**
+ * Arqueo of one module (`grupo`): Negocio counts the business's accounts and
+ * Casa the house's. Its history keeps only the counts of those accounts.
+ * Without `grupo` (tests, older callers) both groups show.
+ */
+export function construirVistaArqueo(data: CasaNegocioMes, grupo?: GrupoCuenta): VistaArqueo {
+  const delModulo = (c: { grupo: GrupoCuenta }) => !grupo || c.grupo === grupo;
+  const activas = data.cuentas.filter((c) => !c.archivada && delModulo(c));
+  const propias = new Set(data.cuentas.filter(delModulo).map((c) => c.id));
   const nombres = new Map(data.cuentas.map((c) => [c.id, c.nombre]));
 
   // Latest arqueo that counted each account (arqueos come most recent first).
@@ -180,9 +189,12 @@ export function construirVistaArqueo(data: CasaNegocioMes): VistaArqueo {
     .map((g) => ({ ...g, cuentas: activas.filter((c) => c.grupo === g.grupo).map(vistaCuenta) }))
     .filter((g) => g.cuentas.length > 0);
 
-  const historial: HistorialArqueoVista[] = data.arqueos.slice(0, HISTORIAL_VISIBLE).map((a) => {
+  const historial: HistorialArqueoVista[] = data.arqueos
+    .filter((a) => a.detalles.some((d) => propias.has(d.cuentaId)))
+    .slice(0, HISTORIAL_VISIBLE)
+    .map((a) => {
     const dia = diaCorto(diaBogota(new Date(a.fecha)));
-    const descuadres = a.detalles.filter((d) => Math.round(d.diferencia) !== 0);
+    const descuadres = a.detalles.filter((d) => propias.has(d.cuentaId) && Math.round(d.diferencia) !== 0);
     if (descuadres.length === 0) return { id: a.id, texto: `${dia} · cuadró`, tono: "ok" };
     const partes = descuadres.map(
       (d) => `${nombres.get(d.cuentaId) ?? "Cuenta"} ${diferenciaFirmada(Math.round(d.diferencia))}`,
@@ -216,6 +228,7 @@ export function construirVistaArqueo(data: CasaNegocioMes): VistaArqueo {
     totalCuentas: activas.length,
     historial,
     avisos,
+    hrefConfiguracion: grupo === "CASA" ? "/casa/configuracion" : "/negocio/configuracion",
   };
 }
 

@@ -6,5 +6,5 @@ import { ModuleSkeleton } from "@/components/casa-negocio/states/module-skeleton
  * nothing jumps when the month arrives.
  */
 export default function CasaNegocioLoading() {
-  return <ModuleSkeleton />;
+  return <ModuleSkeleton modulo="casa" />;
 }

@@ -11,14 +11,15 @@
  * Inputs are plain objects of strings, the same shape the zod schemas of
  * `@/features/casa-negocio/schemas` expect from a form.
  */
-import { revalidatePath } from "next/cache";
 
+import { revalidarCasaNegocio } from "@/server/casa-negocio/revalidar";
 import {
   archivarCuenta,
   crearCategoria,
   crearCuenta,
   definirCapacidades,
   editarCategoria,
+  eliminarCategoria,
   editarConfiguracion,
   editarCuenta,
   editarReglaAviso,
@@ -26,11 +27,9 @@ import {
 } from "@/server/casa-negocio/configuracion";
 import { ejecutarAccion, type ResultadoAccion } from "@/server/casa-negocio/vista-configuracion";
 
-const MODULO = "/casa-negocio";
-
 async function correr(nombre: string, servicio: () => Promise<unknown>): Promise<ResultadoAccion> {
   const resultado = await ejecutarAccion(nombre, servicio);
-  if (resultado.ok) revalidatePath(MODULO, "layout");
+  if (resultado.ok) revalidarCasaNegocio();
   return resultado;
 }
 
@@ -54,7 +53,7 @@ export async function crearCuentaAction(input: unknown): Promise<ResultadoAccion
     cuentaId = (await crearCuenta(cuenta)).cuentaId;
   });
   if (!creada.ok) return creada;
-  revalidatePath(MODULO, "layout");
+  revalidarCasaNegocio();
   if (esAhorro !== "true" || cuentaId === null) return creada;
 
   const marcada = await ejecutarAccion("configuracion.editar", () =>
@@ -84,6 +83,10 @@ export async function crearGastoAction(input: unknown): Promise<ResultadoAccion>
 
 export async function editarGastoAction(input: unknown): Promise<ResultadoAccion> {
   return correr("categoria.editar", () => editarCategoria(input));
+}
+
+export async function eliminarGastoAction(input: unknown): Promise<ResultadoAccion> {
+  return correr("categoria.eliminar", () => eliminarCategoria(input));
 }
 
 /** Monthly goal for the house and the savings account choice (one settings row). */

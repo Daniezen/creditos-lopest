@@ -15,7 +15,7 @@ import { Tablero } from "../tablero/tablero";
 const user = { nombre: "Padre", image: null, roleNames: ["Administrador"] };
 
 function page(readOnly = false) {
-  const header = { ...demoHeader("tablero"), readOnly };
+  const header = { ...demoHeader("negocio"), readOnly };
   return renderToStaticMarkup(
     <ModuleUserProvider user={user}>
       <ModulePage header={header}>

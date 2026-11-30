@@ -7,7 +7,7 @@ import { LogOut, MoreHorizontal } from "lucide-react";
 import { signOut } from "next-auth/react";
 
 import { VersionFooterLink } from "@/components/versiones/version-footer-link";
-import { dashboardNavigation } from "@/config/navigation";
+import { dashboardNavigation, destinosNavegacion } from "@/config/navigation";
 import { navigationRecipes } from "@/design-system/recipes/navigation";
 
 /**
@@ -27,7 +27,8 @@ export function MobileBottomNav({ version = null }: MobileBottomNavProps) {
   // Four destinations fit the bar; the rest (Reportes, Casa y Negocio, …)
   // go into «Más», in the sidebar's order.
   const primaryItems = dashboardNavigation.slice(0, 4);
-  const moreItems = dashboardNavigation.slice(4).filter((item) => !item.disabled);
+  // Groups unfold here: «Más» lists Negocio and Casa, never «Casa y Negocio».
+  const moreItems = destinosNavegacion(dashboardNavigation.slice(4)).filter((item) => !item.disabled);
   const moreActive = moreItems.some(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
   );

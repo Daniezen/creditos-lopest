@@ -111,13 +111,13 @@ describe("cuentas del mes en el celular", () => {
 describe("estados del Tablero", () => {
   it("un mes antes del inicio no muestra cifras, solo dónde empieza", () => {
     const noviembre = mesDiciembre({ mes: "2026-11", hoy: "2026-11-26" });
-    const vista = construirTablero(noviembre, evaluarMes(noviembre));
+    const vista = construirTablero(noviembre, evaluarMes(noviembre), "negocio");
     expect(vista).toEqual({
       estado: "antes-del-inicio",
-      titulo: "Casa y Negocio empieza el 1 de diciembre",
-      accion: { label: "Ver diciembre", href: "/casa-negocio?mes=2026-12" },
+      titulo: "Negocio empieza el 1 de diciembre",
+      accion: { label: "Ver diciembre", href: "/negocio?mes=2026-12" },
     });
-    const header = construirEncabezado({ datos: noviembre, evaluado: evaluarMes(noviembre), tab: "tablero", consulta: {} });
+    const header = construirEncabezado({ datos: noviembre, evaluado: evaluarMes(noviembre), tab: "negocio", consulta: {} });
     expect(header.summary).toBeUndefined();
     expect(header.month.prevHref).toBeNull();
   });
@@ -134,7 +134,7 @@ describe("estados del Tablero", () => {
 
   it("la madre (solo ver) no recibe nada para editar en el Tablero real", () => {
     const madre = mesDiciembre({ usuario: { id: "m", nombre: "Madre", capacidades: ["VER"] } });
-    const vista = construirTablero(madre, evaluarMes(madre));
+    const vista = construirTablero(madre, evaluarMes(madre), "negocio");
     if (vista.estado !== "listo") throw new Error("listo");
     const html = renderToStaticMarkup(<Tablero data={vista.data} readOnly />);
     expect(html).not.toContain("anotar=");
@@ -144,7 +144,7 @@ describe("estados del Tablero", () => {
 
 describe("marco del módulo", () => {
   it("el esqueleto reproduce línea y pestañas sin enlaces", () => {
-    const html = renderToStaticMarkup(<ModuleSkeleton />);
+    const html = renderToStaticMarkup(<ModuleSkeleton modulo="negocio" />);
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain("Configuración");
     expect(html).not.toContain("<a ");

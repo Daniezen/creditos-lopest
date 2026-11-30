@@ -2,9 +2,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { dashboardNavigation } from "@/config/navigation";
+import { dashboardNavigation, destinosNavegacion } from "@/config/navigation";
 
-import { buildRailItems, CASA_NEGOCIO_HREF, isRailItemActive, splitMobileItems } from "../shell/rail-items";
+import { buildRailItems, CASA_HREF, isRailItemActive, NEGOCIO_HREF, splitMobileItems } from "../shell/rail-items";
 
 /**
  * The new rail and the absence of a topbar apply ONLY to Casa y Negocio
@@ -38,12 +38,13 @@ describe("the module rail is scoped to Casa y Negocio", () => {
     expect(source(join(APP, "(casa-negocio)", "layout.tsx"))).not.toMatch(/import[^;]*components\/dashboard\//);
   });
 
-  it("serves every module page from the module group, and nothing else from it", () => {
+  it("serves the Negocio and Casa pages from the module group, and nothing else from it", () => {
     const pages = appFiles.filter((path) => path.endsWith(`${sep}page.tsx`)).map(rel);
-    const modulePages = pages.filter((path) => path.includes("casa-negocio/"));
-    expect(modulePages.length).toBeGreaterThan(0);
-    expect(modulePages.every((path) => path.startsWith("(casa-negocio)/casa-negocio/"))).toBe(true);
-    expect(pages.filter((path) => path.startsWith("(casa-negocio)/")).every((path) => path.includes("/casa-negocio/"))).toBe(true);
+    const delGrupo = pages.filter((path) => path.startsWith("(casa-negocio)/"));
+    expect(delGrupo.length).toBeGreaterThan(0);
+    expect(delGrupo.every((path) => /^\(casa-negocio\)\/(negocio|casa)\//.test(path))).toBe(true);
+    // No other route group serves /negocio or /casa pages.
+    expect(pages.filter((path) => /(^|\/)(negocio|casa)\//.test(path) && !path.startsWith("(casa-negocio)/"))).toEqual([]);
   });
 
   it("guards the module with the same requireUser as the rest of the app, then casa_negocio.ver", () => {
@@ -56,10 +57,10 @@ describe("the module rail is scoped to Casa y Negocio", () => {
 describe("rail destinations", () => {
   const items = buildRailItems();
 
-  it("are the app sidebar's, in its order, plus Casa y Negocio at the end", () => {
-    const sinModulo = dashboardNavigation.filter((item) => item.href !== CASA_NEGOCIO_HREF).map((item) => item.href);
-    expect(items.map((item) => item.href)).toEqual([...sinModulo, CASA_NEGOCIO_HREF]);
-    expect(items.filter((item) => item.href === CASA_NEGOCIO_HREF)).toHaveLength(1);
+  it("are the app sidebar's, in its order, with Casa y Negocio unfolded into its two modules", () => {
+    expect(items.map((item) => item.href)).toEqual(destinosNavegacion().map((item) => item.href));
+    expect(items.slice(-2).map((item) => item.href)).toEqual([NEGOCIO_HREF, CASA_HREF]);
+    expect(items.some((item) => item.href === "/casa-negocio")).toBe(false);
   });
 
   it("use the canvas' short names and glyphs", () => {
@@ -69,7 +70,8 @@ describe("rail destinations", () => {
       "Créditos",
       "Transferir",
       "Reportes",
-      "Casa y Negocio",
+      "Negocio",
+      "Casa",
     ]);
     expect(items.every((item) => item.glyph)).toBe(true);
   });
@@ -81,15 +83,28 @@ describe("rail destinations", () => {
   });
 
   it("mark the active item on its page and below it, not on a prefix lookalike", () => {
-    expect(isRailItemActive(CASA_NEGOCIO_HREF, "/casa-negocio")).toBe(true);
-    expect(isRailItemActive(CASA_NEGOCIO_HREF, "/casa-negocio/arqueo")).toBe(true);
+    expect(isRailItemActive(CASA_HREF, "/casa")).toBe(true);
+    expect(isRailItemActive(CASA_HREF, "/casa/arqueo")).toBe(true);
+    expect(isRailItemActive(CASA_HREF, "/casa-negocio")).toBe(false);
+    expect(isRailItemActive(NEGOCIO_HREF, "/negocio/resumen")).toBe(true);
     expect(isRailItemActive("/creditos", "/creditos-viejos")).toBe(false);
     expect(isRailItemActive("/creditos", null)).toBe(false);
   });
 
-  it("split for the phone bar: Clientes, Créditos, Casa, Reportes; the rest in «Más»", () => {
+  it("split for the phone bar: Créditos, Negocio, Casa, Reportes; the rest in «Más»", () => {
     const { primary, more } = splitMobileItems(items);
-    expect(primary.map((item) => item.shortLabel)).toEqual(["Clientes", "Créditos", "Casa", "Reportes"]);
-    expect(more.map((item) => item.href)).toEqual(["/simulador", "/transferencias"]);
+    expect(primary.map((item) => item.shortLabel)).toEqual(["Créditos", "Negocio", "Casa", "Reportes"]);
+    expect(more.map((item) => item.href)).toEqual(["/simulador", "/clientes", "/transferencias"]);
+  });
+});
+
+describe("app sidebar group", () => {
+  it("Casa y Negocio no lleva a una página: despliega Negocio y Casa", () => {
+    const grupo = dashboardNavigation.find((item) => item.label === "Casa y Negocio")!;
+    expect(grupo.children?.map((child) => [child.label, child.href])).toEqual([
+      ["Negocio", "/negocio"],
+      ["Casa", "/casa"],
+    ]);
+    expect(destinosNavegacion().map((item) => item.href)).not.toContain(grupo.href);
   });
 });

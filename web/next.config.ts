@@ -22,6 +22,25 @@ const nextConfig: NextConfig = {
     return securityHeaderRoutes();
   },
 
+  /**
+   * Casa y Negocio was one module at /casa-negocio until 30-nov-2026; it is
+   * now two, /negocio and /casa. Old links and bookmarks land on the same
+   * content in its new place (temporary redirects: the query, e.g. `?mes=`,
+   * is kept by Next).
+   */
+  async redirects() {
+    const temporal = (source: string, destination: string) => ({ source, destination, permanent: false });
+    return [
+      temporal("/casa-negocio", "/negocio"),
+      temporal("/casa-negocio/negocio", "/negocio/movimientos"),
+      temporal("/casa-negocio/resumen", "/negocio/resumen"),
+      temporal("/casa-negocio/arqueo", "/negocio/arqueo"),
+      temporal("/casa-negocio/configuracion", "/negocio/configuracion"),
+      temporal("/casa-negocio/casa", "/casa/movimientos"),
+      temporal("/casa-negocio/ahorro", "/casa/ahorro"),
+    ];
+  },
+
   turbopack: {
     root: appRoot,
   },

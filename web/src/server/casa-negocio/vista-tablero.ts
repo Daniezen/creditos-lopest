@@ -19,6 +19,13 @@
  *   9 annual expense soon    → under the Casa equation, with «Pagar»
  *  10 leftover not saved     → under the Casa equation, with «Ir a Ahorro»
  * Rule 7 belongs to «Anotar» (before saving), not to the Tablero.
+ *
+ * ONE TABLERO PER MODULE (30-nov-2026). Negocio and Casa each build theirs
+ * from the same evaluated month: the money path is in both (it is how the
+ * two connect); the rest is filtered by module — Negocio's equation, its
+ * accounts, «En la calle» and cobros; Casa's equation, its accounts, fixed
+ * expenses, envelopes and the cierre. A counting alert goes to the module
+ * that owns the account.
  */
 import {
   calcularDineroFamilia,
@@ -30,7 +37,7 @@ import {
 } from "@/features/casa-negocio/domain";
 import type { CasaNegocioMes, CuentaMes } from "@/features/casa-negocio/types";
 import type { TableroData } from "@/components/casa-negocio/tablero/tablero";
-import type { CasaNegocioTab } from "@/components/casa-negocio/header/tabs";
+import { GRUPO_DE_MODULO, MODULOS_CN, type CasaNegocioTab, type ModuloCN } from "@/components/casa-negocio/header/tabs";
 import { formatMoney } from "@/components/casa-negocio/shared/format";
 import type {
   AccountBalance,
@@ -44,10 +51,9 @@ import type {
   NoticeLevel,
 } from "@/components/casa-negocio/types";
 
-import { HREF_CUOTAS, accionDeEvento, hrefPagarFijo, hrefPestana } from "./vista-encabezado";
+import { HREF_CUOTAS, accionDeEvento, eventoDelModulo, hrefPagarFijo, hrefPestana } from "./vista-encabezado";
 import { entero, reglaActiva, type MesEvaluado } from "./vista-mes";
 
-const TAB: CasaNegocioTab = "tablero";
 const NIVEL: Record<Aviso["nivel"], NoticeLevel> = { ATENCION: "atencion", PROBLEMA: "problema" };
 const capitalizar = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -56,15 +62,33 @@ interface Contexto {
   mesHoy: string;
   hoy: string;
   esMesActual: boolean;
+  modulo: ModuloCN;
+  /** The module's Tablero tab (its id is the module name). */
+  tab: CasaNegocioTab;
+  /** Ids of the accounts this module owns. */
+  cuentas: ReadonlySet<string>;
 }
 
-function contextoDe(datos: Pick<CasaNegocioMes, "mes" | "hoy">): Contexto {
+function contextoDe(datos: Pick<CasaNegocioMes, "mes" | "hoy" | "cuentas">, modulo: ModuloCN): Contexto {
   const mesHoy = datos.hoy.slice(0, 7);
-  return { mes: datos.mes, mesHoy, hoy: datos.hoy, esMesActual: datos.mes === mesHoy };
+  const grupo = GRUPO_DE_MODULO[modulo];
+  return {
+    mes: datos.mes,
+    mesHoy,
+    hoy: datos.hoy,
+    esMesActual: datos.mes === mesHoy,
+    modulo,
+    tab: modulo,
+    cuentas: new Set(datos.cuentas.filter((c) => c.grupo === grupo).map((c) => c.id)),
+  };
 }
 
-const hrefArqueo = (c: Contexto) => hrefPestana("arqueo", c.mes, c.mesHoy);
-const hrefAhorro = (c: Contexto) => hrefPestana("ahorro", c.mes, c.mesHoy);
+const hrefArqueo = (c: Contexto) => hrefPestana(`${c.modulo}/arqueo`, c.mes, c.mesHoy);
+const hrefAhorro = (c: Contexto) => hrefPestana("casa/ahorro", c.mes, c.mesHoy);
+
+/** Counting alerts (rules 4 and 5) of this module's accounts only. */
+const deConteoDelModulo = (evaluado: MesEvaluado, c: Contexto, regla: Aviso["reglaId"]) =>
+  evaluado.avisos.filter((a) => a.reglaId === regla && c.cuentas.has(a.elemento.replace(/^cuenta:/, "")));
 
 // ---------------------------------------------------------------------------
 // Por dónde pasó la plata
@@ -135,16 +159,18 @@ function calendario(datos: CasaNegocioMes, evaluado: MesEvaluado, c: Contexto): 
   const [anio, mes] = datos.mes.split("-").map(Number);
   const today = c.esMesActual ? Number(c.hoy.slice(8, 10)) : null;
   const days: Record<number, CalendarEvent[]> = {};
-  for (const [dia, eventos] of Object.entries(evaluado.calculo.agenda.porDia)) {
+  for (const [dia, todos] of Object.entries(evaluado.calculo.agenda.porDia)) {
+    const eventos = todos.filter((evento) => eventoDelModulo(evento, c.modulo));
+    if (eventos.length === 0) continue;
     days[Number(dia)] = eventos.map((evento) => ({
       kind: tipoEnCalendario(evento),
       text: textoEnCalendario(evento),
-      action: accionDeEvento(evento, { tab: TAB, mes: c.mes, mesHoy: c.mesHoy }, { pagar: "Pagar", cuotas: "Ver", ahorro: "Ahorrar" }),
+      action: accionDeEvento(evento, { tab: c.tab, mes: c.mes, mesHoy: c.mesHoy }, { pagar: "Pagar", cuotas: "Ver", ahorro: "Ahorrar" }),
     }));
   }
   // Counting alerts are about today: they go on today's cell, with «Contar».
   if (today !== null) {
-    const conteo = evaluado.avisos.filter((a) => a.reglaId === "CUENTA_SIN_CONTAR" || a.reglaId === "ARQUEO_NO_CUADRA");
+    const conteo = [...deConteoDelModulo(evaluado, c, "CUENTA_SIN_CONTAR"), ...deConteoDelModulo(evaluado, c, "ARQUEO_NO_CUADRA")];
     if (conteo.length > 0) {
       days[today] = [
         ...(days[today] ?? []),
@@ -174,12 +200,12 @@ function ecuaciones(evaluado: MesEvaluado, c: Contexto): EquationRow[] {
   const notasCasa = [
     ...deRegla("SOBRES_CIERRE_NEGATIVO").map((a) => avisoComoNota(a)),
     ...deRegla("ANUAL_POR_VENCER").map((a) =>
-      avisoComoNota(a, a.refs[0] ? { label: "Pagar", href: hrefPagarFijo(TAB, c.mes, c.mesHoy, a.refs[0], a.montos.pendiente ?? 0) } : undefined),
+      avisoComoNota(a, a.refs[0] ? { label: "Pagar", href: hrefPagarFijo("casa", c.mes, c.mesHoy, a.refs[0], a.montos.pendiente ?? 0) } : undefined),
     ),
     ...deRegla("CIERRE_SIN_AHORRO").map((a) => avisoComoNota(a, { label: "Ir a Ahorro", href: hrefAhorro(c) })),
   ].sort(porGravedad);
 
-  return [
+  const filas: EquationRow[] = [
     {
       name: "Negocio",
       identity: "negocio",
@@ -207,6 +233,7 @@ function ecuaciones(evaluado: MesEvaluado, c: Contexto): EquationRow[] {
       notices: notasCasa.length ? notasCasa : undefined,
     },
   ];
+  return filas.filter((fila) => fila.identity === c.modulo);
 }
 
 // ---------------------------------------------------------------------------
@@ -235,8 +262,8 @@ export function estadoDeConteo(cuenta: CuentaMes, evaluado: MesEvaluado, datos: 
   return { text: "Cuadra", tone: "ok" };
 }
 
-function dondeEstaLaPlata(datos: CasaNegocioMes, evaluado: MesEvaluado): TableroData["money"] {
-  const activas = datos.cuentas.filter((c) => !c.archivada);
+function dondeEstaLaPlata(datos: CasaNegocioMes, evaluado: MesEvaluado, ctx: Contexto): TableroData["money"] {
+  const activas = datos.cuentas.filter((c) => !c.archivada && ctx.cuentas.has(c.id));
   const porId = new Map(activas.map((c) => [c.id, c]));
   const familia = calcularDineroFamilia(
     activas.map((c) => ({ cuentaId: c.id, nombre: c.nombre, ambito: c.grupo, tipo: c.tipo, saldo: entero(c.saldoFinMes) })),
@@ -263,22 +290,23 @@ function dondeEstaLaPlata(datos: CasaNegocioMes, evaluado: MesEvaluado): Tablero
 function siguienteAccion(evaluado: MesEvaluado, c: Contexto): NextActionData | undefined {
   if (!c.esMesActual) return undefined;
   const pasos: Omit<NextActionData, "more">[] = [];
-  for (const f of evaluado.calculo.fijos) {
+  const esCasa = c.modulo === "casa";
+  for (const f of esCasa ? evaluado.calculo.fijos : []) {
     if (f.estado !== "SIN_PAGAR" || !f.vence) continue;
     if (!evaluado.avisos.some((a) => a.elemento === `fijo:${f.id}` && a.reglaId === "FIJO_VENCIDO")) continue;
     pasos.push({
       title: `Pagar ${f.nombre}`,
       detail: `${formatMoney(f.pendiente)} · venció el ${Number(f.vence.slice(8, 10))}`,
-      href: hrefPagarFijo(TAB, c.mes, c.mesHoy, f.id, f.pendiente),
+      href: hrefPagarFijo("casa", c.mes, c.mesHoy, f.id, f.pendiente),
     });
   }
-  for (const a of evaluado.avisos) {
-    if (a.reglaId === "ARQUEO_NO_CUADRA") pasos.push({ title: "Revisar el arqueo", detail: a.texto, href: hrefArqueo(c) });
+  for (const a of deConteoDelModulo(evaluado, c, "ARQUEO_NO_CUADRA")) {
+    pasos.push({ title: "Revisar el arqueo", detail: a.texto, href: hrefArqueo(c) });
   }
-  for (const a of evaluado.avisos) {
-    if (a.reglaId === "CUENTA_SIN_CONTAR") pasos.push({ title: "Contar", detail: a.texto, href: hrefArqueo(c) });
+  for (const a of deConteoDelModulo(evaluado, c, "CUENTA_SIN_CONTAR")) {
+    pasos.push({ title: "Contar", detail: a.texto, href: hrefArqueo(c) });
   }
-  for (const a of evaluado.avisos) {
+  for (const a of esCasa ? evaluado.avisos : []) {
     if (a.reglaId === "CIERRE_SIN_AHORRO") pasos.push({ title: "Pasar al ahorro", detail: a.texto, href: hrefAhorro(c) });
   }
   return pasos.length ? { ...pasos[0], more: pasos.length - 1 } : undefined;
@@ -299,13 +327,13 @@ export type VistaTablero =
   | { estado: "antes-del-inicio"; titulo: string; accion: CnAction }
   | { estado: "listo"; data: TableroData };
 
-export function construirTablero(datos: CasaNegocioMes, evaluado: MesEvaluado): VistaTablero {
-  const c = contextoDe(datos);
-  if (!datos.cuentas.some((cuenta) => !cuenta.archivada)) {
+export function construirTablero(datos: CasaNegocioMes, evaluado: MesEvaluado, modulo: ModuloCN): VistaTablero {
+  const c = contextoDe(datos, modulo);
+  if (!datos.cuentas.some((cuenta) => !cuenta.archivada && c.cuentas.has(cuenta.id))) {
     return {
       estado: "sin-cuentas",
       puedeConfigurar: datos.usuario.capacidades.includes("CONFIGURAR"),
-      hrefConfiguracion: hrefPestana("configuracion", c.mes, c.mesHoy),
+      hrefConfiguracion: hrefPestana(`${modulo}/configuracion`, c.mes, c.mesHoy),
     };
   }
 
@@ -314,8 +342,8 @@ export function construirTablero(datos: CasaNegocioMes, evaluado: MesEvaluado): 
     const dia = Number(datos.inicioModulo!.slice(8, 10));
     return {
       estado: "antes-del-inicio",
-      titulo: `Casa y Negocio empieza el ${dia} de ${nombreMes(mesInicio)}`,
-      accion: { label: `Ver ${nombreMes(mesInicio)}`, href: hrefPestana(TAB, mesInicio, c.mesHoy) },
+      titulo: `${MODULOS_CN[modulo].nombre} empieza el ${dia} de ${nombreMes(mesInicio)}`,
+      accion: { label: `Ver ${nombreMes(mesInicio)}`, href: hrefPestana(c.tab, mesInicio, c.mesHoy) },
     };
   }
 
@@ -330,13 +358,20 @@ export function construirTablero(datos: CasaNegocioMes, evaluado: MesEvaluado): 
       moneyPath: caminoDeLaPlata(evaluado),
       calendar: calendario(datos, evaluado, c),
       equations: ecuaciones(evaluado, c),
-      money: dondeEstaLaPlata(datos, evaluado),
-      street: {
-        amount: entero(datos.cartera.enLaCalle),
-        activeCredits: datos.cartera.creditosActivos,
-        stale: atrasados ? { text: atrasados.texto, href: HREF_CUOTAS } : undefined,
-      },
-      envelopes: evaluado.calculo.sobres.sobres.map((s) => ({ id: s.id, name: s.nombre, spent: s.gastado, cap: s.tope })),
+      money: dondeEstaLaPlata(datos, evaluado, c),
+      // The loans are the business's; the envelopes are the house's.
+      street:
+        modulo === "negocio"
+          ? {
+              amount: entero(datos.cartera.enLaCalle),
+              activeCredits: datos.cartera.creditosActivos,
+              stale: atrasados ? { text: atrasados.texto, href: HREF_CUOTAS } : undefined,
+            }
+          : undefined,
+      envelopes:
+        modulo === "casa"
+          ? evaluado.calculo.sobres.sobres.map((s) => ({ id: s.id, name: s.nombre, spent: s.gastado, cap: s.tope }))
+          : [],
       // Rule 2 switched off: envelopes never turn amber (past the cap is still red: a fact).
       envelopeNearShare: reglaActiva(evaluado.config, "SOBRE_CERCA_TOPE") ? umbralSobre / 100 : Number.POSITIVE_INFINITY,
     },

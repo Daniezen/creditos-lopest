@@ -14,7 +14,7 @@ import { FolderTabs } from "./folder-tabs";
 import { MonthLine } from "./month-line";
 import { prefillFromParams, type QuickEntryPrefill } from "./quick-entry";
 import { QuickEntryPanel, type QuickEntryConfig } from "./quick-entry-panel";
-import type { CasaNegocioTab } from "./tabs";
+import { MODULOS_CN, moduloDe, type CasaNegocioTab } from "./tabs";
 
 export interface ModuleHeaderMonth {
   /** «Noviembre». */
@@ -175,7 +175,7 @@ export function ModuleHeader({ active, month, line, readOnly, quickEntry, summar
       <div className={cnHeaderRecipes.top}>
         <div className={cnHeaderRecipes.titleBlock}>
           <div className={cnHeaderRecipes.eyebrowRow}>
-            <div className={cnHeaderRecipes.eyebrow}>Casa y Negocio</div>
+            <div className={cnHeaderRecipes.eyebrow}>{MODULOS_CN[moduloDe(active)].nombre}</div>
             {user ? (
               <span className={cnHeaderRecipes.mobileOnly}>
                 <UserAvatar user={user} size="small" />

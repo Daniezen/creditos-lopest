@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { anularMovimientoAction, editarMovimientoAction } from "@/app/(casa-negocio)/casa-negocio/casa/actions";
+import { anularMovimientoAction, editarMovimientoAction } from "@/app/(casa-negocio)/_acciones/casa";
 import { cnCasaRecipes, cnDialogRecipes, cnFormRecipes } from "@/design-system/recipes/casa-negocio-libros";
 import type { CuentaOpcion, MovimientoEditable, OpcionCategoria } from "@/server/casa-negocio/vista-casa";
 

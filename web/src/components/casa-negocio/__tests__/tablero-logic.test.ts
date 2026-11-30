@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { demoTablero } from "../fixtures/canvas-noviembre";
 import { QUICK_ENTRY_KINDS, quickEntryFields } from "../header/quick-entry";
-import { CASA_NEGOCIO_TABS, CASA_NEGOCIO_TAB_GROUPS } from "../header/tabs";
+import { CASA_NEGOCIO_TABS, MODULOS_CN, gruposDe, moduloDe } from "../header/tabs";
 import { formatMillions, formatMoney } from "../shared/format";
 import { calendarCells } from "../tablero/calendar-grid";
 import { envelopeFillPct, envelopeState } from "../tablero/envelope-state";
@@ -133,12 +133,18 @@ describe("quick entry", () => {
 });
 
 describe("tabs", () => {
-  it("come in the spec's order and three groups", () => {
-    expect(CASA_NEGOCIO_TAB_GROUPS.map((group) => group.map((tab) => tab.label))).toEqual([
-      ["Tablero", "Resumen"],
-      ["Casa", "Negocio", "Ahorro", "Arqueo"],
-      ["Configuración"],
-    ]);
-    expect(CASA_NEGOCIO_TABS.filter((tab) => tab.identity).map((tab) => tab.identity)).toEqual(["casa", "negocio", "ahorro"]);
+  const etiquetas = (modulo: keyof typeof MODULOS_CN) => MODULOS_CN[modulo].grupos.map((group) => group.map((tab) => tab.label));
+
+  it("each module keeps the canvas grouping: to look │ to write down │ Configuración", () => {
+    expect(etiquetas("negocio")).toEqual([["Tablero", "Resumen"], ["Movimientos", "Arqueo"], ["Configuración"]]);
+    expect(etiquetas("casa")).toEqual([["Tablero"], ["Movimientos", "Ahorro", "Arqueo"], ["Configuración"]]);
+    expect(CASA_NEGOCIO_TABS.filter((tab) => tab.identity).map((tab) => tab.identity)).toEqual(["negocio", "casa", "ahorro"]);
+  });
+
+  it("a tab id is its path, and its module is the first segment", () => {
+    for (const tab of CASA_NEGOCIO_TABS) expect(tab.href).toBe(`/${tab.id}`);
+    expect(moduloDe("casa/ahorro")).toBe("casa");
+    expect(moduloDe("negocio")).toBe("negocio");
+    expect(gruposDe("casa/arqueo")).toBe(MODULOS_CN.casa.grupos);
   });
 });

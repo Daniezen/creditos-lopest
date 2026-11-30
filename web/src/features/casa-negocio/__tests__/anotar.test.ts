@@ -119,7 +119,9 @@ describe("anotarMovimientoAction", () => {
   it("guarda, revalida el módulo y avisa una sola vez", async () => {
     const r = await anotarMovimientoAction({ ...ANOTAR_ESTADO_INICIAL, guardados: 2 }, form(gastoCasa));
     expect(h.registrarMovimiento).toHaveBeenCalledWith(expect.objectContaining({ operationKey: KEY, monto: "1.500.000", tipo: "GASTO_VARIABLE" }));
-    expect(h.revalidatePath).toHaveBeenCalledWith("/casa-negocio", "layout");
+    // Both modules read the same month, so both are revalidated.
+    expect(h.revalidatePath).toHaveBeenCalledWith("/negocio", "layout");
+    expect(h.revalidatePath).toHaveBeenCalledWith("/casa", "layout");
     expect(r).toEqual({ status: "ok", message: null, guardados: 3 });
   });
 

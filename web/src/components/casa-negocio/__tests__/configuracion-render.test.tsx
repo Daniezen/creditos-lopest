@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 // The Server Actions pull in Prisma; the markup only needs their references.
-vi.mock("@/app/(casa-negocio)/casa-negocio/configuracion/actions", () => ({
+vi.mock("@/app/(casa-negocio)/_acciones/configuracion", () => ({
   archivarCuentaAction: vi.fn(),
   crearCuentaAction: vi.fn(),
   crearGastoAction: vi.fn(),
@@ -18,6 +18,7 @@ vi.mock("@/app/(casa-negocio)/casa-negocio/configuracion/actions", () => ({
   editarCuentaAction: vi.fn(),
   editarGastoAction: vi.fn(),
   eliminarCuentaAction: vi.fn(),
+  eliminarGastoAction: vi.fn(),
 }));
 
 import { cnConfigRecipes } from "@/design-system/recipes/casa-negocio-configuracion";
@@ -54,9 +55,19 @@ function vista(cambios: Partial<VistaConfiguracion> = {}): VistaConfiguracion {
   };
 }
 
+/** Both modules' Configuración, as the father sees them one after the other. */
+function ambos(v: Parameters<typeof Configuracion>[0]["vista"]) {
+  return (
+    <>
+      <Configuracion vista={v} modulo="negocio" />
+      <Configuracion vista={v} modulo="casa" />
+    </>
+  );
+}
+
 describe("Configuración markup", () => {
   it("each card shows its opening balance and day; the savings goal sits by the accounts", () => {
-    const html = renderToStaticMarkup(<Configuracion vista={vista()} />);
+    const html = renderToStaticMarkup(ambos(vista()));
     expect(html).toContain("Inicial $ 1.320.000 · 1 dic 2026");
     expect(html).toContain("Inicial $ 7.006.000 · 1 dic 2026");
     expect(html).toContain("Meta de ahorro");
@@ -69,11 +80,11 @@ describe("Configuración markup", () => {
 
   it("no savings goal field until a savings account is chosen", () => {
     const sin = vista({ configuracion: { metaAsignacionCasa: null, metaAhorro: null, cuentaAhorroId: null, version: V } });
-    expect(renderToStaticMarkup(<Configuracion vista={sin} />)).not.toContain("Meta de ahorro");
+    expect(renderToStaticMarkup(ambos(sin))).not.toContain("Meta de ahorro");
   });
 
   it("a read-only viewer gets values as text: no input, no add, no move, switches disabled", () => {
-    const html = renderToStaticMarkup(<Configuracion vista={vista({ puedeConfigurar: false })} />);
+    const html = renderToStaticMarkup(ambos(vista({ puedeConfigurar: false })));
     expect(html).not.toContain("<input");
     expect(html).not.toContain("+ Cuenta");
     expect(html).not.toContain("Pasar Arriendo a variables");
@@ -87,5 +98,36 @@ describe("Configuración markup", () => {
     expect(cnConfigRecipes.archivedToggle).toContain("min-h-11");
     // The 26px switch drawing gets a taller transparent hit area.
     expect(cnConfigRecipes.switch).toContain("before:-inset-y-2.25");
+  });
+});
+
+describe("cada módulo, su Configuración", () => {
+  it("Negocio: sus cuentas, sus avisos y quién puede qué; sin gastos de la casa ni meta de ahorro", () => {
+    const html = renderToStaticMarkup(<Configuracion vista={vista()} modulo="negocio" />);
+    expect(html).toContain("Efectivo");
+    expect(html).not.toContain("Nu · ahorro");
+    expect(html).not.toContain("Gastos de la casa");
+    expect(html).not.toContain("Meta de ahorro");
+    expect(html).toContain("Padre");
+  });
+
+  it("Casa: sus cuentas con la meta de ahorro y los gastos; sin permisos", () => {
+    const html = renderToStaticMarkup(<Configuracion vista={vista()} modulo="casa" />);
+    expect(html).toContain("Nu · ahorro");
+    expect(html).not.toContain(">Efectivo<");
+    expect(html).toContain("Gastos de la casa");
+    expect(html).toContain("Meta de ahorro");
+    expect(html).not.toContain("Madre");
+  });
+
+  it("los gastos desactivados esperan plegados en su columna", () => {
+    const gastos: VistaConfiguracion["gastos"] = [
+      { id: "arriendo", nombre: "Arriendo", clase: "FIJO", monto: 1_787_000, periodicidad: "MENSUAL", mesAnual: null, diaPago: 17, activa: true, orden: 0, movimientos: 4, version: V },
+      { id: "gimnasio", nombre: "Gimnasio", clase: "FIJO", monto: 90_000, periodicidad: "MENSUAL", mesAnual: null, diaPago: 5, activa: false, orden: 1, movimientos: 2, version: V },
+    ];
+    const html = renderToStaticMarkup(<Configuracion vista={vista({ gastos })} modulo="casa" />);
+    expect(html).toContain("Arriendo");
+    expect(html).toContain("Desactivados (1)");
+    expect(html).not.toContain("Gimnasio");
   });
 });

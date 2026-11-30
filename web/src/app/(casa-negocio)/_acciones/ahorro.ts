@@ -1,7 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 
+import { revalidarCasaNegocio } from "@/server/casa-negocio/revalidar";
 import { CasaNegocioPermisoError, CasaNegocioReglaError } from "@/server/casa-negocio/errors";
 import { pasarCierreAlAhorro, type ResultadoCierre } from "@/server/casa-negocio/vista-ahorro";
 import { fallaDeAccion, type ResultadoAccion } from "@/server/casa-negocio/vista-arqueo";
@@ -9,8 +9,6 @@ import { ConcurrentModificationError } from "@/server/optimistic-lock";
 import { InputValidationError } from "@/server/validation/input";
 
 /** The whole module re-reads: balances and the month line change with this. */
-const MODULO = "/casa-negocio";
-
 const CONOCIDOS = [CasaNegocioPermisoError, CasaNegocioReglaError, InputValidationError, ConcurrentModificationError];
 
 /**
@@ -25,7 +23,7 @@ export async function pasarCierreAlAhorroAction(input: {
 }): Promise<ResultadoAccion<ResultadoCierre>> {
   try {
     const datos = await pasarCierreAlAhorro(input);
-    revalidatePath(MODULO, "layout");
+    revalidarCasaNegocio();
     return {
       ok: true,
       mensaje: datos.repetido ? "Este cierre ya estaba en el ahorro." : "Listo, pasó al ahorro.",

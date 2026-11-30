@@ -4,7 +4,6 @@ import type { VistaNegocio } from "@/server/casa-negocio/vista-negocio";
 import type { OpcionesEdicion } from "../casa/editar-movimiento";
 import { Franja } from "../casa/franja";
 import { Notice } from "../shared/notice";
-import { CASA_NEGOCIO_HREF } from "../shell/rail-items";
 import { AnotarNegocio } from "./anotar-negocio";
 import { LibroCaja } from "./libro-caja";
 import { SinCuenta } from "./sin-cuenta";
@@ -47,7 +46,7 @@ export function NegocioTab({ vista }: { vista: VistaNegocio }) {
         <section aria-label="Cuentas del negocio" className={cnCardRecipes.card}>
           <Notice
             level="atencion"
-            action={vista.puedeConfigurar ? { label: "Crear una cuenta", href: `${CASA_NEGOCIO_HREF}/configuracion` } : undefined}
+            action={vista.puedeConfigurar ? { label: "Crear una cuenta", href: "/negocio/configuracion" } : undefined}
           >
             Aún no hay cuentas del negocio: los cobros y préstamos quedan sin cuenta.
           </Notice>

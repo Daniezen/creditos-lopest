@@ -25,7 +25,8 @@ export interface TableroData {
   calendar: MonthCalendarData;
   equations: EquationRow[];
   money: { total: number; accounts: AccountBalance[] };
-  street: StreetData;
+  /** The business's loans; only Negocio's Tablero has them. */
+  street?: StreetData;
   envelopes: Envelope[];
   envelopeNearShare?: number;
 }
@@ -48,6 +49,9 @@ function QuietMonth({ text }: { text: string }) {
  * where the money is beside what is on the street, and the envelopes (left
  * out entirely while Configuración has none). A read-only viewer gets no
  * next action and no actions in notices or detail windows.
+ *
+ * Negocio's Tablero sets `street` and no envelopes; Casa's has envelopes and
+ * no street, so its envelopes take the place beside «Dónde está la plata».
  */
 export function Tablero({ data, readOnly, calendarOpenDay }: { data: TableroData; readOnly: boolean; calendarOpenDay?: number | null }) {
   return (
@@ -60,9 +64,13 @@ export function Tablero({ data, readOnly, calendarOpenDay }: { data: TableroData
       <MonthEquations rows={data.equations} readOnly={readOnly} />
       <div className={r.row}>
         <WhereMoney total={data.money.total} accounts={data.money.accounts} />
-        <OnTheStreet data={data.street} />
+        {data.street ? (
+          <OnTheStreet data={data.street} />
+        ) : data.envelopes.length > 0 ? (
+          <Envelopes envelopes={data.envelopes} nearShare={data.envelopeNearShare} />
+        ) : null}
       </div>
-      {data.envelopes.length > 0 ? <Envelopes envelopes={data.envelopes} nearShare={data.envelopeNearShare} /> : null}
+      {data.street && data.envelopes.length > 0 ? <Envelopes envelopes={data.envelopes} nearShare={data.envelopeNearShare} /> : null}
     </>
   );
 }

@@ -1,35 +1,34 @@
-import type { Metadata } from "next";
-
 import { ModulePage } from "@/components/casa-negocio/module-page";
 import { ModuleState } from "@/components/casa-negocio/states/module-state";
 import { Tablero } from "@/components/casa-negocio/tablero/tablero";
+import type { ModuloCN } from "@/components/casa-negocio/header/tabs";
 import { cargarVistaMes, encabezadoModulo, type PaginaModuloProps } from "@/server/casa-negocio/pagina";
 import { construirTablero } from "@/server/casa-negocio/vista-tablero";
 
-export const metadata: Metadata = { title: "Casa y Negocio" };
+const QUE_CREAR: Record<ModuloCN, string> = {
+  negocio: "Crea las cuentas del negocio con su saldo inicial para empezar.",
+  casa: "Crea las cuentas de la casa con su saldo inicial para empezar.",
+};
 
 /**
- * Tablero tab: the active month (`?mes=AAAA-MM`) read from the database,
- * run through the engine and the alert evaluator with the saved
- * configuration (`construirTablero`). Without accounts there is nothing to
- * show yet, so it points to Configuración; a month before the module's start
+ * The Tablero of one module (server component): the active month
+ * (`?mes=AAAA-MM`) read from the database, run through the engine and the
+ * alert evaluator with the saved configuration, filtered to the module
+ * (`construirTablero`). Without the module's accounts there is nothing to
+ * show yet, so it points to its Configuración; a month before the start
  * shows only where it starts.
  */
-export default async function TableroPage({ searchParams }: PaginaModuloProps) {
+export async function TableroModulo({ searchParams, modulo }: PaginaModuloProps & { modulo: ModuloCN }) {
   const vista = await cargarVistaMes(searchParams);
-  const header = encabezadoModulo(vista, "tablero");
-  const tablero = construirTablero(vista.datos, vista.evaluado);
+  const header = encabezadoModulo(vista, modulo);
+  const tablero = construirTablero(vista.datos, vista.evaluado, modulo);
 
   if (tablero.estado === "sin-cuentas") {
     return (
       <ModulePage header={header}>
         <ModuleState
           title="Todavía no hay cuentas"
-          text={
-            tablero.puedeConfigurar
-              ? "Crea las cuentas del negocio y de la casa con su saldo inicial para empezar."
-              : "Quien configura el módulo debe crear las cuentas para empezar."
-          }
+          text={tablero.puedeConfigurar ? QUE_CREAR[modulo] : "Quien configura el módulo debe crear las cuentas para empezar."}
           action={tablero.puedeConfigurar ? { label: "Ir a Configuración", href: tablero.hrefConfiguracion } : undefined}
         />
       </ModulePage>

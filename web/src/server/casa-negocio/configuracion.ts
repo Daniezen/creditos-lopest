@@ -20,6 +20,7 @@ import {
   editarConfiguracionSchema,
   editarCuentaSchema,
   editarReglaAvisoSchema,
+  eliminarCategoriaSchema,
   eliminarCuentaSchema,
 } from "@/features/casa-negocio/schemas";
 
@@ -391,5 +392,42 @@ export async function eliminarCuenta(raw: unknown): Promise<{ cuentaId: string }
       before: imagen(antes),
     });
     return { cuentaId };
+  });
+}
+
+/**
+ * Deletes a fixed or variable expense created by mistake. Like an account,
+ * an expense that already has movements is part of the history and is never
+ * deleted: the person deactivates it instead (it leaves the lists and the
+ * month's calculations, and its past movements keep their name). The version
+ * claim locks the row, so a movement written meanwhile waits on the lock and
+ * cannot slip in between the check and the delete.
+ */
+export async function eliminarCategoria(raw: unknown): Promise<{ categoriaId: string }> {
+  const actor = await requireCapacidad("CONFIGURAR");
+  const { categoriaId, version } = parseInput(eliminarCategoriaSchema, raw);
+  return prisma.$transaction(async (tx) => {
+    const antes = await tx.cnCategoriaGasto.findUnique({ where: { id: categoriaId } });
+    if (!antes) throw new CasaNegocioReglaError("El gasto no existe.");
+    const claimed = await tx.cnCategoriaGasto.updateMany({
+      where: { id: categoriaId, actualizadoEn: updatedAtMatches(version) },
+      data: { accionPor: actor.id },
+    });
+    assertVersionClaimed(claimed.count);
+
+    // Voided movements count too: they still point at the expense.
+    if ((await tx.cnMovimiento.count({ where: { categoriaId } })) > 0) {
+      throw new CasaNegocioReglaError("Este gasto ya tiene movimientos; no se borra, se desactiva.");
+    }
+
+    await tx.cnCategoriaGasto.delete({ where: { id: categoriaId } });
+    await recordAuditLogTx(tx, {
+      actorId: actor.id,
+      action: accion("categoria.eliminar"),
+      entityType: ENTIDAD.categoria,
+      entityId: categoriaId,
+      before: imagen(antes),
+    });
+    return { categoriaId };
   });
 }

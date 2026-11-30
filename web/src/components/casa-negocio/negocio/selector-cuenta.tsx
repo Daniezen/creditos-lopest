@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 
-import { asignarCuentaAction } from "@/app/(casa-negocio)/casa-negocio/negocio/actions";
+import { asignarCuentaAction } from "@/app/(casa-negocio)/_acciones/negocio";
 import { cnNegocioRecipes } from "@/design-system/recipes/casa-negocio-libros";
 import type { CuentaOpcion } from "@/server/casa-negocio/vista-casa";
 import type { Asignacion } from "@/server/casa-negocio/vista-negocio";

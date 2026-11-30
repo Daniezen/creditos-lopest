@@ -2,7 +2,7 @@
 
 import { useOptimistic, useState } from "react";
 
-import { editarAvisoAction } from "@/app/(casa-negocio)/casa-negocio/configuracion/actions";
+import { editarAvisoAction } from "@/app/(casa-negocio)/_acciones/configuracion";
 import { cnConfigRecipes as r } from "@/design-system/recipes/casa-negocio-configuracion";
 import type { AvisoConfig } from "@/server/casa-negocio/vista-configuracion";
 
@@ -14,7 +14,17 @@ import { useAccion } from "./use-accion";
  * threshold typed in the sentence itself, and where each one shows up.
  * The switch saves at once (optimistically); the threshold on blur or Enter.
  */
-export function Avisos({ avisos, puedeConfigurar }: { avisos: AvisoConfig[]; puedeConfigurar: boolean }) {
+export function Avisos({
+  avisos: todos,
+  puedeConfigurar,
+  codigos,
+}: {
+  avisos: AvisoConfig[];
+  puedeConfigurar: boolean;
+  /** The module's rules only; a rule shared by both modules is the same switch in both. */
+  codigos?: readonly AvisoConfig["codigo"][];
+}) {
+  const avisos = codigos ? todos.filter((a) => codigos.includes(a.codigo)) : todos;
   return (
     <section aria-labelledby="cn-config-avisos" className={r.section}>
       <h2 id="cn-config-avisos" className={r.sectionTitle}>

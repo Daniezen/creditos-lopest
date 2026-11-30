@@ -6,7 +6,6 @@ import { cnArqueoRecipes } from "@/design-system/recipes/casa-negocio-ahorro-arq
 import { arquear, type ArqueoCuenta, type ResultadoArqueo } from "@/features/casa-negocio/domain";
 import { diaCorto, leerContado, type ResultadoAccion, type VistaArqueo } from "@/server/casa-negocio/vista-arqueo";
 
-import { CASA_NEGOCIO_HREF } from "../shell/rail-items";
 import { EstadoTab } from "../ahorro/estado";
 import { Notice } from "../shared/notice";
 import { Glyph } from "../shared/glyph";
@@ -72,7 +71,7 @@ export function ArqueoView({ vista, guardar }: { vista: VistaArqueo; guardar?: G
       <EstadoTab
         titulo="No hay cuentas para contar"
         texto={vista.puedeConfigurar ? "Crea las cuentas del negocio y de la casa en Configuración." : "Quien configura el módulo debe crear las cuentas."}
-        accion={vista.puedeConfigurar ? { label: "Ir a Configuración", href: `${CASA_NEGOCIO_HREF}/configuracion` } : undefined}
+        accion={vista.puedeConfigurar ? { label: "Ir a Configuración", href: vista.hrefConfiguracion } : undefined}
       />
     );
   }

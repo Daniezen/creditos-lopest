@@ -12,7 +12,7 @@ import { Tablero } from "../tablero/tablero";
 
 /** Server render of the real header model in its states (no browser here). */
 function header(datos = mesDiciembre(), consulta: Record<string, string> = {}) {
-  return renderToStaticMarkup(<ModuleHeader {...construirEncabezado({ datos, evaluado: evaluarMes(datos), tab: "tablero", consulta })} />);
+  return renderToStaticMarkup(<ModuleHeader {...construirEncabezado({ datos, evaluado: evaluarMes(datos), tab: "negocio", consulta })} />);
 }
 
 describe("encabezado con datos", () => {
@@ -46,7 +46,7 @@ describe("encabezado con datos", () => {
 });
 
 describe("aviso 7 en el panel", () => {
-  const options = construirEncabezado({ datos: mesDiciembre(), evaluado: evaluarMes(mesDiciembre()), tab: "tablero", consulta: {} }).quickEntry!.options;
+  const options = construirEncabezado({ datos: mesDiciembre(), evaluado: evaluarMes(mesDiciembre()), tab: "negocio", consulta: {} }).quickEntry!.options;
 
   it("lee montos escritos a la colombiana", () => {
     expect(parseTypedAmount("$ 1.500.000")).toBe(1_500_000);
@@ -64,7 +64,7 @@ describe("aviso 7 en el panel", () => {
 describe("Tablero con datos", () => {
   it("dibuja un mes sin movimientos con el texto tranquilo en vez de barras", () => {
     const quieto = mesDiciembre({ mes: "2027-02", movimientos: [], cobros: [], cuotasPorCobrar: [] });
-    const vista = construirTablero(quieto, evaluarMes(quieto));
+    const vista = construirTablero(quieto, evaluarMes(quieto), "negocio");
     if (vista.estado !== "listo") throw new Error("listo");
     const html = renderToStaticMarkup(<Tablero data={vista.data} readOnly={false} />);
     expect(html).toContain("Sin movimientos en febrero.");

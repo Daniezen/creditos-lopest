@@ -1,15 +1,15 @@
 "use client";
 
-import type { ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, UserPlus, X } from "lucide-react";
+import { ChevronDown, CreditCard, UserPlus, X } from "lucide-react";
 
 import { actionRecipes } from "@/design-system/recipes/actions";
 import { dataDisplayRecipes } from "@/design-system/recipes/data-display";
 import { navigationRecipes } from "@/design-system/recipes/navigation";
-import { dashboardNavigation } from "@/config/navigation";
+import { dashboardNavigation, esDestinoActivo, type DashboardNavItem } from "@/config/navigation";
 import lopestLogo from "@/assets/lopest-logo.png";
 
 import { VersionFooterLink } from "@/components/versiones/version-footer-link";
@@ -117,6 +117,9 @@ export function DashboardSidebar({
         <p className={styles.sectionLabel}>Navegación</p>
         <div className={styles.navList}>
           {dashboardNavigation.map((item) => {
+            if (item.children) {
+              return <NavGroup key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} />;
+            }
             const Icon = item.icon;
             const isActive =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -160,6 +163,91 @@ export function DashboardSidebar({
         </div>
       </div>
     </aside>
+  );
+}
+
+/**
+ * A navigation group (Casa y Negocio): a disclosure button that unfolds its
+ * modules instead of linking anywhere. It starts open while the person is in
+ * one of them, so the active module is always visible.
+ */
+function NavGroup({
+  item,
+  pathname,
+  onNavigate,
+}: {
+  item: DashboardNavItem;
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  const children = item.children ?? [];
+  const containsActive = children.some((child) => esDestinoActivo(child.href, pathname));
+  const [open, setOpen] = useState(containsActive);
+  const Icon = item.icon;
+  const listId = `nav-grupo-${item.href.replace(/\W+/g, "-")}`;
+
+  return (
+    <div>
+      <button
+        type="button"
+        title={item.label}
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen((value) => !value)}
+        className={[
+          styles.navItem,
+          navigationRecipes.item,
+          "w-full",
+          containsActive && !open ? navigationRecipes.itemActive : navigationRecipes.itemIdle,
+        ].join(" ")}
+      >
+        <span
+          className={[
+            navigationRecipes.itemIcon,
+            containsActive ? navigationRecipes.itemIconActive : navigationRecipes.itemIconIdle,
+          ].join(" ")}
+        >
+          <Icon className="h-[1.125rem] w-[1.125rem]" />
+        </span>
+        <span className="truncate">{item.label}</span>
+        <ChevronDown
+          aria-hidden="true"
+          className={["ml-auto h-4 w-4 shrink-0 transition-transform", open ? "rotate-180" : ""].join(" ")}
+        />
+      </button>
+      {open ? (
+        <div id={listId} className="mt-1 flex flex-col gap-1 pl-5">
+          {children.map((child) => {
+            const ChildIcon = child.icon;
+            const isActive = esDestinoActivo(child.href, pathname);
+            return (
+              <Link
+                key={child.href}
+                href={child.href}
+                title={child.label}
+                aria-current={isActive ? "page" : undefined}
+                onClick={onNavigate}
+                className={[
+                  styles.navItem,
+                  navigationRecipes.item,
+                  isActive ? navigationRecipes.itemActive : navigationRecipes.itemIdle,
+                ].join(" ")}
+              >
+                <span
+                  className={[
+                    navigationRecipes.itemIcon,
+                    isActive ? navigationRecipes.itemIconActive : navigationRecipes.itemIconIdle,
+                  ].join(" ")}
+                >
+                  <ChildIcon className="h-[1.125rem] w-[1.125rem]" />
+                </span>
+                <span className="truncate">{child.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

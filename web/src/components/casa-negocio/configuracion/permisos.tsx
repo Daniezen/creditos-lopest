@@ -2,7 +2,7 @@
 
 import { useOptimistic, useState } from "react";
 
-import { definirPermisosAction } from "@/app/(casa-negocio)/casa-negocio/configuracion/actions";
+import { definirPermisosAction } from "@/app/(casa-negocio)/_acciones/configuracion";
 import { cnConfigRecipes as r } from "@/design-system/recipes/casa-negocio-configuracion";
 import type { Capacidad } from "@/features/casa-negocio/types";
 import type { PersonaConfig } from "@/server/casa-negocio/vista-configuracion";

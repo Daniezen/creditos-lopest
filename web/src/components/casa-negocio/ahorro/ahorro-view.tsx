@@ -2,7 +2,6 @@ import { cnAhorroRecipes, cnArqueoRecipes } from "@/design-system/recipes/casa-n
 import type { VistaAhorro } from "@/server/casa-negocio/vista-ahorro";
 
 import { Notice } from "../shared/notice";
-import { CASA_NEGOCIO_HREF } from "../shell/rail-items";
 import { CierreCard, type CierreCardProps } from "./cierre-card";
 import { DepositsChart } from "./deposits-chart";
 import { EstadoTab } from "./estado";
@@ -24,7 +23,7 @@ export function AhorroView({ vista, pasar }: { vista: VistaAhorro; pasar?: Cierr
             ? "Elige en Configuración cuál cuenta de la casa guarda el ahorro."
             : "Quien configura el módulo debe elegir la cuenta de ahorro."
         }
-        accion={vista.puedeConfigurar ? { label: "Ir a Configuración", href: `${CASA_NEGOCIO_HREF}/configuracion` } : undefined}
+        accion={vista.puedeConfigurar ? { label: "Ir a Configuración", href: "/casa/configuracion" } : undefined}
       />
     );
   }

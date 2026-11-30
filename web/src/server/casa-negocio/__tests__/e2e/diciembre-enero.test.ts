@@ -30,10 +30,12 @@ const E20 = local("2027-01-20", "12:00");
 
 /** The Tablero's two equations as label → amount. */
 function ecuaciones(datos: ReturnType<typeof leerMes>) {
-  const t = construirTablero(datos, evaluarMes(datos));
-  if (t.estado !== "listo") throw new Error("Tablero sin cuentas");
-  const tabla = (i: number) => Object.fromEntries(t.data.equations[i].terms.map((x) => [x.label, x.amount]));
-  return { negocio: tabla(0), casa: tabla(1), data: t.data };
+  const evaluado = evaluarMes(datos);
+  const n = construirTablero(datos, evaluado, "negocio");
+  const c = construirTablero(datos, evaluado, "casa");
+  if (n.estado !== "listo" || c.estado !== "listo") throw new Error("Tablero sin cuentas");
+  const tabla = (t: typeof n & { estado: "listo" }) => Object.fromEntries(t.data.equations[0].terms.map((x) => [x.label, x.amount]));
+  return { negocio: tabla(n), casa: tabla(c), data: n.data, casaData: c.data };
 }
 
 describe("Diciembre 2026 a mitad de mes (21-dic)", () => {
@@ -149,9 +151,10 @@ describe("Diciembre 2026 cerrado (1-ene, antes de pasar al ahorro)", () => {
   });
 
   it("dinero de la familia = suma de cuentas; la cartera va aparte", () => {
-    const { data } = ecuaciones(datos);
-    expect(data.money.total).toBe(17_940_000);
-    expect(data.money.accounts.reduce((s, a) => s + a.balance, 0)).toBe(17_940_000);
+    // Each module shows its own accounts; together they are the family's money.
+    const { data, casaData } = ecuaciones(datos);
+    expect(data.money.total + casaData.money.total).toBe(17_940_000);
+    expect([...data.money.accounts, ...casaData.money.accounts].reduce((s, a) => s + a.balance, 0)).toBe(17_940_000);
     // A 4.000.000 + B 3.000.000 + C 2.600.000 + E 1.000.000; D is written off.
     expect(data.street).toMatchObject({ amount: 10_600_000, activeCredits: 4 });
   });
@@ -197,7 +200,8 @@ describe("Enero 2027 (20-ene)", () => {
       casa: [1_220_000, 1_400_000],
       nu: [5_000_000, 5_420_000],
     });
-    expect(ecuaciones(datos).data.money.total).toBe(19_060_000);
+    const { data, casaData } = ecuaciones(datos);
+    expect(data.money.total + casaData.money.total).toBe(19_060_000);
   });
 
   it("«Pasar al ahorro» de diciembre queda hecho y la regla 10 calla en todas partes", () => {
@@ -260,7 +264,7 @@ describe("Enero 2027 (20-ene)", () => {
 
   it("Resumen: «en la calle» y los tramos son los del Tablero", () => {
     const resumen = construirVistaResumen(leerResumen(mundo, E20));
-    expect(resumen.cartera.enLaCalle).toBe(ecuaciones(datos).data.street.amount);
+    expect(resumen.cartera.enLaCalle).toBe(ecuaciones(datos).data.street?.amount);
     // A 4.000.000 + B 2.500.000 + C 2.600.000 + E 1.000.000.
     expect(resumen.cartera.enLaCalle).toBe(10_100_000);
   });

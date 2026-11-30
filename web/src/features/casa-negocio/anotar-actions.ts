@@ -1,7 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 
+import { revalidarCasaNegocio } from "@/server/casa-negocio/revalidar";
 import { requireCapacidad } from "@/server/casa-negocio/capacidades";
 import { CasaNegocioPermisoError, CasaNegocioReglaError } from "@/server/casa-negocio/errors";
 import { registrarMovimiento } from "@/server/casa-negocio/movimientos";
@@ -18,8 +18,6 @@ import {
 } from "./anotar";
 
 /** Every tab reads the same month data, so a save refreshes the whole module. */
-const MODULO = "/casa-negocio";
-
 /**
  * Server Action of «Anotar» (the header's quick entry), for the six kinds.
  *
@@ -58,7 +56,7 @@ export async function anotarMovimientoAction(previo: AnotarEstado, formData: For
     }
 
     await registrarMovimiento(aRegistroMovimiento(parsed.data, raw));
-    revalidatePath(MODULO, "layout");
+    revalidarCasaNegocio();
     return { status: "ok", message: null, guardados: previo.guardados + 1 };
   } catch (error) {
     if (error instanceof CasaNegocioPermisoError) return fallo(error.message);

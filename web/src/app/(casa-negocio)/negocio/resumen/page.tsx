@@ -5,7 +5,7 @@ import { Resumen } from "@/components/casa-negocio/resumen/resumen";
 import { cargarVistaMes, encabezadoModulo, type PaginaModuloProps } from "@/server/casa-negocio/pagina";
 import { obtenerVistaResumen, parseRango, type RangoResumen } from "@/server/casa-negocio/vista-resumen";
 
-export const metadata: Metadata = { title: "Resumen · Casa y Negocio" };
+export const metadata: Metadata = { title: "Resumen · Negocio" };
 export const dynamic = "force-dynamic";
 
 /**
@@ -28,7 +28,7 @@ export default async function ResumenPage({ searchParams }: PaginaModuloProps) {
   };
 
   return (
-    <ModulePage header={encabezadoModulo(mes, "resumen")}>
+    <ModulePage header={encabezadoModulo(mes, "negocio/resumen")}>
       <Resumen vista={vista} rangoHref={rangoHref} />
     </ModulePage>
   );

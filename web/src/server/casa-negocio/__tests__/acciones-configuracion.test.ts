@@ -14,6 +14,7 @@ const h = vi.hoisted(() => {
     cnPermiso: { findMany: vi.fn(), count: vi.fn(), deleteMany: vi.fn(), createMany: vi.fn() },
     cnCuenta: { create: vi.fn(), findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), updateMany: vi.fn(), delete: vi.fn() },
     cnConfiguracion: { findUnique: vi.fn() },
+    cnCategoriaGasto: { findUnique: vi.fn(), updateMany: vi.fn(), delete: vi.fn() },
     cnMovimiento: { count: vi.fn(), findMany: vi.fn() },
     cnAsignacionCuenta: { count: vi.fn(), findMany: vi.fn() },
     cnArqueoDetalle: { count: vi.fn() },
@@ -39,7 +40,8 @@ import {
   definirPermisosAction,
   editarCuentaAction,
   eliminarCuentaAction,
-} from "@/app/(casa-negocio)/casa-negocio/configuracion/actions";
+  eliminarGastoAction,
+} from "@/app/(casa-negocio)/_acciones/configuracion";
 import { CONCURRENT_MODIFICATION_MESSAGE } from "@/server/optimistic-lock";
 
 const VERSION = "2026-11-25T15:00:00.000Z";
@@ -74,6 +76,8 @@ beforeEach(() => {
   h.tx.cnAsignacionCuenta.findMany.mockResolvedValue([]);
   h.tx.cnArqueoDetalle.count.mockResolvedValue(0);
   h.tx.user.findUnique.mockResolvedValue({ id: "padre", activo: true });
+  h.tx.cnCategoriaGasto.findUnique.mockResolvedValue({ id: "gasolina", nombre: "Gasolina", actualizadoEn: new Date(VERSION) });
+  h.tx.cnCategoriaGasto.updateMany.mockResolvedValue({ count: 1 });
 });
 
 describe("permisos", () => {
@@ -127,7 +131,9 @@ describe("último configurador", () => {
     expect(r).toEqual({ ok: true });
     expect(h.tx.cnPermiso.deleteMany).toHaveBeenCalledWith({ where: { userId: "padre", capacidad: { in: ["CONFIGURAR"] } } });
     expect(h.tx.auditLog.create).toHaveBeenCalledTimes(1);
-    expect(h.revalidatePath).toHaveBeenCalledWith("/casa-negocio", "layout");
+    // Both modules read the same month, so both are revalidated.
+    expect(h.revalidatePath).toHaveBeenCalledWith("/negocio", "layout");
+    expect(h.revalidatePath).toHaveBeenCalledWith("/casa", "layout");
   });
 });
 
@@ -202,5 +208,30 @@ describe("bloqueo optimista y errores inesperados", () => {
     expect(r).toEqual({ ok: false, error: expect.not.stringContaining("10.0.0.3") });
     expect(consola).toHaveBeenCalled();
     consola.mockRestore();
+  });
+});
+
+describe("borrar un gasto", () => {
+  it("un gasto nunca usado se borra, auditado, y revalida los dos módulos", async () => {
+    const r = await eliminarGastoAction({ categoriaId: "gasolina", version: VERSION });
+    expect(r).toEqual({ ok: true });
+    expect(h.tx.cnCategoriaGasto.delete).toHaveBeenCalledWith({ where: { id: "gasolina" } });
+    expect(h.tx.auditLog.create).toHaveBeenCalledTimes(1);
+    expect(h.revalidatePath).toHaveBeenCalledWith("/casa", "layout");
+  });
+
+  it("un gasto con movimientos (aunque estén anulados) no se borra: se pide desactivarlo", async () => {
+    h.tx.cnMovimiento.count.mockResolvedValue(3);
+    const r = await eliminarGastoAction({ categoriaId: "gasolina", version: VERSION });
+    expect(r).toMatchObject({ ok: false, error: "Este gasto ya tiene movimientos; no se borra, se desactiva." });
+    expect(h.tx.cnMovimiento.count).toHaveBeenCalledWith({ where: { categoriaId: "gasolina" } });
+    expect(h.tx.cnCategoriaGasto.delete).not.toHaveBeenCalled();
+  });
+
+  it("sin configurar no se borra nada", async () => {
+    conCapacidades("VER", "ANOTAR");
+    const r = await eliminarGastoAction({ categoriaId: "gasolina", version: VERSION });
+    expect(r.ok).toBe(false);
+    expect(h.prisma.$transaction).not.toHaveBeenCalled();
   });
 });

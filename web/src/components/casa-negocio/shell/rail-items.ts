@@ -1,14 +1,14 @@
 import type { LucideIcon } from "lucide-react";
-import { House } from "lucide-react";
 
-import { dashboardNavigation, type DashboardNavItem } from "@/config/navigation";
+import { dashboardNavigation, destinosNavegacion, type DashboardNavItem } from "@/config/navigation";
 
 /**
  * Destinations of the Casa y Negocio rail (`Sidebar.dc.html`) and of its
  * mobile bottom bar (`TableroMovil.dc.html`).
  *
  * SOURCE OF TRUTH. The destinations are the current app sidebar's
- * (`config/navigation.ts`) plus «Casa y Negocio»; this file only adds the
+ * (`config/navigation.ts`), with its groups unfolded: «Casa y Negocio» shows
+ * as its two modules, Negocio and Casa. This file only adds the
  * rail's short label and the canvas icon for each href. A module added to the
  * app sidebar tomorrow appears in the rail with its own lucide icon and full
  * label until it gets a canvas glyph here, so the two navigations cannot
@@ -18,7 +18,10 @@ import { dashboardNavigation, type DashboardNavItem } from "@/config/navigation"
  * guard, exactly as with the app sidebar.
  */
 
+/** The group key of Casa y Negocio in the app sidebar (not a page). */
 export const CASA_NEGOCIO_HREF = "/casa-negocio";
+export const NEGOCIO_HREF = "/negocio";
+export const CASA_HREF = "/casa";
 
 export interface RailItem {
   href: string;
@@ -47,36 +50,28 @@ const CANVAS: Record<string, { shortLabel: string; glyph: string }> = {
   },
   "/transferencias": { shortLabel: "Transferir", glyph: "M7 7h13l-3-3M17 17H4l3 3" },
   "/reportes": { shortLabel: "Reportes", glyph: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
-  [CASA_NEGOCIO_HREF]: { shortLabel: "Casa y Negocio", glyph: "M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M10 21v-6h4v6" },
+  [NEGOCIO_HREF]: { shortLabel: "Negocio", glyph: "M4 8h16v11H4zM9 8V5h6v3M4 13h16" },
+  [CASA_HREF]: { shortLabel: "Casa", glyph: "M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M10 21v-6h4v6" },
 };
 
 /** Glyph of the «Más» entry of the mobile bar and of the rail's sign-out. */
 export const MORE_GLYPH = "M5 12h.01M12 12h.01M19 12h.01";
 export const SIGN_OUT_GLYPH = "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9";
 
-const CASA_NEGOCIO_NAV: DashboardNavItem = {
-  label: "Casa y Negocio",
-  href: CASA_NEGOCIO_HREF,
-  icon: House,
-};
-
-/**
- * Rail destinations: the app sidebar's, in its order, with Casa y Negocio
- * last. The sidebar lists the module itself now; it is appended only when a
- * navigation without it is passed, so it never shows twice.
- */
+/** Rail destinations: the app sidebar's, in its order, with groups unfolded. */
 export function buildRailItems(navigation: readonly DashboardNavItem[] = dashboardNavigation): RailItem[] {
-  const visibles = navigation.filter((item) => !item.disabled && item.href !== CASA_NEGOCIO_HREF);
-  return [...visibles, CASA_NEGOCIO_NAV].map((item) => {
-    const canvas = CANVAS[item.href];
-    return {
-      href: item.href,
-      label: item.label,
-      shortLabel: canvas?.shortLabel ?? item.label,
-      glyph: canvas?.glyph ?? null,
-      icon: item.icon,
-    };
-  });
+  return destinosNavegacion(navigation)
+    .filter((item) => !item.disabled)
+    .map((item) => {
+      const canvas = CANVAS[item.href];
+      return {
+        href: item.href,
+        label: item.label,
+        shortLabel: canvas?.shortLabel ?? item.label,
+        glyph: canvas?.glyph ?? null,
+        icon: item.icon,
+      };
+    });
 }
 
 /** An item is active on its own page and on any page below it. */
@@ -87,10 +82,11 @@ export function isRailItemActive(href: string, pathname: string | null): boolean
 
 /**
  * The mobile bar shows four destinations plus «Más» (`TableroMovil.dc.html`):
- * Clientes, Créditos, Casa and Reportes; everything else goes into «Más».
+ * Créditos, Negocio, Casa and Reportes (the two modules the father uses most
+ * sit side by side); everything else, Clientes included, goes into «Más».
  */
-const MOBILE_PRIMARY: readonly string[] = ["/clientes", "/creditos", CASA_NEGOCIO_HREF, "/reportes"];
-const MOBILE_SHORT: Record<string, string> = { [CASA_NEGOCIO_HREF]: "Casa" };
+const MOBILE_PRIMARY: readonly string[] = ["/creditos", NEGOCIO_HREF, CASA_HREF, "/reportes"];
+const MOBILE_SHORT: Record<string, string> = {};
 
 export function splitMobileItems(items: readonly RailItem[]): { primary: RailItem[]; more: RailItem[] } {
   const primary = MOBILE_PRIMARY.map((href) => items.find((item) => item.href === href))

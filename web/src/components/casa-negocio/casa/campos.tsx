@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState, useTransition } from "
 import { cnFormRecipes } from "@/design-system/recipes/casa-negocio-libros";
 import type { FieldErrors } from "@/server/validation/input";
 
-import type { ResultadoAccion } from "@/app/(casa-negocio)/casa-negocio/casa/resultado-accion";
+import type { ResultadoAccion } from "@/app/(casa-negocio)/_acciones/resultado-accion";
 import { formatearMonto, normalizarPegado } from "./formas";
 
 /**

@@ -9,7 +9,6 @@ import type { CierreVista } from "@/server/casa-negocio/vista-ahorro";
 import type { ResultadoAccion } from "@/server/casa-negocio/vista-arqueo";
 
 import { Glyph } from "../shared/glyph";
-import { CASA_NEGOCIO_HREF } from "../shell/rail-items";
 
 const ARROW = "M5 12h14M13 6l6 6-6 6";
 
@@ -119,7 +118,7 @@ export function CierreCard({ cierre, destino, pasar }: CierreCardProps) {
       {cierre.estado === "SIN_ORIGEN" ? (
         <p className={cnAhorroRecipes.closingDone}>
           Falta una cuenta de la casa de donde sacarlo.{" "}
-          <Link href={`${CASA_NEGOCIO_HREF}/configuracion`} className="text-current underline underline-offset-2">
+          <Link href="/casa/configuracion" className="text-current underline underline-offset-2">
             Configuración
           </Link>
         </p>

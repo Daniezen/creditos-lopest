@@ -7,12 +7,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/(casa-negocio)/casa-negocio/casa/actions", () => ({
+vi.mock("@/app/(casa-negocio)/_acciones/casa", () => ({
   anotarMovimientoAction: vi.fn(),
   editarMovimientoAction: vi.fn(),
   anularMovimientoAction: vi.fn(),
 }));
-vi.mock("@/app/(casa-negocio)/casa-negocio/negocio/actions", () => ({ asignarCuentaAction: vi.fn() }));
+vi.mock("@/app/(casa-negocio)/_acciones/negocio", () => ({ asignarCuentaAction: vi.fn() }));
 
 import { construirVistaCasa } from "@/server/casa-negocio/vista-casa";
 import { construirVistaNegocio } from "@/server/casa-negocio/vista-negocio";

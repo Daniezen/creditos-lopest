@@ -413,3 +413,9 @@ export const eliminarCuentaSchema = z.object({
   version: rowVersion,
 });
 export type EliminarCuentaInput = z.input<typeof eliminarCuentaSchema>;
+
+export const eliminarCategoriaSchema = z.object({
+  categoriaId: entityId("el gasto"),
+  version: rowVersion,
+});
+export type EliminarCategoriaInput = z.input<typeof eliminarCategoriaSchema>;

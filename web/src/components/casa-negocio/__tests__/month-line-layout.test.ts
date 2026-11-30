@@ -13,7 +13,7 @@ import {
 } from "../header/month-line-layout";
 import type { MonthLineData, MonthMark } from "../types";
 
-const canvasLine = demoHeader("tablero").line;
+const canvasLine = demoHeader("negocio").line;
 
 const mark = (id: string, day: number, label = id, kind: MonthMark["kind"] = "pagado"): MonthMark => ({
   id,

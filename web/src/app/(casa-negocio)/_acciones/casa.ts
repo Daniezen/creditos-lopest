@@ -7,15 +7,15 @@
  * applies the optimistic lock; these wrappers only revalidate the module and
  * return a `ResultadoAccion` the forms can render field by field.
  */
-import { revalidatePath } from "next/cache";
 
+import { revalidarCasaNegocio } from "@/server/casa-negocio/revalidar";
 import { anularMovimiento, editarMovimiento, registrarMovimiento, type ResultadoMovimiento } from "@/server/casa-negocio/movimientos";
 
 import { ejecutar, type ResultadoAccion } from "./resultado-accion";
 
 /** Every tab of the module reads the same month, so all of them are refreshed. */
 function revalidarModulo() {
-  revalidatePath("/casa-negocio", "layout");
+  revalidarCasaNegocio();
 }
 
 export async function anotarMovimientoAction(input: unknown): Promise<ResultadoAccion<ResultadoMovimiento>> {

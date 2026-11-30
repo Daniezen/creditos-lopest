@@ -58,25 +58,41 @@ Inicial: padre y Daniel con las cuatro; madre solo `ver`. Toda autorización se 
   - Ganancia = intereses **cobrados** en el mes (caja), no causados.
   - Dinero de la familia = suma de cuentas; «En la calle» (cartera) se muestra aparte, no se suma.
 
-## 4. Pestañas (orden y agrupación)
+## 4. Dos módulos, Negocio y Casa (pestañas y agrupación)
 
-Para mirar: **Tablero · Resumen** │ Para anotar: **Casa · Negocio · Ahorro · Arqueo** │ **Configuración**.
+Desde el 30-nov-2026, a pedido del padre, el módulo se separa en **dos**: **Negocio** (`/negocio`) y **Casa**
+(`/casa`). Siguen conectados: leen el mismo mes (`cargarVistaMes`), el «retiro a la casa» que se anota en Negocio
+es el ingreso de la Casa, y toda escritura revalida los dos. En la barra lateral de la app, «Casa y Negocio» no
+lleva a una página: despliega Negocio y Casa. Las direcciones viejas `/casa-negocio/...` redirigen a su lugar.
 
-Encabezado común (`ModuloTabs.dc.html`): título del mes con navegación, botón **Anotar** que abre un panel rápido
-(seis tipos de movimiento), y la **línea del mes**: hechos llenos, por venir huecos, sin pagar con aro rojo,
-cierre al final; cada marca abre una ventanita con detalle y acción. Nada se presenta como contrarreloj.
+| Módulo | Pestañas |
+|---|---|
+| Negocio | **Tablero · Resumen** │ **Movimientos · Arqueo** │ **Configuración** |
+| Casa | **Tablero** │ **Movimientos · Ahorro · Arqueo** │ **Configuración** |
+
+Encabezado común (`ModuloTabs.dc.html`), con el nombre del módulo: título del mes con navegación, botón **Anotar**
+con los tipos del módulo (Negocio: gasto del negocio, aporte, a la casa, traslado; Casa: gasto, ingreso, a la casa,
+traslado) y la **línea del mes** con los eventos del módulo (Negocio: cobros; Casa: fijos y cierre; el retiro, en
+ambos). Nada se presenta como contrarreloj.
 
 | Pestaña | Artboard | Contenido |
 |---|---|---|
-| Tablero | `Main.dc.html` | Por dónde pasó la plata (3 pasos) + calendario compacto con ventana de detalle; cuentas del mes como ecuaciones con aviso; dónde está la plata; en la calle; sobres |
-| Resumen | `Resumen.dc.html` | Ganancia y retiros (meses en que bajó el capital); cobros: lo que entró y lo que viene (historial + proyección + lo que tocaba cobrar); cómo está pagando la cartera (tramos); mes a mes |
-| Casa | `Casa.dc.html` | Franja y ecuación de casa; anotar; libro por día; fijos y sobres del mes |
-| Negocio | `Negocio.dc.html` | Franja y ecuación del negocio; cuentas como filtros; anotar; libro con saldo corrido; marca «L» automático / lápiz manual |
-| Ahorro | `Ahorro.dc.html` | Anillo de meta; cierre del mes con «Pasar al ahorro»; depósitos por mes |
-| Arqueo | `Arqueo.dc.html` | Tarjetas por cuenta agrupadas Negocio / Casa; resultado en vivo; historial |
-| Configuración | `Configuracion.dc.html` | Cuentas; gastos fijos/variables; meta para la casa; avisos; quién puede qué |
+| Negocio · Tablero | `Main.dc.html` | Por dónde pasó la plata (en los dos tableros: es lo que los conecta); calendario con cobros; ecuación del negocio con su aviso; cuentas del negocio; en la calle |
+| Casa · Tablero | `Main.dc.html` | Por dónde pasó la plata; calendario con fijos y cierre; ecuación de la casa con sus avisos; cuentas de la casa; sobres |
+| Negocio · Resumen | `Resumen.dc.html` | Ganancia y retiros; cobros: lo que entró y lo que viene; tramos de la cartera; mes a mes |
+| Casa · Movimientos | `Casa.dc.html` | Franja y ecuación de casa; anotar; libro por día; fijos y sobres del mes |
+| Negocio · Movimientos | `Negocio.dc.html` | Franja y ecuación del negocio; cuentas como filtros; anotar; libro con saldo corrido; «L» automático / lápiz manual |
+| Casa · Ahorro | `Ahorro.dc.html` | Anillo de meta; cierre del mes con «Pasar al ahorro»; depósitos por mes |
+| Arqueo (en cada módulo) | `Arqueo.dc.html` | Tarjetas de las cuentas del módulo; resultado en vivo; historial de esas cuentas |
+| Negocio · Configuración | `Configuracion.dc.html` | Cuentas del negocio; avisos del negocio y de cuentas; quién puede qué (los permisos valen para los dos) |
+| Casa · Configuración | `Configuracion.dc.html` | Cuentas de la casa con la meta de ahorro; gastos fijos y variables con la meta mensual; avisos de la casa y de cuentas |
 
-Celular: `TableroMovil.dc.html`.
+**Gastos fijos y variables** (Casa · Configuración): cada uno muestra su valor y un lápiz para editarlo (monto,
+día, periodicidad, clase); «+ Gasto fijo» / «+ Sobre» los agregan. Uno **con movimientos nunca se borra: se
+desactiva** (sale del mes y de Anotar; sus movimientos pasados se conservan) y queda plegado en «Desactivados»,
+de donde se reactiva. Uno **nunca usado** se puede borrar.
+
+Celular: `TableroMovil.dc.html`; la barra inferior muestra Créditos, Negocio, Casa y Reportes.
 
 ## 5. Avisos
 

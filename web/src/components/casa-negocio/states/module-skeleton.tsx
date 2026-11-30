@@ -2,7 +2,7 @@ import { Fragment } from "react";
 
 import { cnHeaderRecipes, cnPaperRecipes, cnSkeletonRecipes as k, cnTableroRecipes } from "@/design-system/recipes/casa-negocio";
 
-import { CASA_NEGOCIO_TAB_GROUPS } from "../header/tabs";
+import { MODULOS_CN, type ModuloCN } from "../header/tabs";
 
 /**
  * Loading frame of Casa y Negocio: the header's real boxes (eyebrow, title
@@ -14,11 +14,12 @@ import { CASA_NEGOCIO_TAB_GROUPS } from "../header/tabs";
  * The tabs are words, not links: a loading frame does not know the active
  * tab or the month, and a link here could drop `?mes=`.
  */
-export function ModuleSkeleton() {
+export function ModuleSkeleton({ modulo }: { modulo: ModuloCN }) {
+  const { nombre, grupos } = MODULOS_CN[modulo];
   return (
     <div role="status" aria-busy="true" aria-label="Cargando el mes">
       <div aria-hidden="true" className={cnHeaderRecipes.root}>
-        <div className={cnHeaderRecipes.eyebrow}>Casa y Negocio</div>
+        <div className={cnHeaderRecipes.eyebrow}>{nombre}</div>
         <div className={k.titleRow}>
           <div className={k.title} />
           <div className={k.arrow} />
@@ -28,7 +29,7 @@ export function ModuleSkeleton() {
           <div className={k.rail} />
         </div>
         <div className={k.tabs}>
-          {CASA_NEGOCIO_TAB_GROUPS.map((group, index) => (
+          {grupos.map((group, index) => (
             <Fragment key={group[0].id}>
               {index > 0 ? <span className={k.separator} /> : null}
               {group.map((tab) => (

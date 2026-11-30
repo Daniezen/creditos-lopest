@@ -93,7 +93,12 @@ export const QuickEntryPanel = forwardRef<HTMLElement, QuickEntryPanelProps>(fun
   { options, defaultDate, prefill, action, onClose, onSaved },
   ref,
 ) {
-  const [kind, setKind] = useState<QuickEntryKind>(prefill?.kind ?? "gastoCasa");
+  // Only the module's movement types; a prefill of another type (a «Pagar»
+  // link) still opens on that type so the link never lands on the wrong form.
+  const kinds = QUICK_ENTRY_KINDS.filter(
+    (def) => !options.kinds || options.kinds.includes(def.kind) || def.kind === prefill?.kind,
+  );
+  const [kind, setKind] = useState<QuickEntryKind>(prefill?.kind ?? kinds[0]?.kind ?? "gastoCasa");
   const [state, formAction, pending] = useActionState(action ?? noAction, ANOTAR_ESTADO_INICIAL);
   const [submittedKind, setSubmittedKind] = useState<QuickEntryKind | null>(null);
   const keyRef = useRef<string | null>(null);
@@ -186,7 +191,7 @@ export const QuickEntryPanel = forwardRef<HTMLElement, QuickEntryPanelProps>(fun
         <input type="hidden" name="tipo" value={kind} />
         <input ref={keyInputRef} type="hidden" name="operationKey" defaultValue="" />
         <div role="group" aria-label="Tipo de movimiento" className={cnQuickEntryRecipes.kinds}>
-          {QUICK_ENTRY_KINDS.map((def) => (
+          {kinds.map((def) => (
             <button
               key={def.kind}
               type="button"

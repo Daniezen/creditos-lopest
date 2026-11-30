@@ -1,6 +1,5 @@
 import type { ModuleHeaderProps } from "../header/module-header";
 import type { CasaNegocioTab } from "../header/tabs";
-import { CASA_NEGOCIO_HREF } from "../shell/rail-items";
 import type { TableroData } from "../tablero/tablero";
 import type { MonthLineData, QuickEntryOptions } from "../types";
 
@@ -15,9 +14,9 @@ import type { MonthLineData, QuickEntryOptions } from "../types";
  */
 
 const HREF = {
-  casa: `${CASA_NEGOCIO_HREF}/casa`,
-  ahorro: `${CASA_NEGOCIO_HREF}/ahorro`,
-  arqueo: `${CASA_NEGOCIO_HREF}/arqueo`,
+  casa: "/casa/movimientos",
+  ahorro: "/casa/ahorro",
+  arqueo: "/negocio/arqueo",
   creditos: "/creditos",
 } as const;
 
@@ -98,13 +97,13 @@ export function demoHeader(active: CasaNegocioTab): ModuleHeaderProps {
     month: {
       title: "Noviembre",
       year: "2026",
-      prevHref: `${CASA_NEGOCIO_HREF}?mes=2026-10`,
-      nextHref: `${CASA_NEGOCIO_HREF}?mes=2026-12`,
+      prevHref: `/${active}?mes=2026-10`,
+      nextHref: `/${active}?mes=2026-12`,
     },
     line,
     readOnly: false,
-    quickEntry: { options: quickEntryOptions, defaultDate: "2026-11-25", prefill: null, cleanHref: CASA_NEGOCIO_HREF },
-    summary: active === "tablero" ? { total: "$ 22.659.000", detail: "en cuentas · $ 186,4 M en la calle" } : undefined,
+    quickEntry: { options: quickEntryOptions, defaultDate: "2026-11-25", prefill: null, cleanHref: `/${active}` },
+    summary: active === "negocio" ? { total: "$ 22.659.000", detail: "en cuentas · $ 186,4 M en la calle" } : undefined,
   };
 }
 

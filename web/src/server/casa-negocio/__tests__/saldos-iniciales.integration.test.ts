@@ -36,7 +36,7 @@ vi.mock("@/server/auth/guards", () => ({
   hasRole: (user: { roles: string[] }, role: string) => user.roles.includes(role),
 }));
 
-import { editarCuentaAction } from "@/app/(casa-negocio)/casa-negocio/configuracion/actions";
+import { editarCuentaAction } from "@/app/(casa-negocio)/_acciones/configuracion";
 import { prisma } from "@/lib/prisma";
 
 import { capacidadesDe } from "../capacidades";

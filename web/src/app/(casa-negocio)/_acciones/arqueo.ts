@@ -1,15 +1,13 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 
+import { revalidarCasaNegocio } from "@/server/casa-negocio/revalidar";
 import { guardarArqueo, type ResultadoArqueo } from "@/server/casa-negocio/arqueos";
 import { CasaNegocioPermisoError, CasaNegocioReglaError } from "@/server/casa-negocio/errors";
 import { fallaDeAccion, type ResultadoAccion } from "@/server/casa-negocio/vista-arqueo";
 import { InputValidationError } from "@/server/validation/input";
 
 /** The whole module re-reads: balances and the month line change with this. */
-const MODULO = "/casa-negocio";
-
 const CONOCIDOS = [CasaNegocioPermisoError, CasaNegocioReglaError, InputValidationError];
 
 /**
@@ -23,7 +21,7 @@ export async function guardarArqueoAction(input: {
 }): Promise<ResultadoAccion<ResultadoArqueo>> {
   try {
     const datos = await guardarArqueo(input);
-    revalidatePath(MODULO, "layout");
+    revalidarCasaNegocio();
     const cuadran = datos.detalles.filter((d) => d.diferencia === 0).length;
     return {
       ok: true,
