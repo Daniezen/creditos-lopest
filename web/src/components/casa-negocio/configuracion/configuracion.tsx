@@ -7,6 +7,7 @@ import { GRUPO_DE_MODULO, type ModuloCN } from "../header/tabs";
 import { Avisos } from "./avisos";
 import { Cuentas } from "./cuentas";
 import { Gastos } from "./gastos";
+import { Inicio } from "./inicio";
 import { Permisos } from "./permisos";
 
 /**
@@ -38,6 +39,7 @@ export function Configuracion({ vista, modulo }: { vista: VistaConfiguracion; mo
   const { puedeConfigurar } = vista;
   return (
     <>
+      <Inicio inicio={vista.inicio} puedeConfigurar={puedeConfigurar} />
       <Cuentas
         cuentas={vista.cuentas}
         configuracion={vista.configuracion}

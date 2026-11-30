@@ -178,7 +178,7 @@ export function opcionGanancia(vista: GananciaVista, theme: ChartTheme): ChartOp
           itemStyle: { color: c.alert },
           data: vista.meses.flatMap((m, i) => (m.capitalBajo ? [[{ xAxis: i - 0.5 }, { xAxis: i + 0.5 }]] : [])) as never,
         },
-        z: 1,
+        z: 0,
       },
     ],
   };
@@ -316,7 +316,7 @@ export function opcionCobros(vista: CobrosVista, theme: ChartTheme): ChartOption
           label: { show: true, position: "end", formatter: "HOY", color: c.today, fontWeight: s.labelWeight, fontSize: s.labelFont },
           data: [{ xAxis: hoy }],
         },
-        z: 1,
+        z: 0,
       },
     ],
   };

@@ -16,6 +16,7 @@ import {
 import { parseInput } from "@/server/validation/input";
 import {
   archivarCuentaSchema,
+  cambiarInicioSchema,
   crearCategoriaSchema,
   crearCuentaSchema,
   definirCapacidadesSchema,
@@ -599,5 +600,91 @@ export async function eliminarCategoria(
       before: imagen(antes),
     });
     return { categoriaId };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Start of the module
+// ---------------------------------------------------------------------------
+
+/**
+ * Moves the day Casa y Negocio starts («empieza el…»). The start is not a
+ * setting of its own: it is the earliest opening date of the accounts
+ * (`fechaSaldoInicial`), which is what every view already reads
+ * (`inicioModulo`). So this moves every account that opens ON the current
+ * start to the new date, and their opening balances become the balances of
+ * that day. Accounts opened later keep their own date.
+ *
+ *   * Earlier (e.g. 1-dic → 1-nov, to write November down): always allowed;
+ *     the cobros and payments of the added days become assignable to accounts.
+ *   * Later: refused while anything is written before the new date (a
+ *     movement, an arqueo), or when it would pass an account opened later:
+ *     that history would silently stop counting.
+ */
+export async function cambiarInicio(raw: unknown): Promise<{ fecha: Date }> {
+  const actor = await requireCapacidad("CONFIGURAR");
+  const { fecha } = parseInput(cambiarInicioSchema, raw);
+
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('casa_negocio.inicio'))`;
+    const cuentas = await tx.cnCuenta.findMany({
+      select: { id: true, nombre: true, fechaSaldoInicial: true },
+    });
+    if (cuentas.length === 0) {
+      throw new CasaNegocioReglaError(
+        "Primero crea las cuentas; el inicio es el día de sus saldos iniciales.",
+        "fecha",
+      );
+    }
+    const inicio = Math.min(
+      ...cuentas.map((c) => c.fechaSaldoInicial.getTime()),
+    );
+    if (fecha.getTime() === inicio) return { fecha };
+
+    const deInicio = cuentas.filter(
+      (c) => c.fechaSaldoInicial.getTime() === inicio,
+    );
+    const posterior = cuentas.find(
+      (c) =>
+        c.fechaSaldoInicial.getTime() !== inicio &&
+        c.fechaSaldoInicial.getTime() < fecha.getTime(),
+    );
+    if (posterior) {
+      throw new CasaNegocioReglaError(
+        `${posterior.nombre} se abrió antes de esa fecha; el inicio no puede quedar después.`,
+        "fecha",
+      );
+    }
+    if (fecha.getTime() > inicio) {
+      const [movimientos, arqueos] = await Promise.all([
+        tx.cnMovimiento.count({
+          where: { eliminadoEn: null, fecha: { lt: fecha } },
+        }),
+        tx.cnArqueo.count({ where: { fecha: { lt: fecha } } }),
+      ]);
+      if (movimientos + arqueos > 0) {
+        throw new CasaNegocioReglaError(
+          "Ya hay cosas anotadas antes de esa fecha; el inicio no puede quedar después de ellas.",
+          "fecha",
+        );
+      }
+    }
+
+    await tx.cnCuenta.updateMany({
+      where: { id: { in: deInicio.map((c) => c.id) } },
+      data: { fechaSaldoInicial: fecha, accionPor: actor.id },
+    });
+    await recordAuditLogTx(tx, {
+      actorId: actor.id,
+      action: accion("inicio.cambiar"),
+      entityType: ENTIDAD.cuenta,
+      entityId: deInicio.map((c) => c.id).join(","),
+      before: { inicio: new Date(inicio).toISOString() },
+      after: {
+        inicio: fecha.toISOString(),
+        cuentas: deInicio.map((c) => c.nombre),
+      },
+    });
+    return { fecha };
   });
 }

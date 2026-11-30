@@ -45,7 +45,7 @@ export interface AnotarCasaProps {
  * bottom right.
  *
  * UNPAID FIJOS. They lead the «Gasto fijo» list, under «Sin pagar este mes»
- * with what is still owed, and the first one is chosen on open; the ones
+ * (what is still owed pre-fills «Monto»), and the first one is chosen on open; the ones
  * already paid follow under «Ya pagados». One select instead of a row of
  * chips (the father found the chips noisy, 30-nov-2026): the list stays one
  * control on a phone and the form's height does not depend on how many
@@ -241,8 +241,8 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
 }
 
 /**
- * «Gasto fijo» options: unpaid ones first with what is still owed (and
- * «vencido» once their day passed), then the paid ones.
+ * «Gasto fijo» options: unpaid ones first («vencido» once their day
+ * passed), then the paid ones.
  */
 function opcionesFijos(formulario: AnotarCasaProps["formulario"]): Opcion[] {
   const pendientes = new Map(
@@ -250,7 +250,9 @@ function opcionesFijos(formulario: AnotarCasaProps["formulario"]): Opcion[] {
   );
   const sinPagar: Opcion[] = formulario.pendientes.map((p) => ({
     value: p.categoriaId,
-    label: `${p.nombre} · ${p.vencido ? "vencido, " : ""}falta ${formatMoney(p.pendiente)}`,
+    // Short on purpose: the select is a quarter of the row and the amount
+    // already fills «Monto».
+    label: p.vencido ? `${p.nombre} · vencido` : p.nombre,
     grupo: "Sin pagar este mes",
   }));
   const pagados: Opcion[] = formulario.fijos

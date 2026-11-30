@@ -15,6 +15,7 @@
 import { revalidarCasaNegocio } from "@/server/casa-negocio/revalidar";
 import {
   archivarCuenta,
+  cambiarInicio,
   crearCategoria,
   crearCuenta,
   definirCapacidades,
@@ -87,6 +88,11 @@ export async function editarGastoAction(input: unknown): Promise<ResultadoAccion
 
 export async function eliminarGastoAction(input: unknown): Promise<ResultadoAccion> {
   return correr("categoria.eliminar", () => eliminarCategoria(input));
+}
+
+/** «Casa y Negocio empieza el…»: moves the opening date of the starting accounts. */
+export async function cambiarInicioAction(input: unknown): Promise<ResultadoAccion> {
+  return correr("inicio.cambiar", () => cambiarInicio(input));
 }
 
 /** Monthly goal for the house and the savings account choice (one settings row). */

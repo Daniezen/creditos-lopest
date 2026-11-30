@@ -241,7 +241,10 @@ export function buildEchartsTheme(theme: ChartTheme, palette: ChartPalette = "lo
       textStyle: { color: c.tooltipText, fontSize: s.tooltipFont, fontFamily },
       // The tooltip is an HTML box, so it can consume CSS tokens directly.
       extraCssText: `border-radius: ${CHART_CSS.tooltipRadius}; box-shadow: ${CHART_CSS.tooltipShadow};`,
-      axisPointer: { type: "shadow", shadowStyle: { color: c.cursor } },
+      // ECharts draws the pointer at z 50, OVER the series: the opaque band hid
+      // the hovered bar and line. At z 1 it sits behind every mark (series use
+      // z 2+; full-height grounds use z 0).
+      axisPointer: { type: "shadow", z: 1, shadowStyle: { color: c.cursor } },
     },
     legend: { textStyle: { color: c.text, fontSize: s.labelFont, fontFamily } },
   };

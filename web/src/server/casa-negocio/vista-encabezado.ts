@@ -28,6 +28,7 @@ import {
 import {
   CASA_NEGOCIO_TABS,
   GRUPO_DE_MODULO,
+  MODULOS_CN,
   moduloDe,
   type CasaNegocioTab,
   type ModuloCN,
@@ -421,7 +422,11 @@ export function construirEncabezado({
     line: construirLinea(datos, evaluado, tab),
     readOnly,
     quickEntry:
-      readOnly || !hayCuentas
+      // Nothing can be written before the start: every date would be refused.
+      readOnly ||
+      !hayCuentas ||
+      antesDelInicio ||
+      (datos.inicioModulo !== null && hoy < datos.inicioModulo)
         ? null
         : {
             options: opcionesAnotar(datos, evaluado, modulo),
@@ -432,5 +437,41 @@ export function construirEncabezado({
           },
     summary,
     tabQuery: mes === mesHoy ? undefined : `mes=${mes}`,
+    antesDelInicio: antesDelInicioDe(datos, tab),
+  };
+}
+
+/** Tabs that are not about one month: they work before the start too. */
+const SIN_MES: readonly CasaNegocioTab[] = [
+  "negocio/configuracion",
+  "casa/configuracion",
+  "negocio/resumen",
+];
+
+/**
+ * «Negocio empieza el 1 de diciembre» for a month before the module started
+ * (the earliest account opening), on every month tab. The father can move
+ * the start earlier in Configuración to write past months down.
+ */
+function antesDelInicioDe(
+  datos: CasaNegocioMes,
+  tab: CasaNegocioTab,
+): ModuleHeaderProps["antesDelInicio"] {
+  if (!datos.inicioModulo || SIN_MES.includes(tab)) return undefined;
+  const mesInicio = datos.inicioModulo.slice(0, 7);
+  if (datos.mes >= mesInicio) return undefined;
+  const mesHoy = datos.hoy.slice(0, 7);
+  const modulo = moduloDe(tab);
+  const dia = Number(datos.inicioModulo.slice(8, 10));
+  const configura = datos.usuario.capacidades.includes("CONFIGURAR");
+  return {
+    titulo: `${MODULOS_CN[modulo].nombre} empieza el ${dia} de ${nombreMes(mesInicio)}`,
+    texto: configura
+      ? `Para anotar ${nombreMes(datos.mes)}, adelanta el inicio en Configuración.`
+      : undefined,
+    accion: {
+      label: `Ver ${nombreMes(mesInicio)}`,
+      href: hrefPestana(tab, mesInicio, mesHoy),
+    },
   };
 }

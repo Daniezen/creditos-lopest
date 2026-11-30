@@ -266,3 +266,25 @@ describe("Tablero", () => {
     expect(tablero().next?.href).toBe("/negocio/arqueo");
   });
 });
+
+describe("antes del inicio del módulo", () => {
+  const noviembre = () => ({ ...mesDiciembre(), mes: "2026-11", hoy: "2026-11-30", inicioModulo: "2026-12-01" });
+
+  it("cada pestaña de un mes anterior avisa «empieza el…» y no ofrece Anotar", () => {
+    for (const tab of ["negocio", "negocio/movimientos", "casa/movimientos", "casa/ahorro", "casa/arqueo"] as const) {
+      const h = encabezado(noviembre(), {}, tab);
+      expect(h.antesDelInicio?.titulo, tab).toMatch(/empieza el 1 de diciembre/);
+      expect(h.antesDelInicio?.accion.href, tab).toContain("mes=2026-12");
+      expect(h.quickEntry, tab).toBeNull();
+    }
+  });
+
+  it("Configuración y Resumen siguen funcionando", () => {
+    expect(encabezado(noviembre(), {}, "casa/configuracion").antesDelInicio).toBeUndefined();
+    expect(encabezado(noviembre(), {}, "negocio/resumen").antesDelInicio).toBeUndefined();
+  });
+
+  it("desde el inicio no hay aviso", () => {
+    expect(encabezado(mesDiciembre(), {}, "casa/movimientos").antesDelInicio).toBeUndefined();
+  });
+});

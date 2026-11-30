@@ -12,12 +12,13 @@ const h = vi.hoisted(() => {
     $executeRaw: vi.fn(async () => 1),
     user: { findUnique: vi.fn() },
     cnPermiso: { findMany: vi.fn(), count: vi.fn(), deleteMany: vi.fn(), createMany: vi.fn() },
-    cnCuenta: { create: vi.fn(), findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), updateMany: vi.fn(), delete: vi.fn() },
+    cnCuenta: { create: vi.fn(), findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findMany: vi.fn(), updateMany: vi.fn(), delete: vi.fn() },
     cnConfiguracion: { findUnique: vi.fn() },
     cnCategoriaGasto: { findUnique: vi.fn(), updateMany: vi.fn(), delete: vi.fn() },
     cnMovimiento: { count: vi.fn(), findMany: vi.fn() },
     cnAsignacionCuenta: { count: vi.fn(), findMany: vi.fn() },
     cnArqueoDetalle: { count: vi.fn() },
+    cnArqueo: { count: vi.fn() },
     auditLog: { create: vi.fn() },
   };
   const prisma = {
@@ -36,6 +37,7 @@ vi.mock("@/server/auth/guards", () => ({
 
 import {
   archivarCuentaAction,
+  cambiarInicioAction,
   crearCuentaAction,
   definirPermisosAction,
   editarCuentaAction,
@@ -232,6 +234,43 @@ describe("borrar un gasto", () => {
     conCapacidades("VER", "ANOTAR");
     const r = await eliminarGastoAction({ categoriaId: "gasolina", version: VERSION });
     expect(r.ok).toBe(false);
+    expect(h.prisma.$transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe("inicio del módulo", () => {
+  const NU = { id: "nu", nombre: "Nu · ahorro", fechaSaldoInicial: new Date("2027-01-10T05:00:00.000Z") };
+  beforeEach(() => {
+    h.tx.cnCuenta.findMany.mockResolvedValue([{ id: "efectivo", nombre: "Efectivo", fechaSaldoInicial: APERTURA }, NU]);
+    h.tx.cnArqueo.count.mockResolvedValue(0);
+  });
+
+  it("adelantarlo mueve solo las cuentas que abren el módulo, queda auditado y revalida", async () => {
+    expect(await cambiarInicioAction({ fecha: "2026-11-01" })).toEqual({ ok: true });
+    expect(h.tx.cnCuenta.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["efectivo"] } },
+      data: { fechaSaldoInicial: new Date("2026-11-01T05:00:00.000Z"), accionPor: "padre" },
+    });
+    expect(h.tx.auditLog.create).toHaveBeenCalledTimes(1);
+    expect(h.revalidatePath).toHaveBeenCalled();
+  });
+
+  it("no se atrasa por encima de lo ya anotado", async () => {
+    h.tx.cnMovimiento.count.mockResolvedValue(3);
+    const r = await cambiarInicioAction({ fecha: "2026-12-05" });
+    expect(r.ok).toBe(false);
+    expect(h.tx.cnCuenta.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("no pasa por encima de una cuenta abierta después", async () => {
+    const r = await cambiarInicioAction({ fecha: "2027-02-01" });
+    expect(r).toMatchObject({ ok: false });
+    expect(JSON.stringify(r)).toContain("Nu · ahorro");
+  });
+
+  it("sin configurar no cambia nada", async () => {
+    conCapacidades("VER", "ANOTAR");
+    expect((await cambiarInicioAction({ fecha: "2026-11-01" })).ok).toBe(false);
     expect(h.prisma.$transaction).not.toHaveBeenCalled();
   });
 });

@@ -32,6 +32,7 @@ function vista(cambios: Partial<VistaConfiguracion> = {}): VistaConfiguracion {
   return {
     puedeConfigurar: true,
     hoy: "2026-11-26",
+    inicio: "2026-12-01",
     cuentas: [
       {
         id: "efectivo", nombre: "Efectivo", grupo: "NEGOCIO", tipo: "EFECTIVO", orden: 0, archivada: false,

@@ -41,6 +41,8 @@ export const cnConfigRecipes = {
   /* Gastos de la casa */
   metaLabel: "inline-flex flex-wrap items-center gap-2.5 text-[length:var(--text-cn-eyebrow)] text-[var(--cn-color-text-secondary)]",
   metaValue: "text-[length:var(--text-cn-figure-xs)] font-[var(--font-weight-light)] tabular-nums text-[var(--cn-color-text)]",
+  /** «Empieza el…»: the module's start date, edited in place like a goal. */
+  inicioInput: `min-h-11 rounded-[var(--ds-radius-md)] border border-[var(--cn-color-border)] bg-[var(--cn-color-surface)] px-3 text-[length:var(--text-cn-input)] tabular-nums text-[var(--cn-color-text)] aria-invalid:border-[var(--cn-color-problem)] ${focus}`,
   metaInput: `min-h-11 w-[var(--ds-cn-config-meta)] rounded-[var(--ds-radius-md)] border border-[var(--cn-color-border)] bg-[var(--cn-color-surface)] px-3 text-[length:var(--text-cn-figure-xs)] font-[var(--font-weight-light)] leading-[var(--leading-tight)] tabular-nums text-[var(--cn-color-text)] read-only:bg-transparent aria-invalid:border-[var(--cn-color-problem)] ${focus}`,
   columns: "flex flex-wrap items-start gap-4",
   column: "flex min-w-0 flex-[1_1_var(--ds-cn-config-column)] flex-col gap-2.5 rounded-[var(--ds-radius-card)] p-4 max-md:p-3",

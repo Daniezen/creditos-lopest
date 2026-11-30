@@ -102,6 +102,8 @@ export interface PersonaConfig {
 export interface VistaConfiguracion {
   puedeConfigurar: boolean;
   hoy: FechaDia;
+  /** Day the module starts: the earliest account opening; null without accounts. */
+  inicio: FechaDia | null;
   cuentas: CuentaConfig[];
   gastos: GastoConfig[];
   configuracion: {
@@ -223,6 +225,10 @@ export async function cargarVistaConfiguracion(
   return {
     puedeConfigurar: actor.capacidades.has("CONFIGURAR"),
     hoy: fechaClave(ahora),
+    inicio:
+      cuentasRows.length > 0
+        ? fechaClave(new Date(Math.min(...cuentasRows.map((c) => c.fechaSaldoInicial.getTime()))))
+        : null,
     cuentas: cuentasRows.map((c) => ({
       id: c.id,
       nombre: c.nombre,

@@ -41,6 +41,11 @@ export interface ModuleHeaderProps {
   summary?: { total: string; detail: string };
   /** Query kept when switching tabs (the month being looked at). */
   tabQuery?: string;
+  /**
+   * The month is before the module started: the tab shows this instead of
+   * its content (`ModulePage`), so nothing can be read half-empty or written.
+   */
+  antesDelInicio?: { titulo: string; texto?: string; accion: { label: string; href: string } };
 }
 
 const PLUS_GLYPH = "M12 5v14M5 12h14";

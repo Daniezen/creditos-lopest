@@ -419,3 +419,9 @@ export const eliminarCategoriaSchema = z.object({
   version: rowVersion,
 });
 export type EliminarCategoriaInput = z.input<typeof eliminarCategoriaSchema>;
+
+/** «Casa y Negocio empieza el…»: the opening date of the accounts that open the module. */
+export const cambiarInicioSchema = z.object({
+  fecha: diaInput("la fecha de inicio"),
+});
+export type CambiarInicioInput = z.input<typeof cambiarInicioSchema>;
