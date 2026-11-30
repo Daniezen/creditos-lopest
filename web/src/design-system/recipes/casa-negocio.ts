@@ -57,8 +57,14 @@ export const cnShellRecipes = {
   mainApp:
     "min-w-0 flex-1 outline-none max-md:pb-[var(--ds-cn-bottom-nav-reserve)]",
 
-  /** Fixed column: brand and account stay put; only `railScroll` scrolls. */
-  rail: "sticky top-0 hidden h-dvh w-[var(--ds-cn-rail-width)] flex-none flex-col items-center bg-[var(--cn-color-ink)] py-4.5 md:flex",
+  /**
+   * Fixed column: brand and account stay put; only `railScroll` scrolls.
+   * `sticky` makes the rail a stacking context, so its menus can only rise
+   * as high as the rail itself: z-60 puts the rail (and its menus) over the
+   * page's positioned blocks (tables, filters, z ≤ 50), under the page overlays (z 80+,
+   * native dialogs in the top layer).
+   */
+  rail: "sticky top-0 z-[60] hidden h-dvh w-[var(--ds-cn-rail-width)] flex-none flex-col items-center bg-[var(--cn-color-ink)] py-4.5 md:flex",
   railBrand: `mb-3 inline-flex size-11 flex-none overflow-hidden rounded-[var(--ds-radius-tab)] no-underline ${focus}`,
   railBrandImage: "size-full object-contain",
   /** The destinations: the only part of the rail that scrolls, and only vertically. */
