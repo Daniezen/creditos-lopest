@@ -28,24 +28,31 @@ interface AppRailProps {
   version: string | null;
 }
 
-const CHEVRON = "M6 9l6 6 6-6";
+const PLUS_GLYPH = "M12 5v14M5 12h14";
 
 /**
  * Dark folded rail of the whole app (`Sidebar.dc.html`), from 768 px up.
  *
  * Three stacked parts so the rail never scrolls as a whole:
- *   1. the Lopest logo (fixed);
- *   2. «Crear» and «Navegación», the only part that scrolls, vertically,
- *      when the window is short;
- *   3. the account (fixed): the avatar is a button whose menu holds
- *      «Cerrar sesión», and the version under it opens Novedades.
+ *   1. the Lopest logo and «+» (fixed). «+» is the quick «Crear» actions,
+ *      a light round button set apart from the destinations, whose menu
+ *      opens beside the rail;
+ *   2. the destinations, the only part that scrolls, vertically, when the
+ *      window is short. No section titles: the father read them as buttons;
+ *   3. the account (fixed): the avatar opens a menu with «Cerrar sesión»,
+ *      and the version under it opens Novedades.
  *
- * «Casa y Negocio» is a disclosure that unfolds Negocio and Casa on a raised
- * well; it starts open while one of them is the page.
+ * ONE RULE for the whole rail: an icon goes to a page; something with
+ * several choices («+», «Casa y Negocio», the avatar) opens a menu beside
+ * the rail. «Casa y Negocio» takes the name and icon of the module you are
+ * in, so the rail always says where you are.
  */
 export function AppRail({ user, version }: AppRailProps) {
   const pathname = usePathname();
   const entries = buildRailEntries();
+  const enCrear = CREATE_ITEMS.some((c) =>
+    isCreateItemActive(c.href, pathname),
+  );
 
   return (
     <nav aria-label="Navegación principal" className={r.rail}>
@@ -65,18 +72,28 @@ export function AppRail({ user, version }: AppRailProps) {
         />
       </Link>
 
-      <div className={r.railScroll}>
-        <p className={r.railSection}>Crear</p>
-        {CREATE_ITEMS.map((item) => (
-          <RailLink
-            key={item.href}
-            item={item}
-            active={isCreateItemActive(item.href, pathname)}
-          />
-        ))}
+      <RailMenu
+        id="rail-crear"
+        titulo="Crear"
+        trigger={(props) => (
+          <button
+            {...props}
+            aria-label="Crear"
+            title="Crear"
+            className={r.railCreate}
+          >
+            <Glyph path={PLUS_GLYPH} className="size-5" strokeWidth={2.4} />
+          </button>
+        )}
+        items={CREATE_ITEMS.map((item) => ({
+          item,
+          active: isCreateItemActive(item.href, pathname),
+        }))}
+      />
 
-        <span aria-hidden="true" className={r.railDivider} />
-        <p className={r.railSection}>Navegación</p>
+      <span aria-hidden="true" className={r.railDivider} />
+
+      <div className={r.railScroll}>
         {entries.map((entry) =>
           entry.kind === "group" ? (
             <RailGroup key={entry.href} entry={entry} pathname={pathname} />
@@ -85,10 +102,7 @@ export function AppRail({ user, version }: AppRailProps) {
               key={entry.href}
               item={entry}
               // On «Nuevo crédito» the Crear action is the page, not the list.
-              active={
-                isRailItemActive(entry.href, pathname) &&
-                !CREATE_ITEMS.some((c) => isCreateItemActive(c.href, pathname))
-              }
+              active={isRailItemActive(entry.href, pathname) && !enCrear}
             />
           ),
         )}
@@ -116,6 +130,11 @@ function RailLink({ item, active }: { item: RailItem; active: boolean }) {
   );
 }
 
+/**
+ * «Casa y Negocio»: one rail item that opens Negocio and Casa beside the
+ * rail. Inside one of them the item shows that module (its icon on the
+ * active well, its name), so the rail still says where you are.
+ */
 function RailGroup({
   entry,
   pathname,
@@ -123,56 +142,163 @@ function RailGroup({
   entry: Extract<RailEntry, { kind: "group" }>;
   pathname: string | null;
 }) {
-  const within = entry.children.some((child) =>
+  const actual = entry.children.find((child) =>
     isRailItemActive(child.href, pathname),
   );
-  const [open, setOpen] = useState(within);
-  const listId = `rail-grupo-${entry.href.replace(/\W+/g, "-")}`;
+  const shown = actual ?? entry;
+  return (
+    <RailMenu
+      id={`rail-grupo-${entry.href.replace(/\W+/g, "-")}`}
+      titulo={entry.label}
+      trigger={(props) => (
+        <button
+          {...props}
+          title={entry.label}
+          aria-label={actual ? `${entry.label}: ${actual.label}` : entry.label}
+          className={r.railItem}
+        >
+          <span
+            className={[r.railIcon, actual ? r.railIconActive : ""].join(" ")}
+          >
+            <Glyph path={shown.glyph} fallback={shown.icon} />
+          </span>
+          <span className={r.railLabel}>{shown.shortLabel}</span>
+        </button>
+      )}
+      items={entry.children.map((child) => ({
+        item: child,
+        active: isRailItemActive(child.href, pathname),
+      }))}
+    />
+  );
+}
 
-  // Arriving at one of its modules from elsewhere unfolds the group
-  // (state adjusted during render, React's pattern for derived resets).
-  const [wasWithin, setWasWithin] = useState(within);
-  if (within !== wasWithin) {
-    setWasWithin(within);
-    if (within) setOpen(true);
+type TriggerProps = {
+  ref: React.Ref<HTMLButtonElement>;
+  type: "button";
+  "aria-expanded": boolean;
+  "aria-controls": string | undefined;
+  onClick: () => void;
+};
+
+/**
+ * A button of the rail and the menu it opens beside the rail.
+ *
+ * The menu is `position: fixed`, placed from the button's box when it opens:
+ * the rail's middle scrolls (overflow), which would clip an absolutely
+ * placed child. It closes with Escape (focus back to the button), a click
+ * outside, focus leaving it, choosing an item, scrolling or resizing (its
+ * place would be stale). Opening moves the focus to the first item.
+ */
+function RailMenu({
+  id,
+  titulo,
+  trigger,
+  items,
+}: {
+  id: string;
+  titulo: string;
+  trigger: (props: TriggerProps) => React.ReactNode;
+  items: { item: RailItem; active: boolean }[];
+}) {
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const open = pos !== null;
+
+  function abrir() {
+    const box = buttonRef.current?.getBoundingClientRect();
+    if (!box) return;
+    // Room for the title and the items; never below the window's bottom.
+    const alto = 56 + items.length * 56;
+    setPos({
+      top: Math.max(8, Math.min(box.top, window.innerHeight - alto - 8)),
+      left: box.right + 8,
+    });
   }
 
+  useEffect(() => {
+    if (!open) return;
+    menuRef.current
+      ?.querySelector<HTMLElement>("a")
+      ?.focus({ preventScroll: true });
+    const cerrar = () => setPos(null);
+    function onPointer(event: PointerEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) cerrar();
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      cerrar();
+      buttonRef.current?.focus();
+    }
+    function onScroll(event: Event) {
+      if (!menuRef.current?.contains(event.target as Node)) cerrar();
+    }
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", cerrar);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", cerrar);
+    };
+  }, [open]);
+
   return (
-    <>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={listId}
-        title={entry.label}
-        onClick={() => setOpen((value) => !value)}
-        className={r.railItem}
-      >
-        <span
-          className={[r.railIcon, within && !open ? r.railIconWithin : ""].join(
-            " ",
-          )}
+    <div
+      ref={rootRef}
+      className="contents"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+          setPos(null);
+      }}
+    >
+      {trigger({
+        ref: buttonRef,
+        type: "button",
+        "aria-expanded": open,
+        "aria-controls": open ? id : undefined,
+        onClick: () => (open ? setPos(null) : abrir()),
+      })}
+      {pos ? (
+        <div
+          ref={menuRef}
+          id={id}
+          role="group"
+          aria-label={titulo}
+          className={r.railMenu}
+          style={{ top: pos.top, left: pos.left }}
         >
-          <Glyph path={entry.glyph} fallback={entry.icon} />
-        </span>
-        <span className={r.railLabel}>{entry.shortLabel}</span>
-        <Glyph
-          path={CHEVRON}
-          className={[r.railChevron, open ? r.railChevronOpen : ""].join(" ")}
-          strokeWidth={2.2}
-        />
-      </button>
-      {open ? (
-        <div id={listId} className={r.railGroup}>
-          {entry.children.map((child) => (
-            <RailLink
-              key={child.href}
-              item={child}
-              active={isRailItemActive(child.href, pathname)}
-            />
+          <p className={r.railMenuTitle}>{titulo}</p>
+          {items.map(({ item, active }) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={r.railMenuItem}
+              onClick={() => setPos(null)}
+            >
+              <span className={r.railMenuIcon}>
+                <Glyph
+                  path={item.glyph}
+                  fallback={item.icon}
+                  className="size-4.5"
+                />
+              </span>
+              <span className="min-w-0">
+                {item.label}
+                {item.description ? (
+                  <span className={r.railMenuSub}>{item.description}</span>
+                ) : null}
+              </span>
+            </Link>
           ))}
         </div>
       ) : null}
-    </>
+    </div>
   );
 }
 

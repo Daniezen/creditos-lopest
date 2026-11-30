@@ -17,9 +17,10 @@ ya sabe (desembolsos, cuotas cobradas con capital e interés, cartera, mora) ent
   30-nov-2026 (Negocio → Resumen lo reemplaza; `/reportes` redirige allí). El **backend** de esos módulos sí
   se ajusta donde la lógica lo pida (p. ej. `cuentaId` opcional en pagos y desembolsos, castigo de préstamos).
 - Desde el 30-nov-2026 el riel lateral oscuro (`Sidebar.dc.html`) y la ausencia de topbar son el marco de **toda
-  la app** (`components/app-shell/`): logo de Lopest arriba, «Crear» y «Navegación» como única parte que se
-  desplaza, «Casa y Negocio» como grupo que despliega Negocio y Casa, y la cuenta al pie (la foto abre el menú
-  con «Cerrar sesión»). Fuera del módulo, el título de cada página va dentro del contenido.
+  la app** (`components/app-shell/`): logo de Lopest y botón «+» (Crear) arriba, los destinos como única parte que
+  se desplaza, sin títulos de sección, y la cuenta al pie. Regla única: un ícono lleva a una página; lo que tiene
+  varias opciones («+», «Casa y Negocio», la foto) abre un menú al costado del riel. «Casa y Negocio» toma el
+  nombre e ícono del módulo en el que estás. Fuera del módulo, el título de cada página va dentro del contenido.
 - Lo que en el lienzo toca Créditos (`CreditosDueno`, `PrestamoPerdido`, `RegistrarPago`) queda
   como referencia futura, fuera de alcance.
 

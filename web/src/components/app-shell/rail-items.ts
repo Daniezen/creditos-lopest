@@ -18,9 +18,9 @@ import {
  * and full label until it gets a canvas glyph, so nothing can drift.
  *
  * GROUPS. «Casa y Negocio» is a group in `config/navigation.ts`: the rail
- * draws it as a disclosure that unfolds Negocio and Casa (like the old
- * sidebar). The phone bar has no room for disclosures, so there the group is
- * unfolded into its two modules.
+ * draws it as one item that opens a menu beside the rail with Negocio and
+ * Casa. The phone bar has room for both, so there the group is unfolded
+ * into its two modules.
  *
  * Authorization is not decided here: every destination keeps its own server
  * guard.
@@ -40,6 +40,8 @@ export interface RailItem {
   /** Canvas glyph (24×24, stroke), or null to draw `icon` instead. */
   glyph: string | null;
   icon: LucideIcon;
+  /** One line under the name in a rail menu (the modules of a group). */
+  description?: string;
 }
 
 /** A rail entry: a destination, or a group that unfolds its destinations. */
@@ -88,7 +90,7 @@ export const MORE_GLYPH = "M5 12h.01M12 12h.01M19 12h.01";
 export const SIGN_OUT_GLYPH =
   "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9";
 
-/** «Crear» section of the rail: the two quick actions of the old sidebar. */
+/** «Crear»: the quick actions behind the rail's «+» (and atop the phone's «Más»). */
 export const CREATE_ITEMS: readonly RailItem[] = [
   {
     href: "/creditos/nuevo",
@@ -114,6 +116,7 @@ function toRailItem(item: DashboardNavItem): RailItem {
     shortLabel: canvas?.shortLabel ?? item.label,
     glyph: canvas?.glyph ?? null,
     icon: item.icon,
+    description: item.description,
   };
 }
 

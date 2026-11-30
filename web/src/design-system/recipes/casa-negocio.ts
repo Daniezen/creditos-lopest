@@ -61,26 +61,31 @@ export const cnShellRecipes = {
   rail: "sticky top-0 hidden h-dvh w-[var(--ds-cn-rail-width)] flex-none flex-col items-center bg-[var(--cn-color-ink)] py-4.5 md:flex",
   railBrand: `mb-3 inline-flex size-11 flex-none overflow-hidden rounded-[var(--ds-radius-tab)] no-underline ${focus}`,
   railBrandImage: "size-full object-contain",
-  /** «Crear» and «Navegación»: the only part of the rail that scrolls, and only vertically. */
+  /** The destinations: the only part of the rail that scrolls, and only vertically. */
   railScroll:
     "flex min-h-0 w-full flex-1 flex-col items-center gap-1.5 overflow-y-auto overflow-x-hidden px-2.5 pb-2 [scrollbar-color:var(--cn-color-ink-raised)_transparent] [scrollbar-width:thin]",
-  railSection:
-    "mt-1 w-full flex-none text-center text-[length:var(--text-3xs)] font-[var(--font-weight-semibold)] uppercase tracking-[0.08em] text-[var(--cn-color-on-ink-soft)]",
   railDivider: "my-2 h-px w-10 flex-none bg-[var(--cn-color-ink-raised)]",
   railItem: `flex w-[var(--ds-cn-rail-item)] flex-none flex-col items-center gap-1.25 rounded-[var(--ds-radius-tab)] border-0 bg-transparent py-2 text-[var(--cn-color-on-ink-soft)] no-underline transition-colors duration-[var(--ds-duration-fast)] hover:text-[var(--cn-color-on-ink)] aria-[current=page]:text-[var(--cn-color-on-ink)] aria-expanded:text-[var(--cn-color-on-ink)] cursor-pointer disabled:cursor-wait ${focus}`,
   railIcon:
     "inline-flex h-[var(--ds-cn-rail-icon-h)] w-[var(--ds-cn-rail-icon-w)] items-center justify-center rounded-[var(--ds-radius-icon)]",
   railIconActive: "bg-[var(--cn-color-action)]",
-  /** The group's icon while one of its modules is the page and it is folded. */
-  railIconWithin: "bg-[var(--cn-color-ink-raised)]",
   railLabel:
     "text-center text-[length:var(--text-2xs)] font-[var(--font-weight-medium)] leading-[var(--leading-label)]",
-  railChevron:
-    "-mt-0.5 size-3 transition-transform duration-[var(--ds-duration-fast)]",
-  railChevronOpen: "rotate-180",
-  /** Unfolded modules of a group, on a raised well under it. */
-  railGroup:
-    "flex w-full flex-none flex-col items-center gap-0.5 rounded-[var(--ds-radius-tab)] bg-[var(--cn-color-ink-raised)] py-1",
+  /** «Crear»: one round light button under the logo, set apart from the destinations. */
+  railCreate: `mb-1 inline-flex size-10 flex-none items-center justify-center rounded-full border-0 bg-[var(--cn-color-on-ink)] text-[var(--cn-color-ink)] cursor-pointer transition-transform duration-[var(--ds-duration-fast)] hover:scale-105 aria-expanded:bg-[var(--cn-color-action)] aria-expanded:text-[var(--cn-color-on-ink)] ${focus}`,
+  /**
+   * Menu beside the rail («+» and «Casa y Negocio»). Fixed, placed from its
+   * trigger's box, so the rail's scrolling middle never clips it.
+   */
+  railMenu:
+    "fixed z-50 flex w-64 flex-col gap-1 rounded-[var(--ds-radius-lg)] bg-[var(--cn-color-ink)] p-2 shadow-[var(--cn-shadow-overlay)] ring-1 ring-[var(--cn-color-ink-raised)]",
+  railMenuTitle:
+    "px-2 pb-1 pt-1.5 text-[length:var(--text-2xs)] font-[var(--font-weight-medium)] text-[var(--cn-color-on-ink-soft)]",
+  railMenuItem: `flex min-h-11 w-full items-center gap-3 rounded-[var(--ds-radius-md)] px-2 py-1.5 text-sm font-[var(--font-weight-medium)] text-[var(--cn-color-on-ink-soft)] no-underline hover:bg-[var(--cn-color-ink-raised)] hover:text-[var(--cn-color-on-ink)] aria-[current=page]:bg-[var(--cn-color-ink-raised)] aria-[current=page]:text-[var(--cn-color-on-ink)] ${focus}`,
+  railMenuIcon:
+    "inline-flex size-8 flex-none items-center justify-center rounded-[var(--ds-radius-icon)] bg-[var(--cn-color-ink-raised)]",
+  railMenuSub:
+    "block text-[length:var(--text-2xs)] font-[var(--font-weight-regular)] text-[var(--cn-color-on-ink-soft)]",
   railFooter:
     "relative mt-2 flex flex-none flex-col items-center gap-2 border-t border-[var(--cn-color-ink-raised)] px-2.5 pt-3",
   /** The avatar is the account button: it opens the menu with «Cerrar sesión». */

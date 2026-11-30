@@ -69,13 +69,13 @@ export const dashboardNavigation: DashboardNavItem[] = [
       {
         label: "Negocio",
         href: "/negocio",
-        description: "Ganancia, cobros, cuentas y arqueo del negocio.",
+        description: "Ganancia, cobros y arqueo",
         icon: Briefcase,
       },
       {
         label: "Casa",
         href: "/casa",
-        description: "Gastos, sobres, ahorro y arqueo de la casa.",
+        description: "Gastos, sobres y ahorro",
         icon: House,
       },
     ],
