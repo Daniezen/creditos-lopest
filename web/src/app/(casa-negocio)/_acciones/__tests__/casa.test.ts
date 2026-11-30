@@ -21,7 +21,7 @@ const h = vi.hoisted(() => {
     cnMovimiento: { findUnique: vi.fn() },
     $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
   };
-  return { tx, prisma, revalidatePath: vi.fn(), logEvent: vi.fn(), user: { id: "u1", nombre: "Padre", roles: ["ADMIN"] } };
+  return { tx, prisma, revalidatePath: vi.fn(), logEvent: vi.fn(), user: { id: "u1", nombre: "Padre", roles: ["OPERADOR"] } };
 });
 
 vi.mock("next/cache", () => ({ revalidatePath: h.revalidatePath }));

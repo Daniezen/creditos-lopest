@@ -1,6 +1,5 @@
 import {
   ArrowRightLeft,
-  BarChart3,
   Calculator,
   Briefcase,
   CreditCard,
@@ -57,14 +56,9 @@ export const dashboardNavigation: DashboardNavItem[] = [
   {
     label: "Transferencias",
     href: "/transferencias",
-    description: "Mover clientes completos o créditos individuales entre cuentas.",
+    description:
+      "Mover clientes completos o créditos individuales entre cuentas.",
     icon: ArrowRightLeft,
-  },
-  {
-    label: "Reportes",
-    href: "/reportes",
-    description: "Panel de reportes e indicadores financieros.",
-    icon: BarChart3,
   },
   {
     label: "Casa y Negocio",
@@ -72,19 +66,34 @@ export const dashboardNavigation: DashboardNavItem[] = [
     description: "La plata del negocio y de la casa, mes a mes.",
     icon: Wallet,
     children: [
-      { label: "Negocio", href: "/negocio", description: "Ganancia, cobros, cuentas y arqueo del negocio.", icon: Briefcase },
-      { label: "Casa", href: "/casa", description: "Gastos, sobres, ahorro y arqueo de la casa.", icon: House },
+      {
+        label: "Negocio",
+        href: "/negocio",
+        description: "Ganancia, cobros, cuentas y arqueo del negocio.",
+        icon: Briefcase,
+      },
+      {
+        label: "Casa",
+        href: "/casa",
+        description: "Gastos, sobres, ahorro y arqueo de la casa.",
+        icon: House,
+      },
     ],
   },
 ];
 
 /** Every real destination, groups unfolded, in sidebar order. */
-export function destinosNavegacion(items: readonly DashboardNavItem[] = dashboardNavigation): DashboardNavItem[] {
+export function destinosNavegacion(
+  items: readonly DashboardNavItem[] = dashboardNavigation,
+): DashboardNavItem[] {
   return items.flatMap((item) => (item.children ? item.children : [item]));
 }
 
 /** A destination is active on its own page and on any page below it. */
-export function esDestinoActivo(href: string, pathname: string | null): boolean {
+export function esDestinoActivo(
+  href: string,
+  pathname: string | null,
+): boolean {
   if (!pathname) return false;
   return pathname === href || pathname.startsWith(`${href}/`);
 }

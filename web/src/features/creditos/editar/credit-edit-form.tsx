@@ -89,7 +89,7 @@ export function CreditEditForm({
     }
 
     const confirmed = window.confirm(
-      "¿Borrar este crédito? Desaparecerá de la cartera y los reportes, pero conservará su trazabilidad.",
+      "¿Borrar este crédito? Desaparecerá de la cartera y del Resumen, pero conservará su trazabilidad.",
     );
 
     if (!confirmed) {

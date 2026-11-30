@@ -8,7 +8,7 @@ import { cnHeaderRecipes } from "@/design-system/recipes/casa-negocio";
 import { useFocusTrap } from "../shared/focus-trap";
 import { Glyph } from "../shared/glyph";
 import { useModuleUser } from "../shell/module-user-context";
-import { UserAvatar } from "../shell/user-avatar";
+import { UserAvatar } from "@/components/app-shell/user-avatar";
 import type { MonthLineData } from "../types";
 import { FolderTabs } from "./folder-tabs";
 import { MonthLine } from "./month-line";

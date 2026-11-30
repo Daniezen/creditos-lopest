@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 
-import type { ModuleUser } from "./user-avatar";
+import type { ModuleUser } from "@/components/app-shell/user-avatar";
 
 /**
  * The signed-in user, handed by the module layout to client pieces that show

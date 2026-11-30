@@ -51,7 +51,7 @@ import { cargarCasaNegocioMes } from "../queries";
 import { capacidadesDe } from "../capacidades";
 
 const run = randomUUID().slice(0, 8);
-const PADRE = { id: `padre_${run}`, nombre: "Padre", roles: ["ADMIN"] };
+const PADRE = { id: `padre_${run}`, nombre: "Padre", roles: ["OPERADOR"] };
 const MADRE = { id: `madre_${run}`, nombre: "Madre", roles: ["LECTURA"] };
 const key = () => randomUUID();
 /** Local midnight in Bogota for a YYYY-MM-DD, as the app stores days. */

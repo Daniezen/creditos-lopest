@@ -43,7 +43,7 @@ import { capacidadesDe } from "../capacidades";
 import { cargarVistaConfiguracion } from "../vista-configuracion";
 
 const run = randomUUID().slice(0, 8);
-const PADRE = { id: `padre_saldos_${run}`, nombre: "Padre", roles: ["ADMIN"] };
+const PADRE = { id: `padre_saldos_${run}`, nombre: "Padre", roles: ["OPERADOR"] };
 const MADRE = { id: `madre_saldos_${run}`, nombre: "Madre", roles: ["LECTURA"] };
 const TZ_ORIGINAL = process.env.TZ;
 

@@ -157,7 +157,7 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
         </div>
 
         {tipo === "GASTO_FIJO" ? (
-          <p className={cnFormRecipes.hint}>
+          <p className={cnCardRecipes.hint}>
             {formulario.pendientes.length === 0
               ? "Todos los fijos del mes están pagados."
               : `${formulario.pendientes.length === 1 ? "1 fijo sin pagar" : `${formulario.pendientes.length} fijos sin pagar`} este mes · ${formatMoney(totalPendiente)}`}

@@ -1,6 +1,6 @@
 /**
  * View model of the Resumen tab (`Resumen.dc.html`): the multi-month picture
- * that replaces Reportes' «Evolución y proyección».
+ * that replaced Reportes (removed from the app on 30-nov-2026).
  *
  * TWO HALVES.
  *   * `construirVistaResumen` is PURE: already-loaded rows in, plain view
@@ -11,8 +11,8 @@
  *   * `obtenerVistaResumen` / `cargarVistaResumen` read the database with the
  *     same visibility helpers as the rest of the module.
  *
- * PARITY WITH REPORTES (`features/analytics/queries.ts`), which this tab must
- * be able to replace:
+ * PARITY WITH THE OLD REPORTES (`features/analytics/queries.ts`, deleted),
+ * kept so the figures did not change when Reportes went away:
  *   * Cobrado per month = `getHistoricoRecaudacion`: events PAGADO or
  *     CANCELADO_POR_ABONO with a `fechaPago`, capital/interest split with the
  *     same CASE (`desgloseCobro`), total = capital + interest.

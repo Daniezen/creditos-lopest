@@ -39,7 +39,7 @@ import { registrarMovimiento } from "../movimientos";
 import { cargarVistaConfiguracion } from "../vista-configuracion";
 
 const run = randomUUID().slice(0, 8);
-const PADRE = { id: `padre_${run}`, nombre: "Padre Lopera", roles: ["ADMIN"] };
+const PADRE = { id: `padre_${run}`, nombre: "Padre Lopera", roles: ["OPERADOR"] };
 const MADRE = { id: `madre_${run}`, nombre: "Madre", roles: ["LECTURA"] };
 
 describe.skipIf(!URL_PRUEBA)("Vista de Configuración contra PostgreSQL", () => {

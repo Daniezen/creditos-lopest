@@ -29,7 +29,11 @@ const nextConfig: NextConfig = {
    * is kept by Next).
    */
   async redirects() {
-    const temporal = (source: string, destination: string) => ({ source, destination, permanent: false });
+    const temporal = (source: string, destination: string) => ({
+      source,
+      destination,
+      permanent: false,
+    });
     return [
       temporal("/casa-negocio", "/negocio"),
       temporal("/casa-negocio/negocio", "/negocio/movimientos"),
@@ -38,6 +42,9 @@ const nextConfig: NextConfig = {
       temporal("/casa-negocio/configuracion", "/negocio/configuracion"),
       temporal("/casa-negocio/casa", "/casa/movimientos"),
       temporal("/casa-negocio/ahorro", "/casa/ahorro"),
+      // Reportes was removed (30-nov-2026): Negocio → Resumen replaces it.
+      temporal("/reportes", "/negocio/resumen"),
+      temporal("/analytics", "/negocio/resumen"),
     ];
   },
 

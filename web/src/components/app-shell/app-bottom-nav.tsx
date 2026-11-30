@@ -8,18 +8,27 @@ import { signOut } from "next-auth/react";
 import { NOVEDADES_HREF } from "@/components/versiones/version-footer-link";
 import { cnMobileNavRecipes } from "@/design-system/recipes/casa-negocio";
 
-import { useFocusTrap } from "../shared/focus-trap";
-import { Glyph } from "../shared/glyph";
-import { buildRailItems, isRailItemActive, MORE_GLYPH, SIGN_OUT_GLYPH, splitMobileItems } from "./rail-items";
+import { useFocusTrap } from "@/components/casa-negocio/shared/focus-trap";
+import { Glyph } from "@/components/casa-negocio/shared/glyph";
+
+import {
+  buildRailItems,
+  CREATE_ITEMS,
+  isCreateItemActive,
+  isRailItemActive,
+  MORE_GLYPH,
+  SIGN_OUT_GLYPH,
+  splitMobileItems,
+} from "./rail-items";
 
 /**
- * Dark bottom navigation of Casa y Negocio on phones (`TableroMovil.dc.html`):
- * Clientes, Créditos, Casa, Reportes and «Más». «Más» opens a sheet with the
- * remaining destinations, sign-out and the version. It is modal: focus moves
+ * Dark bottom navigation of the app on phones (`TableroMovil.dc.html`):
+ * Créditos, Negocio, Casa, Clientes and «Más». «Más» opens a sheet with the
+ * two «Crear» actions, the remaining destinations, sign-out and the version. It is modal: focus moves
  * in and Tab stays inside; it closes with Escape, the backdrop or a
  * destination, and returns focus to its trigger.
  */
-export function ModuleBottomNav({ version }: { version: string | null }) {
+export function AppBottomNav({ version }: { version: string | null }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
   const [signingOut, startSignOut] = useTransition();
@@ -55,12 +64,27 @@ export function ModuleBottomNav({ version }: { version: string | null }) {
             className={cnMobileNavRecipes.backdrop}
             onClick={() => setMoreOpen(false)}
           />
-          <div ref={sheetRef} id="cn-more-sheet" role="dialog" aria-modal="true" aria-label="Más opciones" className={cnMobileNavRecipes.sheet}>
-            {more.map((item) => (
+          <div
+            ref={sheetRef}
+            id="cn-more-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Más opciones"
+            className={cnMobileNavRecipes.sheet}
+          >
+            {[...CREATE_ITEMS, ...more].map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                aria-current={isRailItemActive(item.href, pathname) ? "page" : undefined}
+                aria-current={
+                  (
+                    CREATE_ITEMS.includes(item)
+                      ? isCreateItemActive(item.href, pathname)
+                      : isRailItemActive(item.href, pathname)
+                  )
+                    ? "page"
+                    : undefined
+                }
                 onClick={() => setMoreOpen(false)}
                 className={cnMobileNavRecipes.sheetItem}
               >
@@ -71,14 +95,20 @@ export function ModuleBottomNav({ version }: { version: string | null }) {
             <button
               type="button"
               disabled={signingOut}
-              onClick={() => startSignOut(() => void signOut({ callbackUrl: "/login" }))}
+              onClick={() =>
+                startSignOut(() => void signOut({ callbackUrl: "/login" }))
+              }
               className={cnMobileNavRecipes.sheetItem}
             >
               <Glyph path={SIGN_OUT_GLYPH} />
               {signingOut ? "Saliendo…" : "Cerrar sesión"}
             </button>
             {version ? (
-              <Link href={NOVEDADES_HREF} onClick={() => setMoreOpen(false)} className={cnMobileNavRecipes.sheetVersion}>
+              <Link
+                href={NOVEDADES_HREF}
+                onClick={() => setMoreOpen(false)}
+                className={cnMobileNavRecipes.sheetVersion}
+              >
                 Versión {version}
               </Link>
             ) : null}
@@ -96,8 +126,17 @@ export function ModuleBottomNav({ version }: { version: string | null }) {
               aria-current={active ? "page" : undefined}
               className={cnMobileNavRecipes.item}
             >
-              <span className={[cnMobileNavRecipes.icon, active ? cnMobileNavRecipes.iconActive : ""].join(" ")}>
-                <Glyph path={item.glyph} fallback={item.icon} className="size-4.5" />
+              <span
+                className={[
+                  cnMobileNavRecipes.icon,
+                  active ? cnMobileNavRecipes.iconActive : "",
+                ].join(" ")}
+              >
+                <Glyph
+                  path={item.glyph}
+                  fallback={item.icon}
+                  className="size-4.5"
+                />
               </span>
               {item.shortLabel}
             </Link>
@@ -113,7 +152,12 @@ export function ModuleBottomNav({ version }: { version: string | null }) {
           onClick={() => setMoreOpen((open) => !open)}
           className={cnMobileNavRecipes.item}
         >
-          <span className={[cnMobileNavRecipes.icon, moreOpen ? cnMobileNavRecipes.iconActive : ""].join(" ")}>
+          <span
+            className={[
+              cnMobileNavRecipes.icon,
+              moreOpen ? cnMobileNavRecipes.iconActive : "",
+            ].join(" ")}
+          >
             <Glyph path={MORE_GLYPH} className="size-4.5" />
           </span>
           Más

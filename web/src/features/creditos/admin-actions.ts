@@ -122,7 +122,6 @@ export async function transferirCreditoOwnerAction(
     revalidatePath(`/clientes/${result.clienteId}`);
     revalidatePath("/creditos");
     revalidatePath(`/creditos/${result.id}`);
-    revalidatePath("/reportes");
   } catch (error) {
     throw new Error(
       error instanceof Error

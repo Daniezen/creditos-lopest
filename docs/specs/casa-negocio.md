@@ -12,11 +12,14 @@ ya sabe (desembolsos, cuotas cobradas con capital e interés, cartera, mora) ent
 
 ## 1. Alcance de esta unidad
 
-- Solo el módulo `/casa-negocio` y sus pestañas. **No se tocan visualmente** Créditos, Clientes, Simulador,
-  Transferencias ni Reportes: su rediseño se planea vista por vista después. El **backend** de esos módulos sí
+- Solo los módulos Negocio y Casa y sus pestañas. **No se tocan visualmente** las vistas de Créditos, Clientes,
+  Simulador ni Transferencias: su rediseño se planea vista por vista después. Reportes se eliminó de la app el
+  30-nov-2026 (Negocio → Resumen lo reemplaza; `/reportes` redirige allí). El **backend** de esos módulos sí
   se ajusta donde la lógica lo pida (p. ej. `cuentaId` opcional en pagos y desembolsos, castigo de préstamos).
-- El riel lateral nuevo (oscuro, replegado, `Sidebar.dc.html`) y la ausencia de topbar aplican
-  **solo a este módulo** por ahora.
+- Desde el 30-nov-2026 el riel lateral oscuro (`Sidebar.dc.html`) y la ausencia de topbar son el marco de **toda
+  la app** (`components/app-shell/`): logo de Lopest arriba, «Crear» y «Navegación» como única parte que se
+  desplaza, «Casa y Negocio» como grupo que despliega Negocio y Casa, y la cuenta al pie (la foto abre el menú
+  con «Cerrar sesión»). Fuera del módulo, el título de cada página va dentro del contenido.
 - Lo que en el lienzo toca Créditos (`CreditosDueno`, `PrestamoPerdido`, `RegistrarPago`) queda
   como referencia futura, fuera de alcance.
 
@@ -92,7 +95,7 @@ día, periodicidad, clase); «+ Gasto fijo» / «+ Sobre» los agregan. Uno **co
 desactiva** (sale del mes y de Anotar; sus movimientos pasados se conservan) y queda plegado en «Desactivados»,
 de donde se reactiva. Uno **nunca usado** se puede borrar.
 
-Celular: `TableroMovil.dc.html`; la barra inferior muestra Créditos, Negocio, Casa y Reportes.
+Celular: `TableroMovil.dc.html`; la barra inferior muestra Créditos, Negocio, Casa y Clientes; «Más» tiene Crear, el resto y «Cerrar sesión».
 
 ## 5. Avisos
 

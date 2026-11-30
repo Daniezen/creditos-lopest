@@ -159,7 +159,6 @@ export async function transferirClienteCompletoAction(
     revalidatePath("/clientes");
     revalidatePath(`/clientes/${result.id}`);
     revalidatePath("/creditos");
-    revalidatePath("/reportes");
 
     return {
       ok: true,
@@ -279,7 +278,6 @@ export async function transferirCreditoIndividualAction(
     revalidatePath(`/clientes/${result.clienteId}`);
     revalidatePath("/creditos");
     revalidatePath(`/creditos/${result.id}`);
-    revalidatePath("/reportes");
 
     return {
       ok: true,
