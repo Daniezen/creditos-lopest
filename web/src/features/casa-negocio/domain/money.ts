@@ -10,7 +10,9 @@ import type { Pesos } from "./inputs";
  */
 export function assertPesos(value: number, campo = "monto"): Pesos {
   if (!Number.isSafeInteger(value)) {
-    throw new RangeError(`${campo} debe ser un entero de pesos; llegó ${String(value)}`);
+    throw new RangeError(
+      `${campo} debe ser un entero de pesos; llegó ${String(value)}`,
+    );
   }
   return value;
 }

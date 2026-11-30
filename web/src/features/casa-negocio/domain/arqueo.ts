@@ -35,13 +35,37 @@ export interface ArqueoGlobal {
 
 export function arquearCuenta(c: ArqueoCuentaInput): ArqueoCuenta {
   const saldoSistema = assertPesos(c.saldoSistema, `saldo de ${c.nombre}`);
-  const base = { cuentaId: c.cuentaId, nombre: c.nombre, ambito: c.ambito, saldoSistema, contado: c.contado };
-  if (c.contado === null) return { ...base, diferencia: null, resultado: "POR_CONTAR", texto: "Por contar" };
-  const diferencia = assertPesos(c.contado, `contado de ${c.nombre}`) - saldoSistema;
-  if (diferencia === 0) return { ...base, diferencia, resultado: "CUADRA", texto: "Cuadra" };
+  const base = {
+    cuentaId: c.cuentaId,
+    nombre: c.nombre,
+    ambito: c.ambito,
+    saldoSistema,
+    contado: c.contado,
+  };
+  if (c.contado === null)
+    return {
+      ...base,
+      diferencia: null,
+      resultado: "POR_CONTAR",
+      texto: "Por contar",
+    };
+  const diferencia =
+    assertPesos(c.contado, `contado de ${c.nombre}`) - saldoSistema;
+  if (diferencia === 0)
+    return { ...base, diferencia, resultado: "CUADRA", texto: "Cuadra" };
   return diferencia < 0
-    ? { ...base, diferencia, resultado: "FALTA", texto: `Faltan ${pesos(-diferencia)}` }
-    : { ...base, diferencia, resultado: "SOBRA", texto: `Sobran ${pesos(diferencia)}` };
+    ? {
+        ...base,
+        diferencia,
+        resultado: "FALTA",
+        texto: `Faltan ${pesos(-diferencia)}`,
+      }
+    : {
+        ...base,
+        diferencia,
+        resultado: "SOBRA",
+        texto: `Sobran ${pesos(diferencia)}`,
+      };
 }
 
 export function arquear(cuentas: readonly ArqueoCuentaInput[]): ArqueoGlobal {
@@ -49,7 +73,10 @@ export function arquear(cuentas: readonly ArqueoCuentaInput[]): ArqueoGlobal {
   const cuadran = r.filter((c) => c.resultado === "CUADRA").length;
   const contadas = r.filter((c) => c.resultado !== "POR_CONTAR").length;
   return {
-    cuentas: r, total: r.length, contadas, cuadran,
+    cuentas: r,
+    total: r.length,
+    contadas,
+    cuadran,
     todoCuadra: r.length > 0 && cuadran === r.length,
     texto: `${cuadran} de ${r.length} ${cuadran === 1 ? "cuadra" : "cuadran"}`,
   };

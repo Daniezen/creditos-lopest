@@ -17,11 +17,22 @@
  */
 import { z } from "zod";
 
-import { moneyInput, operationKey, pastOrTodayDateInput } from "@/server/validation/input";
+import {
+  moneyInput,
+  operationKey,
+  pastOrTodayDateInput,
+} from "@/server/validation/input";
 
 import type { RegistrarMovimientoInput } from "./schemas";
 
-export const TIPOS_ANOTAR = ["gastoCasa", "ingresoCasa", "gastoNegocio", "aporte", "retiro", "traslado"] as const;
+export const TIPOS_ANOTAR = [
+  "gastoCasa",
+  "ingresoCasa",
+  "gastoNegocio",
+  "aporte",
+  "retiro",
+  "traslado",
+] as const;
 export type TipoAnotar = (typeof TIPOS_ANOTAR)[number];
 
 /** Every name the panel may post. */
@@ -52,17 +63,31 @@ function eleccion(mensaje: string) {
 }
 
 function texto(mensaje: string) {
-  return z.string({ error: mensaje }).trim().min(1, mensaje).max(120, "Máximo 120 caracteres.");
+  return z
+    .string({ error: mensaje })
+    .trim()
+    .min(1, mensaje)
+    .max(120, "Máximo 120 caracteres.");
 }
 
 const comunes = {
   operationKey,
-  monto: moneyInput({ required: "Escribe el monto.", invalid: "El monto debe ser mayor que cero." }),
-  fecha: pastOrTodayDateInput("la fecha", "La fecha no puede ser posterior a hoy."),
+  monto: moneyInput({
+    required: "Escribe el monto.",
+    invalid: "El monto debe ser mayor que cero.",
+  }),
+  fecha: pastOrTodayDateInput(
+    "la fecha",
+    "La fecha no puede ser posterior a hoy.",
+  ),
 };
 
-const distintas = (data: { cuentaOrigen: string; cuentaDestino: string }) => data.cuentaOrigen !== data.cuentaDestino;
-const MISMA_CUENTA = { error: "Elige una cuenta distinta a la de salida.", path: ["cuentaDestino"] };
+const distintas = (data: { cuentaOrigen: string; cuentaDestino: string }) =>
+  data.cuentaOrigen !== data.cuentaDestino;
+const MISMA_CUENTA = {
+  error: "Elige una cuenta distinta a la de salida.",
+  path: ["cuentaDestino"],
+};
 
 export const anotarSchema = z.discriminatedUnion(
   "tipo",
@@ -125,22 +150,61 @@ export function aRegistroMovimiento(
   entrada: AnotarEntrada,
   raw: Partial<Record<CampoAnotar, string | undefined>>,
 ): RegistrarMovimientoInput {
-  const base = { operationKey: entrada.operationKey, monto: raw.monto ?? "", fecha: raw.fecha ?? "" };
+  const base = {
+    operationKey: entrada.operationKey,
+    monto: raw.monto ?? "",
+    fecha: raw.fecha ?? "",
+  };
   switch (entrada.tipo) {
     case "gastoCasa":
-      return { ...base, tipo: "GASTO_VARIABLE", categoriaId: entrada.categoria, cuentaOrigenId: entrada.cuentaOrigen };
+      return {
+        ...base,
+        tipo: "GASTO_VARIABLE",
+        categoriaId: entrada.categoria,
+        cuentaOrigenId: entrada.cuentaOrigen,
+      };
     case "ingresoCasa":
-      return { ...base, tipo: "INGRESO_CASA", cuentaDestinoId: entrada.cuentaDestino, nota: entrada.origen };
+      return {
+        ...base,
+        tipo: "INGRESO_CASA",
+        cuentaDestinoId: entrada.cuentaDestino,
+        nota: entrada.origen,
+      };
     case "gastoNegocio":
-      return { ...base, tipo: "GASTO_NEGOCIO", cuentaOrigenId: entrada.cuentaOrigen, nota: entrada.concepto };
+      return {
+        ...base,
+        tipo: "GASTO_NEGOCIO",
+        cuentaOrigenId: entrada.cuentaOrigen,
+        nota: entrada.concepto,
+      };
     case "aporte":
       return entrada.origen.startsWith(PREFIJO_CUENTA)
-        ? { ...base, tipo: "APORTE", cuentaDestinoId: entrada.cuentaDestino, cuentaOrigenId: entrada.origen.slice(PREFIJO_CUENTA.length) }
-        : { ...base, tipo: "APORTE", cuentaDestinoId: entrada.cuentaDestino, nota: entrada.origen };
+        ? {
+            ...base,
+            tipo: "APORTE",
+            cuentaDestinoId: entrada.cuentaDestino,
+            cuentaOrigenId: entrada.origen.slice(PREFIJO_CUENTA.length),
+          }
+        : {
+            ...base,
+            tipo: "APORTE",
+            cuentaDestinoId: entrada.cuentaDestino,
+            nota: entrada.origen,
+          };
     case "retiro":
-      return { ...base, tipo: "RETIRO_CASA", cuentaOrigenId: entrada.cuentaOrigen, cuentaDestinoId: entrada.cuentaDestino };
+      return {
+        ...base,
+        tipo: "RETIRO_CASA",
+        cuentaOrigenId: entrada.cuentaOrigen,
+        cuentaDestinoId: entrada.cuentaDestino,
+      };
     case "traslado":
-      return { ...base, tipo: "TRASLADO", cuentaOrigenId: entrada.cuentaOrigen, cuentaDestinoId: entrada.cuentaDestino };
+      return {
+        ...base,
+        tipo: "TRASLADO",
+        cuentaOrigenId: entrada.cuentaOrigen,
+        cuentaDestinoId: entrada.cuentaDestino,
+      };
   }
 }
 
@@ -148,7 +212,10 @@ export function aRegistroMovimiento(
  * Panel field that shows a service error about `campo` (a field of
  * `registrarMovimientoSchema`), or null when it is not about one field.
  */
-export function campoDelPanel(tipo: string | undefined, campo: string | undefined): CampoAnotar | null {
+export function campoDelPanel(
+  tipo: string | undefined,
+  campo: string | undefined,
+): CampoAnotar | null {
   switch (campo) {
     case "monto":
     case "fecha":
@@ -176,4 +243,8 @@ export interface AnotarEstado {
   guardados: number;
 }
 
-export const ANOTAR_ESTADO_INICIAL: AnotarEstado = { status: "idle", message: null, guardados: 0 };
+export const ANOTAR_ESTADO_INICIAL: AnotarEstado = {
+  status: "idle",
+  message: null,
+  guardados: 0,
+};

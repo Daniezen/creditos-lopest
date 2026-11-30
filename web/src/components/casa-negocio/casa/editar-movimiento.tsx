@@ -296,7 +296,7 @@ function FormularioEdicion({
         <CampoFecha
           value={v.fecha}
           onChange={set("fecha")}
-          max={opciones.hoy}
+          hoy={opciones.hoy}
           error={e.fecha}
         />
       </div>

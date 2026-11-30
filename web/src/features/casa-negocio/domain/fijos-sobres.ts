@@ -46,7 +46,9 @@ export interface FijoDelMes {
 export function fijoTocaEnMes(fijo: GastoFijoInput, mes: MesISO): boolean {
   if (fijo.periodicidad === "MENSUAL") return true;
   if (!fijo.mesAnual || fijo.mesAnual < 1 || fijo.mesAnual > 12) {
-    throw new RangeError(`El gasto anual ${fijo.id} necesita mesAnual entre 1 y 12`);
+    throw new RangeError(
+      `El gasto anual ${fijo.id} necesita mesAnual entre 1 y 12`,
+    );
   }
   return partesMes(mes).mes === fijo.mesAnual;
 }
@@ -63,13 +65,36 @@ export function calcularFijosDelMes(
 ): FijoDelMes[] {
   return fijos.map((fijo) => {
     assertPesos(fijo.monto, `monto de ${fijo.nombre}`);
-    const mesQueToca = fijo.periodicidad === "ANUAL" && fijo.mesAnual ? nombreMes(`2000-${String(fijo.mesAnual).padStart(2, "0")}`) : null;
+    const mesQueToca =
+      fijo.periodicidad === "ANUAL" && fijo.mesAnual
+        ? nombreMes(`2000-${String(fijo.mesAnual).padStart(2, "0")}`)
+        : null;
     if (!fijoTocaEnMes(fijo, mes)) {
-      return { id: fijo.id, nombre: fijo.nombre, periodicidad: fijo.periodicidad, estado: "NO_TOCA", monto: fijo.monto, pagado: 0, pendiente: 0, vence: null, pagadoEl: null, mesQueToca };
+      return {
+        id: fijo.id,
+        nombre: fijo.nombre,
+        periodicidad: fijo.periodicidad,
+        estado: "NO_TOCA",
+        monto: fijo.monto,
+        pagado: 0,
+        pendiente: 0,
+        vence: null,
+        pagadoEl: null,
+        mesQueToca,
+      };
     }
-    const propios = pagos.filter((p) => p.gastoId === fijo.id && (p.mes ?? mesDe(p.fecha)) === mes);
-    const pagado = sumarPesos(propios.map((p) => p.monto), `pago de ${fijo.nombre}`);
-    const pagadoEl = propios.reduce<DiaISO | null>((max, p) => (max === null || compararDias(p.fecha, max) > 0 ? p.fecha : max), null);
+    const propios = pagos.filter(
+      (p) => p.gastoId === fijo.id && (p.mes ?? mesDe(p.fecha)) === mes,
+    );
+    const pagado = sumarPesos(
+      propios.map((p) => p.monto),
+      `pago de ${fijo.nombre}`,
+    );
+    const pagadoEl = propios.reduce<DiaISO | null>(
+      (max, p) =>
+        max === null || compararDias(p.fecha, max) > 0 ? p.fecha : max,
+      null,
+    );
     const vence = diaEnMes(mes, fijo.diaPago);
     const pendiente = Math.max(0, fijo.monto - pagado);
     // A 0-amount fijo ("Sin monto" in Configuración) owes nothing: it is never SIN_PAGAR (that
@@ -80,7 +105,18 @@ export function calcularFijosDelMes(
         : pendiente > 0 && compararDias(vence, hoy) < 0
           ? "SIN_PAGAR"
           : "POR_VENIR";
-    return { id: fijo.id, nombre: fijo.nombre, periodicidad: fijo.periodicidad, estado, monto: fijo.monto, pagado, pendiente, vence, pagadoEl, mesQueToca };
+    return {
+      id: fijo.id,
+      nombre: fijo.nombre,
+      periodicidad: fijo.periodicidad,
+      estado,
+      monto: fijo.monto,
+      pagado,
+      pendiente,
+      vence,
+      pagadoEl,
+      mesQueToca,
+    };
   });
 }
 
@@ -88,8 +124,14 @@ export function calcularFijosDelMes(
  * Cash spent on fixed expenses in `mes`: payments whose `fecha` is inside the month,
  * regardless of which occurrence they settle (the casa equation is a cash view).
  */
-export function gastadoEnFijos(pagos: readonly PagoFijoInput[], mes: MesISO): Pesos {
-  return sumarPesos(pagos.filter((p) => mesDe(p.fecha) === mes).map((p) => p.monto), "pago fijo");
+export function gastadoEnFijos(
+  pagos: readonly PagoFijoInput[],
+  mes: MesISO,
+): Pesos {
+  return sumarPesos(
+    pagos.filter((p) => mesDe(p.fecha) === mes).map((p) => p.monto),
+    "pago fijo",
+  );
 }
 
 /** What is still owed this month across fijos ("Fijos sin pagar"), overdue and upcoming alike. */
@@ -147,15 +189,40 @@ export function calcularSobresDelMes(
   const ids = new Set(sobres.map((s) => s.id));
   const resultado = sobres.map((s): SobreDelMes => {
     assertPesos(s.tope, `tope de ${s.nombre}`);
-    const gastado = sumarPesos(delMes.filter((g) => g.sobreId === s.id).map((g) => g.monto), `gasto de ${s.nombre}`);
+    const gastado = sumarPesos(
+      delMes.filter((g) => g.sobreId === s.id).map((g) => g.monto),
+      `gasto de ${s.nombre}`,
+    );
     const nivel: NivelSobre =
-      gastado > s.tope ? "PASADO" : s.tope > 0 && gastado * 100 >= umbralCerca * s.tope ? "CERCA" : "NORMAL";
-    return { id: s.id, nombre: s.nombre, tope: s.tope, gastado, queda: s.tope - gastado, porcentaje: porcentajeEntero(gastado, s.tope), nivel };
+      gastado > s.tope
+        ? "PASADO"
+        : s.tope > 0 && gastado * 100 >= umbralCerca * s.tope
+          ? "CERCA"
+          : "NORMAL";
+    return {
+      id: s.id,
+      nombre: s.nombre,
+      tope: s.tope,
+      gastado,
+      queda: s.tope - gastado,
+      porcentaje: porcentajeEntero(gastado, s.tope),
+      nivel,
+    };
   });
   // Expenses pointing at an unknown/archived envelope are treated as "sin sobre" so they still
   // reduce the casa balance instead of vanishing.
-  const sinSobre = sumarPesos(delMes.filter((g) => g.sobreId === null || !ids.has(g.sobreId)).map((g) => g.monto));
+  const sinSobre = sumarPesos(
+    delMes
+      .filter((g) => g.sobreId === null || !ids.has(g.sobreId))
+      .map((g) => g.monto),
+  );
   const topeTotal = sumarPesos(resultado.map((s) => s.tope));
   const enSobres = sumarPesos(resultado.map((s) => s.gastado));
-  return { sobres: resultado, topeTotal, gastadoTotal: enSobres + sinSobre, quedaTotal: topeTotal - enSobres, sinSobre };
+  return {
+    sobres: resultado,
+    topeTotal,
+    gastadoTotal: enSobres + sinSobre,
+    quedaTotal: topeTotal - enSobres,
+    sinSobre,
+  };
 }

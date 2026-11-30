@@ -29,6 +29,10 @@ export function millones(n: Pesos): string {
 }
 
 /** "1 crédito" / "3 créditos". */
-export function plural(n: number, singular: string, pluralForma = `${singular}s`): string {
+export function plural(
+  n: number,
+  singular: string,
+  pluralForma = `${singular}s`,
+): string {
   return `${n} ${n === 1 ? singular : pluralForma}`;
 }

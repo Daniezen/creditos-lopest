@@ -157,7 +157,10 @@ export interface RetiroInput {
 /** Business month for the "Ganancia y retiros" series. */
 export interface MesNegocioInput {
   mes: MesISO;
-  negocio: Pick<NegocioMesInput, "interesesCobrados" | "gastos" | "perdidos" | "retirosCasa">;
+  negocio: Pick<
+    NegocioMesInput,
+    "interesesCobrados" | "gastos" | "perdidos" | "retirosCasa"
+  >;
 }
 
 /** Collections of a past month against what was scheduled for it. */

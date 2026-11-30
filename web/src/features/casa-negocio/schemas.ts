@@ -22,9 +22,10 @@ import {
   parseColombianNumber,
   pastOrTodayDateInput,
   rowVersion,
+  todayInBogota,
 } from "@/server/validation/input";
 
-import { bogotaMidnight } from "./mes";
+import { DIAS_ADELANTE, bogotaMidnight } from "./mes";
 
 // ---------------------------------------------------------------------------
 // Enum values (mirrors of the Prisma enums, kept as literals so this module
@@ -32,7 +33,12 @@ import { bogotaMidnight } from "./mes";
 // ---------------------------------------------------------------------------
 
 export const GRUPOS_CUENTA = ["NEGOCIO", "CASA"] as const;
-export const TIPOS_CUENTA = ["EFECTIVO", "BANCO", "BILLETERA", "AHORRO"] as const;
+export const TIPOS_CUENTA = [
+  "EFECTIVO",
+  "BANCO",
+  "BILLETERA",
+  "AHORRO",
+] as const;
 export const TIPOS_MOVIMIENTO = [
   "GASTO_NEGOCIO",
   "APORTE",
@@ -59,12 +65,13 @@ export const CODIGOS_AVISO = [
 ] as const;
 
 /** Alert rules whose threshold is configurable (spec §5: 2, 4, 8, 9). */
-export const AVISOS_CON_UMBRAL: ReadonlySet<(typeof CODIGOS_AVISO)[number]> = new Set([
-  "SOBRE_CERCA_DEL_TOPE",
-  "CUENTA_SIN_CONTAR",
-  "CREDITO_SIN_PAGOS",
-  "GASTO_ANUAL_PROXIMO",
-]);
+export const AVISOS_CON_UMBRAL: ReadonlySet<(typeof CODIGOS_AVISO)[number]> =
+  new Set([
+    "SOBRE_CERCA_DEL_TOPE",
+    "CUENTA_SIN_CONTAR",
+    "CREDITO_SIN_PAGOS",
+    "GASTO_ANUAL_PROXIMO",
+  ]);
 
 // ---------------------------------------------------------------------------
 // Local building blocks
@@ -86,14 +93,41 @@ const FUTURE_MESSAGE = "La fecha no puede ser posterior a hoy.";
  * local constructor `dateInput` used.
  */
 function enBogota(date: Date): Date {
-  return bogotaMidnight(date.getFullYear(), date.getMonth() + 1, date.getDate());
+  return bogotaMidnight(
+    date.getFullYear(),
+    date.getMonth() + 1,
+    date.getDate(),
+  );
 }
 
 /** A typed day (`YYYY-MM-DD`) stored as Bogota midnight. */
 const diaInput = (label: string) => dateInput(label).transform(enBogota);
 
 /** Same, refusing days after today in Bogota (the check runs before re-anchoring). */
-const diaPasadoInput = (label: string) => pastOrTodayDateInput(label, FUTURE_MESSAGE).transform(enBogota);
+const diaPasadoInput = (label: string) =>
+  pastOrTodayDateInput(label, FUTURE_MESSAGE).transform(enBogota);
+
+const ADELANTE_MESSAGE = `La fecha no puede pasar de ${DIAS_ADELANTE} días después de hoy.`;
+
+/**
+ * A movement's day: past days, today, and up to `DIAS_ADELANTE` ahead (to
+ * write tomorrow's money down today). Write-offs keep `diaPasadoInput`.
+ */
+const diaMovimientoInput = (label: string) =>
+  dateInput(label)
+    .refine(
+      (date) => {
+        const hoy = todayInBogota();
+        const limite = new Date(
+          hoy.getFullYear(),
+          hoy.getMonth(),
+          hoy.getDate() + DIAS_ADELANTE,
+        );
+        return date.getTime() <= limite.getTime();
+      },
+      { error: ADELANTE_MESSAGE },
+    )
+    .transform(enBogota);
 
 /** Optional free text: blank becomes null so the column stays NULL, not "". */
 function optionalText(max: number, label: string) {
@@ -132,14 +166,27 @@ function nonNegativeMoney(label: string) {
     .trim()
     .min(1, `Falta ${label}.`)
     .max(32, `${capitalize(label)} no es un valor válido.`)
-    .refine((raw) => !/-/.test(raw), { error: `${capitalize(label)} no puede ser negativo.` })
-    .refine((raw) => {
-      const decimals = raw.replace(/\$/g, "").replace(/\s/g, "").replace(/\./g, "").split(",")[1];
-      return decimals === undefined || decimals.length <= 2;
-    }, { error: "El valor admite máximo dos decimales." })
+    .refine((raw) => !/-/.test(raw), {
+      error: `${capitalize(label)} no puede ser negativo.`,
+    })
+    .refine(
+      (raw) => {
+        const decimals = raw
+          .replace(/\$/g, "")
+          .replace(/\s/g, "")
+          .replace(/\./g, "")
+          .split(",")[1];
+        return decimals === undefined || decimals.length <= 2;
+      },
+      { error: "El valor admite máximo dos decimales." },
+    )
     .transform(parseColombianNumber)
-    .refine((value) => Number.isFinite(value) && value >= 0, { error: `${capitalize(label)} no es un valor válido.` })
-    .refine((value) => value <= MAX_MONEY_PESOS, { error: "El valor supera el máximo permitido." });
+    .refine((value) => Number.isFinite(value) && value >= 0, {
+      error: `${capitalize(label)} no es un valor válido.`,
+    })
+    .refine((value) => value <= MAX_MONEY_PESOS, {
+      error: "El valor supera el máximo permitido.",
+    });
 }
 
 /** Optional money (blank = not set). */
@@ -162,12 +209,18 @@ function optionalInt(label: string, min: number, max: number) {
     .transform((value, context) => {
       if (!value) return null;
       if (!/^\d+$/.test(value)) {
-        context.addIssue({ code: "custom", message: `${capitalize(label)} debe ser un número entero.` });
+        context.addIssue({
+          code: "custom",
+          message: `${capitalize(label)} debe ser un número entero.`,
+        });
         return z.NEVER;
       }
       const parsed = Number(value);
       if (parsed < min || parsed > max) {
-        context.addIssue({ code: "custom", message: `${capitalize(label)} debe estar entre ${min} y ${max}.` });
+        context.addIssue({
+          code: "custom",
+          message: `${capitalize(label)} debe estar entre ${min} y ${max}.`,
+        });
         return z.NEVER;
       }
       return parsed;
@@ -177,7 +230,10 @@ function optionalInt(label: string, min: number, max: number) {
 /** Checkbox/toggle value as sent by forms and client components. */
 const booleanFlag = z
   .union([z.boolean(), z.enum(["true", "false", "on", "off", "1", "0"])])
-  .transform((value) => value === true || value === "true" || value === "on" || value === "1");
+  .transform(
+    (value) =>
+      value === true || value === "true" || value === "on" || value === "1",
+  );
 
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -188,9 +244,14 @@ function capitalize(text: string): string {
 // ---------------------------------------------------------------------------
 
 const movimientoFields = {
-  tipo: z.enum(TIPOS_MOVIMIENTO, { error: "El tipo de movimiento no es válido." }),
-  fecha: diaPasadoInput("la fecha"),
-  monto: moneyInput({ required: "Falta el monto.", invalid: "El monto debe ser mayor que cero." }),
+  tipo: z.enum(TIPOS_MOVIMIENTO, {
+    error: "El tipo de movimiento no es válido.",
+  }),
+  fecha: diaMovimientoInput("la fecha"),
+  monto: moneyInput({
+    required: "Falta el monto.",
+    invalid: "El monto debe ser mayor que cero.",
+  }),
   cuentaOrigenId: optionalId,
   cuentaDestinoId: optionalId,
   categoriaId: optionalId,
@@ -201,7 +262,9 @@ export const registrarMovimientoSchema = z.object({
   operationKey,
   ...movimientoFields,
 });
-export type RegistrarMovimientoInput = z.input<typeof registrarMovimientoSchema>;
+export type RegistrarMovimientoInput = z.input<
+  typeof registrarMovimientoSchema
+>;
 
 export const editarMovimientoSchema = z.object({
   movimientoId: entityId("el movimiento"),
@@ -221,8 +284,11 @@ export type AnularMovimientoInput = z.input<typeof anularMovimientoSchema>;
 export const pasarAlAhorroSchema = z.object({
   operationKey,
   cuentaOrigenId: entityId("la cuenta de origen"),
-  monto: moneyInput({ required: "Falta el monto.", invalid: "El monto debe ser mayor que cero." }),
-  fecha: diaPasadoInput("la fecha"),
+  monto: moneyInput({
+    required: "Falta el monto.",
+    invalid: "El monto debe ser mayor que cero.",
+  }),
+  fecha: diaMovimientoInput("la fecha"),
   nota: optionalText(500, "La nota"),
 });
 export type PasarAlAhorroInput = z.input<typeof pasarAlAhorroSchema>;
@@ -244,10 +310,14 @@ export const asignarCuentaSchema = z
       .transform((value) => (value ? value : undefined))
       .pipe(rowVersion.optional()),
   })
-  .refine((value) => (value.eventoFinancieroId === null) !== (value.creditoId === null), {
-    error: "Indica un cobro o un desembolso, no ambos.",
-    path: ["eventoFinancieroId"],
-  });
+  .refine(
+    (value) =>
+      (value.eventoFinancieroId === null) !== (value.creditoId === null),
+    {
+      error: "Indica un cobro o un desembolso, no ambos.",
+      path: ["eventoFinancieroId"],
+    },
+  );
 export type AsignarCuentaInput = z.input<typeof asignarCuentaSchema>;
 
 // ---------------------------------------------------------------------------
@@ -263,7 +333,9 @@ const cuentaFields = {
 
 export const crearCuentaSchema = z.object({
   ...cuentaFields,
-  grupo: z.enum(GRUPOS_CUENTA, { error: "El grupo de la cuenta no es válido." }),
+  grupo: z.enum(GRUPOS_CUENTA, {
+    error: "El grupo de la cuenta no es válido.",
+  }),
   tipo: z.enum(TIPOS_CUENTA, { error: "El tipo de cuenta no es válido." }),
 });
 export type CrearCuentaInput = z.input<typeof crearCuentaSchema>;
@@ -291,7 +363,9 @@ const categoriaFields = {
   nombre: requiredText(60, "el nombre"),
   clase: z.enum(CLASES_GASTO, { error: "La clase del gasto no es válida." }),
   monto: optionalMoney("el monto"),
-  periodicidad: z.enum(PERIODICIDADES, { error: "La periodicidad no es válida." }),
+  periodicidad: z.enum(PERIODICIDADES, {
+    error: "La periodicidad no es válida.",
+  }),
   mesAnual: optionalInt("el mes", 1, 12),
   diaPago: optionalInt("el día de pago", 1, 31),
   activa: booleanFlag.optional().transform((value) => value ?? true),
@@ -299,15 +373,22 @@ const categoriaFields = {
 };
 
 /** Shape rules shared by create and edit (mirror of the migration CHECKs). */
-function refineCategoria<T extends { periodicidad: string; mesAnual: number | null; clase: string }>(
-  value: T,
-  context: z.RefinementCtx,
-) {
+function refineCategoria<
+  T extends { periodicidad: string; mesAnual: number | null; clase: string },
+>(value: T, context: z.RefinementCtx) {
   if (value.periodicidad === "ANUAL" && value.mesAnual === null) {
-    context.addIssue({ code: "custom", path: ["mesAnual"], message: "Un gasto anual necesita el mes en que se paga." });
+    context.addIssue({
+      code: "custom",
+      path: ["mesAnual"],
+      message: "Un gasto anual necesita el mes en que se paga.",
+    });
   }
   if (value.clase === "VARIABLE" && value.periodicidad === "ANUAL") {
-    context.addIssue({ code: "custom", path: ["periodicidad"], message: "Un gasto variable tiene tope mensual." });
+    context.addIssue({
+      code: "custom",
+      path: ["periodicidad"],
+      message: "Un gasto variable tiene tope mensual.",
+    });
   }
 }
 
@@ -315,13 +396,23 @@ export const crearCategoriaSchema = z
   .object(categoriaFields)
   .superRefine(refineCategoria)
   // A monthly expense never stores a month: drop whatever the form sent.
-  .transform((value) => ({ ...value, mesAnual: value.periodicidad === "ANUAL" ? value.mesAnual : null }));
+  .transform((value) => ({
+    ...value,
+    mesAnual: value.periodicidad === "ANUAL" ? value.mesAnual : null,
+  }));
 export type CrearCategoriaInput = z.input<typeof crearCategoriaSchema>;
 
 export const editarCategoriaSchema = z
-  .object({ categoriaId: entityId("el gasto"), version: rowVersion, ...categoriaFields })
+  .object({
+    categoriaId: entityId("el gasto"),
+    version: rowVersion,
+    ...categoriaFields,
+  })
   .superRefine(refineCategoria)
-  .transform((value) => ({ ...value, mesAnual: value.periodicidad === "ANUAL" ? value.mesAnual : null }));
+  .transform((value) => ({
+    ...value,
+    mesAnual: value.periodicidad === "ANUAL" ? value.mesAnual : null,
+  }));
 export type EditarCategoriaInput = z.input<typeof editarCategoriaSchema>;
 
 // ---------------------------------------------------------------------------
@@ -332,14 +423,24 @@ export const guardarArqueoSchema = z.object({
   operationKey,
   nota: optionalText(500, "La nota"),
   conteos: z
-    .array(z.object({ cuentaId: entityId("la cuenta"), contado: nonNegativeMoney("lo contado") }), {
-      error: "Faltan los conteos.",
-    })
+    .array(
+      z.object({
+        cuentaId: entityId("la cuenta"),
+        contado: nonNegativeMoney("lo contado"),
+      }),
+      {
+        error: "Faltan los conteos.",
+      },
+    )
     .min(1, "Cuenta al menos una cuenta.")
     .max(50, "Demasiadas cuentas en un arqueo.")
-    .refine((conteos) => new Set(conteos.map((c) => c.cuentaId)).size === conteos.length, {
-      error: "Una cuenta aparece dos veces en el arqueo.",
-    }),
+    .refine(
+      (conteos) =>
+        new Set(conteos.map((c) => c.cuentaId)).size === conteos.length,
+      {
+        error: "Una cuenta aparece dos veces en el arqueo.",
+      },
+    ),
 });
 export type GuardarArqueoInput = z.input<typeof guardarArqueoSchema>;
 
@@ -353,7 +454,9 @@ export const editarConfiguracionSchema = z.object({
   metaAhorro: optionalMoney("la meta de ahorro"),
   cuentaAhorroId: optionalId,
 });
-export type EditarConfiguracionInput = z.input<typeof editarConfiguracionSchema>;
+export type EditarConfiguracionInput = z.input<
+  typeof editarConfiguracionSchema
+>;
 
 export const editarReglaAvisoSchema = z
   .object({
@@ -365,13 +468,29 @@ export const editarReglaAvisoSchema = z
   .superRefine((value, context) => {
     const conUmbral = AVISOS_CON_UMBRAL.has(value.codigo);
     if (conUmbral && value.umbral === null) {
-      context.addIssue({ code: "custom", path: ["umbral"], message: "Este aviso necesita un umbral." });
+      context.addIssue({
+        code: "custom",
+        path: ["umbral"],
+        message: "Este aviso necesita un umbral.",
+      });
     }
     if (!conUmbral && value.umbral !== null) {
-      context.addIssue({ code: "custom", path: ["umbral"], message: "Este aviso no tiene umbral." });
+      context.addIssue({
+        code: "custom",
+        path: ["umbral"],
+        message: "Este aviso no tiene umbral.",
+      });
     }
-    if (value.codigo === "SOBRE_CERCA_DEL_TOPE" && value.umbral !== null && value.umbral > 100) {
-      context.addIssue({ code: "custom", path: ["umbral"], message: "El porcentaje debe estar entre 1 y 100." });
+    if (
+      value.codigo === "SOBRE_CERCA_DEL_TOPE" &&
+      value.umbral !== null &&
+      value.umbral > 100
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["umbral"],
+        message: "El porcentaje debe estar entre 1 y 100.",
+      });
     }
   });
 export type EditarReglaAvisoInput = z.input<typeof editarReglaAvisoSchema>;
@@ -391,7 +510,10 @@ export type DefinirCapacidadesInput = z.input<typeof definirCapacidadesSchema>;
 
 export const registrarCastigoSchema = z.object({
   creditoId: entityId("el crédito"),
-  monto: moneyInput({ required: "Falta el monto castigado.", invalid: "El monto debe ser mayor que cero." }),
+  monto: moneyInput({
+    required: "Falta el monto castigado.",
+    invalid: "El monto debe ser mayor que cero.",
+  }),
   fecha: diaPasadoInput("la fecha"),
   motivo: requiredText(500, "el motivo"),
 });

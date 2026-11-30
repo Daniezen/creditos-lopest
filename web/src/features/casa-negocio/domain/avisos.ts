@@ -1,5 +1,15 @@
 import type { CuentasCasa, CuentasNegocio } from "./cuentas-mes";
-import { aDia, compararDias, diaDelMes, diaEnMes, diferenciaDias, mesDe, nombreMes, partesDia, ultimoDia } from "./dates";
+import {
+  aDia,
+  compararDias,
+  diaDelMes,
+  diaEnMes,
+  diferenciaDias,
+  mesDe,
+  nombreMes,
+  partesDia,
+  ultimoDia,
+} from "./dates";
 import type { FijoDelMes, SobreDelMes } from "./fijos-sobres";
 import type {
   CierreMesInput,
@@ -26,19 +36,27 @@ import { millones, pesos, plural } from "./texto";
  */
 
 export type ReglaAvisoId =
-  | "FIJO_VENCIDO"            // 1
-  | "SOBRE_CERCA_TOPE"        // 2
-  | "SOBRES_CIERRE_NEGATIVO"  // 3
-  | "CUENTA_SIN_CONTAR"       // 4
-  | "ARQUEO_NO_CUADRA"        // 5
-  | "RETIRO_MAYOR_GANANCIA"   // 6
-  | "CUENTA_SIN_SALDO"        // 7
-  | "CREDITO_SIN_PAGOS"       // 8
-  | "ANUAL_POR_VENCER"        // 9
-  | "CIERRE_SIN_AHORRO";      // 10
+  | "FIJO_VENCIDO" // 1
+  | "SOBRE_CERCA_TOPE" // 2
+  | "SOBRES_CIERRE_NEGATIVO" // 3
+  | "CUENTA_SIN_CONTAR" // 4
+  | "ARQUEO_NO_CUADRA" // 5
+  | "RETIRO_MAYOR_GANANCIA" // 6
+  | "CUENTA_SIN_SALDO" // 7
+  | "CREDITO_SIN_PAGOS" // 8
+  | "ANUAL_POR_VENCER" // 9
+  | "CIERRE_SIN_AHORRO"; // 10
 
 export type NivelAviso = "ATENCION" | "PROBLEMA";
-export type VistaAviso = "TABLERO" | "RESUMEN" | "CASA" | "NEGOCIO" | "AHORRO" | "ARQUEO" | "CREDITOS" | "ANOTAR";
+export type VistaAviso =
+  | "TABLERO"
+  | "RESUMEN"
+  | "CASA"
+  | "NEGOCIO"
+  | "AHORRO"
+  | "ARQUEO"
+  | "CREDITOS"
+  | "ANOTAR";
 
 export interface ReglaAviso {
   id: ReglaAvisoId;
@@ -52,16 +70,65 @@ export interface ReglaAviso {
 
 /** Catalogue in spec order. Levels are fixed by the spec; only `activa`/`umbral` are configurable. */
 export const REGLAS_AVISO: readonly ReglaAviso[] = [
-  { id: "FIJO_VENCIDO", numero: 1, nivel: "PROBLEMA", vistas: ["TABLERO", "CASA"] },
-  { id: "SOBRE_CERCA_TOPE", numero: 2, nivel: "ATENCION", umbral: 90, vistas: ["CASA", "TABLERO"] },
-  { id: "SOBRES_CIERRE_NEGATIVO", numero: 3, nivel: "ATENCION", vistas: ["TABLERO"] },
-  { id: "CUENTA_SIN_CONTAR", numero: 4, nivel: "ATENCION", umbral: 7, vistas: ["ARQUEO", "TABLERO"] },
-  { id: "ARQUEO_NO_CUADRA", numero: 5, nivel: "PROBLEMA", vistas: ["ARQUEO", "TABLERO"] },
-  { id: "RETIRO_MAYOR_GANANCIA", numero: 6, nivel: "PROBLEMA", vistas: ["TABLERO", "RESUMEN"] },
+  {
+    id: "FIJO_VENCIDO",
+    numero: 1,
+    nivel: "PROBLEMA",
+    vistas: ["TABLERO", "CASA"],
+  },
+  {
+    id: "SOBRE_CERCA_TOPE",
+    numero: 2,
+    nivel: "ATENCION",
+    umbral: 90,
+    vistas: ["CASA", "TABLERO"],
+  },
+  {
+    id: "SOBRES_CIERRE_NEGATIVO",
+    numero: 3,
+    nivel: "ATENCION",
+    vistas: ["TABLERO"],
+  },
+  {
+    id: "CUENTA_SIN_CONTAR",
+    numero: 4,
+    nivel: "ATENCION",
+    umbral: 7,
+    vistas: ["ARQUEO", "TABLERO"],
+  },
+  {
+    id: "ARQUEO_NO_CUADRA",
+    numero: 5,
+    nivel: "PROBLEMA",
+    vistas: ["ARQUEO", "TABLERO"],
+  },
+  {
+    id: "RETIRO_MAYOR_GANANCIA",
+    numero: 6,
+    nivel: "PROBLEMA",
+    vistas: ["TABLERO", "RESUMEN"],
+  },
   { id: "CUENTA_SIN_SALDO", numero: 7, nivel: "PROBLEMA", vistas: ["ANOTAR"] },
-  { id: "CREDITO_SIN_PAGOS", numero: 8, nivel: "ATENCION", umbral: 90, vistas: ["TABLERO", "CREDITOS"] },
-  { id: "ANUAL_POR_VENCER", numero: 9, nivel: "ATENCION", umbral: 30, vistas: ["TABLERO", "CASA"] },
-  { id: "CIERRE_SIN_AHORRO", numero: 10, nivel: "ATENCION", vistas: ["AHORRO", "TABLERO"] },
+  {
+    id: "CREDITO_SIN_PAGOS",
+    numero: 8,
+    nivel: "ATENCION",
+    umbral: 90,
+    vistas: ["TABLERO", "CREDITOS"],
+  },
+  {
+    id: "ANUAL_POR_VENCER",
+    numero: 9,
+    nivel: "ATENCION",
+    umbral: 30,
+    vistas: ["TABLERO", "CASA"],
+  },
+  {
+    id: "CIERRE_SIN_AHORRO",
+    numero: 10,
+    nivel: "ATENCION",
+    vistas: ["AHORRO", "TABLERO"],
+  },
 ];
 
 export interface ConfigRegla {
@@ -73,7 +140,9 @@ export interface ConfigRegla {
 export type ConfigAvisos = Partial<Record<ReglaAvisoId, ConfigRegla>>;
 
 export function configAvisosPorDefecto(): Record<ReglaAvisoId, ConfigRegla> {
-  return Object.fromEntries(REGLAS_AVISO.map((r) => [r.id, { activa: true, umbral: r.umbral }])) as Record<ReglaAvisoId, ConfigRegla>;
+  return Object.fromEntries(
+    REGLAS_AVISO.map((r) => [r.id, { activa: true, umbral: r.umbral }]),
+  ) as Record<ReglaAvisoId, ConfigRegla>;
 }
 
 export interface Aviso {
@@ -116,7 +185,10 @@ export interface EstadoAvisosInput {
   cierreAnterior: CierreMesInput | null;
 }
 
-function resolverUmbral(regla: ReglaAviso, cfg: ConfigRegla | undefined): number {
+function resolverUmbral(
+  regla: ReglaAviso,
+  cfg: ConfigRegla | undefined,
+): number {
   const u = cfg?.umbral ?? regla.umbral;
   if (u === undefined || !Number.isInteger(u) || u < 0) {
     throw new RangeError(`Umbral inválido para ${regla.id}: ${String(u)}`);
@@ -128,7 +200,10 @@ function resolverUmbral(regla: ReglaAviso, cfg: ConfigRegla | undefined): number
  * Next occurrence (today or later) of an annual expense's due day. Uses this year's date if
  * it has not passed, otherwise next year's. Returns the day and the occurrence month.
  */
-function proximaFechaAnual(f: GastoFijoInput, hoy: DiaISO): { dia: DiaISO; mes: MesISO } {
+function proximaFechaAnual(
+  f: GastoFijoInput,
+  hoy: DiaISO,
+): { dia: DiaISO; mes: MesISO } {
   const { anio } = partesDia(hoy);
   for (const a of [anio, anio + 1]) {
     const mes = `${a}-${String(f.mesAnual).padStart(2, "0")}`;
@@ -139,22 +214,45 @@ function proximaFechaAnual(f: GastoFijoInput, hoy: DiaISO): { dia: DiaISO; mes: 
   throw new Error("unreachable: next year's date is always ≥ today");
 }
 
-export function evaluarAvisos(estado: EstadoAvisosInput, config: ConfigAvisos = {}): Aviso[] {
+export function evaluarAvisos(
+  estado: EstadoAvisosInput,
+  config: ConfigAvisos = {},
+): Aviso[] {
   const out: Aviso[] = [];
   const { hoy, mes } = estado;
 
   for (const regla of REGLAS_AVISO) {
     const cfg = config[regla.id];
     if (cfg && !cfg.activa) continue;
-    const add = (texto: string, elemento: string, montos: Record<string, Pesos> = {}, refs: string[] = []) =>
-      out.push({ reglaId: regla.id, numero: regla.numero, nivel: regla.nivel, texto, vistas: [...regla.vistas], elemento, refs, montos });
+    const add = (
+      texto: string,
+      elemento: string,
+      montos: Record<string, Pesos> = {},
+      refs: string[] = [],
+    ) =>
+      out.push({
+        reglaId: regla.id,
+        numero: regla.numero,
+        nivel: regla.nivel,
+        texto,
+        vistas: [...regla.vistas],
+        elemento,
+        refs,
+        montos,
+      });
 
     switch (regla.id) {
       // 1 · Due day strictly passed and money still owed (estado SIN_PAGAR already encodes both).
       case "FIJO_VENCIDO":
         for (const f of estado.fijos) {
-          if (f.estado !== "SIN_PAGAR" || f.pendiente <= 0 || !f.vence) continue;
-          add(`${f.nombre} sin pagar desde el ${diaDelMes(f.vence)} · ${pesos(f.pendiente)}`, `fijo:${f.id}`, { pendiente: f.pendiente }, [f.id]);
+          if (f.estado !== "SIN_PAGAR" || f.pendiente <= 0 || !f.vence)
+            continue;
+          add(
+            `${f.nombre} sin pagar desde el ${diaDelMes(f.vence)} · ${pesos(f.pendiente)}`,
+            `fijo:${f.id}`,
+            { pendiente: f.pendiente },
+            [f.id],
+          );
         }
         break;
 
@@ -166,8 +264,12 @@ export function evaluarAvisos(estado: EstadoAvisosInput, config: ConfigAvisos = 
           if (s.tope <= 0 || s.gastado * 100 < n * s.tope) continue;
           const pasado = s.gastado > s.tope;
           add(
-            pasado ? `${s.nombre} pasó el tope por ${pesos(s.gastado - s.tope)}` : `${s.nombre} va en el ${Math.floor((s.gastado * 100) / s.tope)} % del tope`,
-            `sobre:${s.id}`, { gastado: s.gastado, tope: s.tope, queda: s.queda }, [s.id],
+            pasado
+              ? `${s.nombre} pasó el tope por ${pesos(s.gastado - s.tope)}`
+              : `${s.nombre} va en el ${Math.floor((s.gastado * 100) / s.tope)} % del tope`,
+            `sobre:${s.id}`,
+            { gastado: s.gastado, tope: s.tope, queda: s.queda },
+            [s.id],
           );
         }
         break;
@@ -176,10 +278,18 @@ export function evaluarAvisos(estado: EstadoAvisosInput, config: ConfigAvisos = 
       // 3 · Strictly negative (closing at exactly 0 is not "en negativo"), and only while the
       //     month is still open: once it ended, the envelopes can no longer be spent.
       case "SOBRES_CIERRE_NEGATIVO":
-        if (compararDias(hoy, ultimoDia(mes)) <= 0 && estado.casa.siSeGastanSobres < 0) {
+        if (
+          compararDias(hoy, ultimoDia(mes)) <= 0 &&
+          estado.casa.siSeGastanSobres < 0
+        ) {
           add(
             `Si se gasta lo que queda en los sobres, ${nombreMes(mes)} cierra en ${pesos(estado.casa.siSeGastanSobres)}.`,
-            "ecuacion:casa", { siSeGastanSobres: estado.casa.siSeGastanSobres, quedaEnSobres: estado.casa.quedaEnSobres, alCierre: estado.casa.alCierre },
+            "ecuacion:casa",
+            {
+              siSeGastanSobres: estado.casa.siSeGastanSobres,
+              quedaEnSobres: estado.casa.quedaEnSobres,
+              alCierre: estado.casa.alCierre,
+            },
           );
         }
         break;
@@ -189,7 +299,13 @@ export function evaluarAvisos(estado: EstadoAvisosInput, config: ConfigAvisos = 
         const n = resolverUmbral(regla, cfg);
         for (const c of estado.cuentas) {
           const dias = diferenciaDias(c.ultimoArqueo?.fecha ?? c.desde, hoy);
-          if (dias > n) add(`${c.nombre} sin contar hace ${dias} días`, `cuenta:${c.cuentaId}`, {}, [c.cuentaId]);
+          if (dias > n)
+            add(
+              `${c.nombre} sin contar hace ${dias} días`,
+              `cuenta:${c.cuentaId}`,
+              {},
+              [c.cuentaId],
+            );
         }
         break;
       }
@@ -199,7 +315,12 @@ export function evaluarAvisos(estado: EstadoAvisosInput, config: ConfigAvisos = 
         for (const c of estado.cuentas) {
           const d = c.ultimoArqueo?.diferencia;
           if (d === undefined || d === 0) continue;
-          add(`${c.nombre}: ${d < 0 ? "faltan" : "sobran"} ${pesos(Math.abs(d))}`, `cuenta:${c.cuentaId}`, { diferencia: d }, [c.cuentaId]);
+          add(
+            `${c.nombre}: ${d < 0 ? "faltan" : "sobran"} ${pesos(Math.abs(d))}`,
+            `cuenta:${c.cuentaId}`,
+            { diferencia: d },
+            [c.cuentaId],
+          );
         }
         break;
 
@@ -210,7 +331,8 @@ export function evaluarAvisos(estado: EstadoAvisosInput, config: ConfigAvisos = 
         if (retirosCasa > 0 && retirosCasa > ganancia) {
           add(
             `En ${nombreMes(mes)} se llevó a la casa ${pesos(retirosCasa - ganancia)} más de lo que ganó el negocio`,
-            "ecuacion:negocio", { exceso: retirosCasa - ganancia, retirosCasa, ganancia },
+            "ecuacion:negocio",
+            { exceso: retirosCasa - ganancia, retirosCasa, ganancia },
           );
         }
         break;
@@ -221,7 +343,12 @@ export function evaluarAvisos(estado: EstadoAvisosInput, config: ConfigAvisos = 
         for (const s of estado.salidasPropuestas ?? []) {
           const queda = s.saldoActual - s.monto;
           if (queda < 0) {
-            add(`${s.nombreCuenta} quedaría en ${pesos(queda)}`, `cuenta:${s.cuentaId}`, { saldoActual: s.saldoActual, monto: s.monto, quedaria: queda }, [s.cuentaId]);
+            add(
+              `${s.nombreCuenta} quedaría en ${pesos(queda)}`,
+              `cuenta:${s.cuentaId}`,
+              { saldoActual: s.saldoActual, monto: s.monto, quedaria: queda },
+              [s.cuentaId],
+            );
           }
         }
         break;
@@ -230,10 +357,17 @@ export function evaluarAvisos(estado: EstadoAvisosInput, config: ConfigAvisos = 
       //     (the canvas shows "3 créditos sin pagos hace más de 90 días · $ 8,4 M").
       case "CREDITO_SIN_PAGOS": {
         const n = resolverUmbral(regla, cfg);
-        const lentos = estado.creditos.filter((c) => c.saldoCapital > 0 && diasSinPagos(c, hoy) > n);
+        const lentos = estado.creditos.filter(
+          (c) => c.saldoCapital > 0 && diasSinPagos(c, hoy) > n,
+        );
         if (lentos.length > 0) {
           const saldo = sumarPesos(lentos.map((c) => c.saldoCapital));
-          add(`${plural(lentos.length, "crédito")} sin pagos hace más de ${n} días · $ ${millones(saldo)}`, "en-la-calle", { saldo }, lentos.map((c) => c.creditoId));
+          add(
+            `${plural(lentos.length, "crédito")} sin pagos hace más de ${n} días · $ ${millones(saldo)}`,
+            "en-la-calle",
+            { saldo },
+            lentos.map((c) => c.creditoId),
+          );
         }
         break;
       }
@@ -247,11 +381,23 @@ export function evaluarAvisos(estado: EstadoAvisosInput, config: ConfigAvisos = 
           const prox = proximaFechaAnual(f, hoy);
           const dias = diferenciaDias(hoy, prox.dia);
           if (dias >= n) continue;
-          const pagado = sumarPesos(estado.pagosFijos.filter((p) => p.gastoId === f.id && (p.mes ?? mesDe(p.fecha)) === prox.mes).map((p) => p.monto));
+          const pagado = sumarPesos(
+            estado.pagosFijos
+              .filter(
+                (p) =>
+                  p.gastoId === f.id && (p.mes ?? mesDe(p.fecha)) === prox.mes,
+              )
+              .map((p) => p.monto),
+          );
           if (pagado >= f.monto) continue;
           const pendiente = f.monto - pagado;
           const { mes: m, dia: d } = partesDia(prox.dia);
-          add(`${f.nombre} vence el ${d} de ${nombreMes(aDia(2000, m, 1).slice(0, 7))} · ${pesos(pendiente)}`, `fijo:${f.id}`, { pendiente }, [f.id]);
+          add(
+            `${f.nombre} vence el ${d} de ${nombreMes(aDia(2000, m, 1).slice(0, 7))} · ${pesos(pendiente)}`,
+            `fijo:${f.id}`,
+            { pendiente },
+            [f.id],
+          );
         }
         break;
       }
@@ -263,7 +409,11 @@ export function evaluarAvisos(estado: EstadoAvisosInput, config: ConfigAvisos = 
         if (!c || compararDias(hoy, ultimoDia(c.mes)) <= 0) break;
         const falta = c.sobrante - c.pasadoAlAhorro;
         if (c.sobrante > 0 && falta > 0) {
-          add(`Sobraron ${pesos(c.sobrante)} de ${nombreMes(c.mes)} y faltan ${pesos(falta)} por pasar al ahorro`, `cierre:${c.mes}`, { sobrante: c.sobrante, pasadoAlAhorro: c.pasadoAlAhorro, falta });
+          add(
+            `Sobraron ${pesos(c.sobrante)} de ${nombreMes(c.mes)} y faltan ${pesos(falta)} por pasar al ahorro`,
+            `cierre:${c.mes}`,
+            { sobrante: c.sobrante, pasadoAlAhorro: c.pasadoAlAhorro, falta },
+          );
         }
         break;
       }

@@ -1,30 +1,93 @@
 import { describe, expect, it } from "vitest";
 
 import { arquear } from "../arqueo";
-import { diaBogota, diaEnMes, diasEnMes, diferenciaDias, partesDia, sumarMeses } from "../dates";
+import {
+  diaBogota,
+  diaEnMes,
+  diasEnMes,
+  diferenciaDias,
+  partesDia,
+  sumarMeses,
+} from "../dates";
 import { assertPesos, porcentajeEntero } from "../money";
 import { millones, pesos } from "../texto";
 
 describe("arqueo", () => {
   it("lienzo: 3 de 5 cuadran, Nequi faltan $ 50.000, Bancolombia por contar", () => {
     const a = arquear([
-      { cuentaId: "efectivo", nombre: "Efectivo", ambito: "NEGOCIO", saldoSistema: 1_320_000, contado: 1_320_000 },
-      { cuentaId: "banco", nombre: "Bancolombia", ambito: "NEGOCIO", saldoSistema: 11_900_000, contado: null },
-      { cuentaId: "nequi", nombre: "Nequi", ambito: "NEGOCIO", saldoSistema: 1_600_000, contado: 1_550_000 },
-      { cuentaId: "casa", nombre: "Cuenta casa", ambito: "CASA", saldoSistema: 833_000, contado: 833_000 },
-      { cuentaId: "nu", nombre: "Nu · ahorro", ambito: "CASA", saldoSistema: 7_006_000, contado: 7_006_000 },
+      {
+        cuentaId: "efectivo",
+        nombre: "Efectivo",
+        ambito: "NEGOCIO",
+        saldoSistema: 1_320_000,
+        contado: 1_320_000,
+      },
+      {
+        cuentaId: "banco",
+        nombre: "Bancolombia",
+        ambito: "NEGOCIO",
+        saldoSistema: 11_900_000,
+        contado: null,
+      },
+      {
+        cuentaId: "nequi",
+        nombre: "Nequi",
+        ambito: "NEGOCIO",
+        saldoSistema: 1_600_000,
+        contado: 1_550_000,
+      },
+      {
+        cuentaId: "casa",
+        nombre: "Cuenta casa",
+        ambito: "CASA",
+        saldoSistema: 833_000,
+        contado: 833_000,
+      },
+      {
+        cuentaId: "nu",
+        nombre: "Nu · ahorro",
+        ambito: "CASA",
+        saldoSistema: 7_006_000,
+        contado: 7_006_000,
+      },
     ]);
-    expect(a).toMatchObject({ total: 5, contadas: 4, cuadran: 3, todoCuadra: false, texto: "3 de 5 cuadran" });
+    expect(a).toMatchObject({
+      total: 5,
+      contadas: 4,
+      cuadran: 3,
+      todoCuadra: false,
+      texto: "3 de 5 cuadran",
+    });
     expect(a.cuentas.map((c) => [c.resultado, c.diferencia, c.texto])).toEqual([
-      ["CUADRA", 0, "Cuadra"], ["POR_CONTAR", null, "Por contar"], ["FALTA", -50_000, "Faltan $ 50.000"], ["CUADRA", 0, "Cuadra"], ["CUADRA", 0, "Cuadra"],
+      ["CUADRA", 0, "Cuadra"],
+      ["POR_CONTAR", null, "Por contar"],
+      ["FALTA", -50_000, "Faltan $ 50.000"],
+      ["CUADRA", 0, "Cuadra"],
+      ["CUADRA", 0, "Cuadra"],
     ]);
   });
 
   it("sobrante, singular y todo cuadra", () => {
-    const una = arquear([{ cuentaId: "e", nombre: "Efectivo", ambito: "NEGOCIO", saldoSistema: 100, contado: 20_100 }]);
+    const una = arquear([
+      {
+        cuentaId: "e",
+        nombre: "Efectivo",
+        ambito: "NEGOCIO",
+        saldoSistema: 100,
+        contado: 20_100,
+      },
+    ]);
     expect(una.cuentas[0].texto).toBe("Sobran $ 20.000");
     expect(una.texto).toBe("0 de 1 cuadran");
-    const ok = arquear([{ cuentaId: "e", nombre: "E", ambito: "NEGOCIO", saldoSistema: 0, contado: 0 }]);
+    const ok = arquear([
+      {
+        cuentaId: "e",
+        nombre: "E",
+        ambito: "NEGOCIO",
+        saldoSistema: 0,
+        contado: 0,
+      },
+    ]);
     expect(ok).toMatchObject({ todoCuadra: true, texto: "1 de 1 cuadra" });
     expect(arquear([]).todoCuadra).toBe(false);
   });

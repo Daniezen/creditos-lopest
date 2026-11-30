@@ -1,5 +1,6 @@
 "use client";
 
+import { fechaMaxima } from "@/features/casa-negocio/mes";
 import {
   forwardRef,
   startTransition,
@@ -328,7 +329,7 @@ export const QuickEntryPanel = forwardRef<HTMLElement, QuickEntryPanelProps>(
                 name="fecha"
                 type="date"
                 required
-                max={defaultDate}
+                max={fechaMaxima(defaultDate)}
                 defaultValue={defaultDate}
                 className={cnQuickEntryRecipes.control}
                 {...describe("fecha")}

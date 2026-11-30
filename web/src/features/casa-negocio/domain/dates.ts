@@ -13,17 +13,33 @@ const MES_RE = /^(\d{4})-(\d{2})$/;
 const MS_DIA = 86_400_000;
 
 export const NOMBRES_MES = [
-  "enero", "febrero", "marzo", "abril", "mayo", "junio",
-  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
 ] as const;
 
-export interface PartesDia { anio: number; mes: number; dia: number }
+export interface PartesDia {
+  anio: number;
+  mes: number;
+  dia: number;
+}
 
 /** Parses and validates a day key; rejects impossible dates such as 2026-02-30. */
 export function partesDia(dia: DiaISO): PartesDia {
   const m = DIA_RE.exec(dia);
   if (!m) throw new RangeError(`Día inválido: ${dia}`);
-  const anio = Number(m[1]), mes = Number(m[2]), d = Number(m[3]);
+  const anio = Number(m[1]),
+    mes = Number(m[2]),
+    d = Number(m[3]);
   if (mes < 1 || mes > 12 || d < 1 || d > diasEnMes(`${m[1]}-${m[2]}`)) {
     throw new RangeError(`Día inválido: ${dia}`);
   }
@@ -32,7 +48,8 @@ export function partesDia(dia: DiaISO): PartesDia {
 
 export function partesMes(mes: MesISO): { anio: number; mes: number } {
   const m = MES_RE.exec(mes);
-  if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) throw new RangeError(`Mes inválido: ${mes}`);
+  if (!m || Number(m[2]) < 1 || Number(m[2]) > 12)
+    throw new RangeError(`Mes inválido: ${mes}`);
   return { anio: Number(m[1]), mes: Number(m[2]) };
 }
 
@@ -78,15 +95,19 @@ export function diaEnMes(mes: MesISO, n: number): DiaISO {
 
 /** Whole days from `desde` to `hasta` (positive when `hasta` is later). */
 export function diferenciaDias(desde: DiaISO, hasta: DiaISO): number {
-  const a = partesDia(desde), b = partesDia(hasta);
-  return Math.round((Date.UTC(b.anio, b.mes - 1, b.dia) - Date.UTC(a.anio, a.mes - 1, a.dia)) / MS_DIA);
+  const a = partesDia(desde),
+    b = partesDia(hasta);
+  return Math.round(
+    (Date.UTC(b.anio, b.mes - 1, b.dia) - Date.UTC(a.anio, a.mes - 1, a.dia)) /
+      MS_DIA,
+  );
 }
 
 /** Shifts a month key by `n` months (negative goes back). */
 export function sumarMeses(mes: MesISO, n: number): MesISO {
   const { anio, mes: m } = partesMes(mes);
   const total = anio * 12 + (m - 1) + n;
-  return aMes(Math.floor(total / 12), (total % 12 + 12) % 12 + 1);
+  return aMes(Math.floor(total / 12), (((total % 12) + 12) % 12) + 1);
 }
 
 /** Lexicographic order of zero-padded keys equals chronological order. */

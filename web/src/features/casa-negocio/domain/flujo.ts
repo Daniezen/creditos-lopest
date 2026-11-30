@@ -18,9 +18,17 @@ import { assertPesos } from "./money";
  */
 
 export type ParteFlujoId =
-  | "intereses" | "capital" | "aportes" | "deLoQueHabia"
-  | "prestamosNuevos" | "gastos" | "aLaCasa" | "quedoEnCuentas"
-  | "fijos" | "variables" | "sobra";
+  | "intereses"
+  | "capital"
+  | "aportes"
+  | "deLoQueHabia"
+  | "prestamosNuevos"
+  | "gastos"
+  | "aLaCasa"
+  | "quedoEnCuentas"
+  | "fijos"
+  | "variables"
+  | "sobra";
 
 export interface ParteFlujo {
   id: ParteFlujoId;
@@ -44,11 +52,23 @@ export interface FlujoMes {
   faltoEnCasa: Pesos;
 }
 
-const parte = (id: ParteFlujoId, label: string, monto: Pesos): ParteFlujo => ({ id, label, monto });
+const parte = (id: ParteFlujoId, label: string, monto: Pesos): ParteFlujo => ({
+  id,
+  label,
+  monto,
+});
 const positivas = (partes: ParteFlujo[]) => partes.filter((p) => p.monto > 0);
 
 export function calcularFlujo(
-  negocio: Pick<NegocioMesInput, "interesesCobrados" | "capitalCobrado" | "aportes" | "desembolsos" | "gastos" | "retirosCasa">,
+  negocio: Pick<
+    NegocioMesInput,
+    | "interesesCobrados"
+    | "capitalCobrado"
+    | "aportes"
+    | "desembolsos"
+    | "gastos"
+    | "retirosCasa"
+  >,
   casa: Pick<CuentasCasa, "entro" | "fijos" | "variables">,
 ): FlujoMes {
   const intereses = assertPesos(negocio.interesesCobrados, "interesesCobrados");
@@ -65,18 +85,42 @@ export function calcularFlujo(
   const total = entro + deLoQueHabia;
 
   const paso1: PasoFlujo = {
-    n: 1, titulo: "Entró al negocio", total,
-    partes: positivas([parte("intereses", "Intereses", intereses), parte("capital", "Capital que devolvieron", capital), parte("aportes", "Aportes", aportes), parte("deLoQueHabia", "De lo que había", deLoQueHabia)]),
+    n: 1,
+    titulo: "Entró al negocio",
+    total,
+    partes: positivas([
+      parte("intereses", "Intereses", intereses),
+      parte("capital", "Capital que devolvieron", capital),
+      parte("aportes", "Aportes", aportes),
+      parte("deLoQueHabia", "De lo que había", deLoQueHabia),
+    ]),
   };
   const paso2: PasoFlujo = {
-    n: 2, titulo: "Salió del negocio", total,
-    partes: positivas([parte("prestamosNuevos", "Préstamos nuevos", desembolsos), parte("gastos", "Gastos", gastos), parte("aLaCasa", "A la casa", retiros), parte("quedoEnCuentas", "Quedó en las cuentas", Math.max(0, quedo))]),
+    n: 2,
+    titulo: "Salió del negocio",
+    total,
+    partes: positivas([
+      parte("prestamosNuevos", "Préstamos nuevos", desembolsos),
+      parte("gastos", "Gastos", gastos),
+      parte("aLaCasa", "A la casa", retiros),
+      parte("quedoEnCuentas", "Quedó en las cuentas", Math.max(0, quedo)),
+    ]),
   };
   const usado = casa.fijos + casa.variables;
   const sobra = casa.entro - usado;
   const paso3: PasoFlujo = {
-    n: 3, titulo: "Se usó en la casa", total: Math.max(casa.entro, usado),
-    partes: positivas([parte("fijos", "Fijos", casa.fijos), parte("variables", "Variables", casa.variables), parte("sobra", "Sobra", Math.max(0, sobra))]),
+    n: 3,
+    titulo: "Se usó en la casa",
+    total: Math.max(casa.entro, usado),
+    partes: positivas([
+      parte("fijos", "Fijos", casa.fijos),
+      parte("variables", "Variables", casa.variables),
+      parte("sobra", "Sobra", Math.max(0, sobra)),
+    ]),
   };
-  return { pasos: [paso1, paso2, paso3], gastosNegocio: gastos, faltoEnCasa: Math.max(0, -sobra) };
+  return {
+    pasos: [paso1, paso2, paso3],
+    gastosNegocio: gastos,
+    faltoEnCasa: Math.max(0, -sobra),
+  };
 }

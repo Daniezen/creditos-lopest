@@ -1,5 +1,7 @@
 "use client";
 
+import { fechaMaxima } from "@/features/casa-negocio/mes";
+
 import {
   useCallback,
   useEffect,
@@ -175,23 +177,36 @@ export function CampoSelect({
   );
 }
 
+/**
+ * The day of a movement. Any past day can be picked, today, and up to
+ * `DIAS_ADELANTE` ahead (the father writes tomorrow's money down today).
+ * The calendar never greys out the past: a day before the account opened
+ * (`desde`) is explained under the field instead, because the opening
+ * balance already contains it; the server refuses it with the same words.
+ */
 export function CampoFecha({
   value,
   onChange,
-  max,
-  min,
+  hoy,
+  desde,
   error,
   disabled,
 }: {
   value: string;
   onChange: (value: string) => void;
-  max: string;
-  min?: string;
+  /** Today in Bogota, `YYYY-MM-DD`: the latest day is a month after it. */
+  hoy: string;
+  /** Opening day of the chosen account(s); earlier days get the notice. */
+  desde?: string;
   error?: string;
   disabled?: boolean;
 }) {
+  const antes =
+    !error && desde && value && value < desde
+      ? avisoAntesDelInicio(desde)
+      : undefined;
   return (
-    <Campo label="Fecha" error={error}>
+    <Campo label="Fecha" error={error ?? antes}>
       {(props) => (
         <input
           {...props}
@@ -199,14 +214,19 @@ export function CampoFecha({
           type="date"
           className={cnFormRecipes.control}
           value={value}
-          max={max}
-          min={min}
+          max={fechaMaxima(hoy)}
           disabled={disabled}
           onChange={(e) => onChange(e.target.value)}
         />
       )}
     </Campo>
   );
+}
+
+/** «Antes del 30/11/2026 no se anota: el saldo inicial ya lo incluye. …» */
+export function avisoAntesDelInicio(desde: string): string {
+  const [y, m, d] = desde.split("-");
+  return `La cuenta empieza el ${d}/${m}/${y} y su saldo inicial ya incluye lo anterior. Para anotar antes, adelanta el inicio en Configuración.`;
 }
 
 export function CampoTexto({

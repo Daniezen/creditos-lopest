@@ -44,7 +44,8 @@ export function bogotaMidnight(anio: number, mes: number, dia: number): Date {
  */
 export function rangoMes(mes: MesClave): { inicio: Date; fin: Date } {
   const parsed = parseMes(mes);
-  if (!parsed) throw new RangeError(`rangoMes: "${mes}" no es un mes válido (AAAA-MM).`);
+  if (!parsed)
+    throw new RangeError(`rangoMes: "${mes}" no es un mes válido (AAAA-MM).`);
   return {
     inicio: bogotaMidnight(parsed.anio, parsed.mes, 1),
     // Date.UTC normalises month 13 into January of the next year.
@@ -53,9 +54,17 @@ export function rangoMes(mes: MesClave): { inicio: Date; fin: Date } {
 }
 
 /** Calendar parts of an instant as seen in Bogota. */
-export function partesBogota(date: Date): { anio: number; mes: number; dia: number } {
+export function partesBogota(date: Date): {
+  anio: number;
+  mes: number;
+  dia: number;
+} {
   const shifted = new Date(date.getTime() - BOGOTA_OFFSET_HOURS * 3_600_000);
-  return { anio: shifted.getUTCFullYear(), mes: shifted.getUTCMonth() + 1, dia: shifted.getUTCDate() };
+  return {
+    anio: shifted.getUTCFullYear(),
+    mes: shifted.getUTCMonth() + 1,
+    dia: shifted.getUTCDate(),
+  };
 }
 
 /** `YYYY-MM-DD` of an instant in Bogota: the plain date the UI shows and groups by. */
@@ -72,7 +81,8 @@ export function mesClave(date: Date): MesClave {
 /** Month key shifted by `delta` months (negative goes back). */
 export function sumarMeses(mes: MesClave, delta: number): MesClave {
   const parsed = parseMes(mes);
-  if (!parsed) throw new RangeError(`sumarMeses: "${mes}" no es un mes válido (AAAA-MM).`);
+  if (!parsed)
+    throw new RangeError(`sumarMeses: "${mes}" no es un mes válido (AAAA-MM).`);
   const total = parsed.anio * 12 + (parsed.mes - 1) + delta;
   const anio = Math.floor(total / 12);
   return `${anio}-${String((total % 12) + 1).padStart(2, "0")}`;
@@ -89,8 +99,14 @@ export function diasDelMes(anio: number, mes: number): number {
  */
 export function fechaDePagoEnMes(mes: MesClave, diaPago: number): string {
   const parsed = parseMes(mes);
-  if (!parsed) throw new RangeError(`fechaDePagoEnMes: "${mes}" no es un mes válido (AAAA-MM).`);
-  const dia = Math.min(Math.max(1, Math.trunc(diaPago)), diasDelMes(parsed.anio, parsed.mes));
+  if (!parsed)
+    throw new RangeError(
+      `fechaDePagoEnMes: "${mes}" no es un mes válido (AAAA-MM).`,
+    );
+  const dia = Math.min(
+    Math.max(1, Math.trunc(diaPago)),
+    diasDelMes(parsed.anio, parsed.mes),
+  );
   return `${mes}-${String(dia).padStart(2, "0")}`;
 }
 
@@ -101,4 +117,18 @@ export function diasEntre(desde: string, hasta: string): number {
     return Date.UTC(y, m - 1, d);
   };
   return Math.round((toUtc(hasta) - toUtc(desde)) / 86_400_000);
+}
+
+/**
+ * How far ahead a movement may be dated: the father writes tomorrow's money
+ * down today (30-nov-2026). One month is enough for that and still catches a
+ * mistyped year.
+ */
+export const DIAS_ADELANTE = 31;
+
+/** Last day a movement may carry, `YYYY-MM-DD`, from today's. */
+export function fechaMaxima(hoy: string): string {
+  const [y, m, d] = hoy.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + DIAS_ADELANTE));
+  return t.toISOString().slice(0, 10);
 }

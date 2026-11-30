@@ -1,5 +1,10 @@
 import { construirAgenda, type AgendaMes } from "./agenda";
-import { calcularCuentasCasa, calcularCuentasNegocio, type CuentasCasa, type CuentasNegocio } from "./cuentas-mes";
+import {
+  calcularCuentasCasa,
+  calcularCuentasNegocio,
+  type CuentasCasa,
+  type CuentasNegocio,
+} from "./cuentas-mes";
 import {
   calcularFijosDelMes,
   calcularSobresDelMes,
@@ -57,7 +62,12 @@ export interface MesCalculado {
 export function calcularMes(i: MesInput): MesCalculado {
   const negocio = calcularCuentasNegocio(i.negocio);
   const fijos = calcularFijosDelMes(i.gastosFijos, i.pagosFijos, i.mes, i.hoy);
-  const sobres = calcularSobresDelMes(i.sobres, i.gastosVariables, i.mes, i.umbralSobre);
+  const sobres = calcularSobresDelMes(
+    i.sobres,
+    i.gastosVariables,
+    i.mes,
+    i.umbralSobre,
+  );
   const casa = calcularCuentasCasa({
     ingresos: i.casaIngresos,
     fijos: gastadoEnFijos(i.pagosFijos, i.mes),
@@ -66,8 +76,19 @@ export function calcularMes(i: MesInput): MesCalculado {
     quedaEnSobres: sobres.quedaTotal,
   });
   return {
-    negocio, casa, fijos, sobres,
+    negocio,
+    casa,
+    fijos,
+    sobres,
     flujo: calcularFlujo(i.negocio, casa),
-    agenda: construirAgenda({ mes: i.mes, hoy: i.hoy, cobrosHechos: i.cobrosHechos, cuotas: i.cuotas, fijos, retiros: i.retiros, alCierre: casa.alCierre }),
+    agenda: construirAgenda({
+      mes: i.mes,
+      hoy: i.hoy,
+      cobrosHechos: i.cobrosHechos,
+      cuotas: i.cuotas,
+      fijos,
+      retiros: i.retiros,
+      alCierre: casa.alCierre,
+    }),
   };
 }

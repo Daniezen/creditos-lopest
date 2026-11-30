@@ -198,8 +198,11 @@ export function AnotarNegocio({
           <CampoFecha
             value={v.fecha}
             onChange={set("fecha")}
-            max={hoy}
-            min={origen?.desde}
+            hoy={hoy}
+            desde={desdeDe(
+              origen,
+              destinos.find((c) => c.id === v.cuentaDestinoId),
+            )}
             error={e.fecha}
           />
         </div>
@@ -230,4 +233,14 @@ export function AnotarNegocio({
       </form>
     </section>
   );
+}
+
+/** The later opening of the accounts a movement touches: its first allowed day. */
+function desdeDe(
+  ...cuentas: ({ desde: string } | undefined)[]
+): string | undefined {
+  const dias = cuentas
+    .filter((c): c is { desde: string } => Boolean(c))
+    .map((c) => c.desde);
+  return dias.length > 0 ? dias.sort().at(-1) : undefined;
 }

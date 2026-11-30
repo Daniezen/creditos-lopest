@@ -216,8 +216,8 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
               setFecha(v);
               limpiarCampo("fecha");
             }}
-            max={hoy}
-            min={cuenta?.desde}
+            hoy={hoy}
+            desde={cuenta?.desde}
             error={e.fecha}
           />
         </div>

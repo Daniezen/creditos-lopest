@@ -26,14 +26,24 @@ export interface CuentasNegocio {
 
 /** Negocio: intereses cobrados − gastos − perdidos = ganancia; ganancia − retiros = reinvertido. */
 export function calcularCuentasNegocio(
-  n: Pick<NegocioMesInput, "interesesCobrados" | "gastos" | "perdidos" | "retirosCasa">,
+  n: Pick<
+    NegocioMesInput,
+    "interesesCobrados" | "gastos" | "perdidos" | "retirosCasa"
+  >,
 ): CuentasNegocio {
   const intereses = assertPesos(n.interesesCobrados, "interesesCobrados");
   const gastos = assertPesos(n.gastos, "gastos");
   const perdidos = assertPesos(n.perdidos, "perdidos");
   const retirosCasa = assertPesos(n.retirosCasa, "retirosCasa");
   const ganancia = intereses - gastos - perdidos;
-  return { intereses, gastos, perdidos, ganancia, retirosCasa, reinvertido: ganancia - retirosCasa };
+  return {
+    intereses,
+    gastos,
+    perdidos,
+    ganancia,
+    retirosCasa,
+    reinvertido: ganancia - retirosCasa,
+  };
 }
 
 export interface CuentasCasa {
@@ -73,14 +83,28 @@ export interface CasaMesInput {
 
 /** Casa: entró − fijos − variables = hoy; hoy − fijos sin pagar = al cierre; minus envelopes. */
 export function calcularCuentasCasa(c: CasaMesInput): CuentasCasa {
-  const entro = assertPesos(c.ingresos.retirosRecibidos, "retirosRecibidos") + assertPesos(c.ingresos.ingresosExtra, "ingresosExtra");
+  const entro =
+    assertPesos(c.ingresos.retirosRecibidos, "retirosRecibidos") +
+    assertPesos(c.ingresos.ingresosExtra, "ingresosExtra");
   const fijos = assertPesos(c.fijos, "fijos");
   const variables = assertPesos(c.variables, "variables");
   const fijosSinPagar = assertPesos(c.fijosSinPagar, "fijosSinPagar");
   const hoy = entro - fijos - variables;
   const alCierre = hoy - fijosSinPagar;
-  const quedaEnSobres = Math.max(0, assertPesos(c.quedaEnSobres, "quedaEnSobres"));
-  return { entro, fijos, variables, hoy, fijosSinPagar, alCierre, quedaEnSobres, siSeGastanSobres: alCierre - quedaEnSobres };
+  const quedaEnSobres = Math.max(
+    0,
+    assertPesos(c.quedaEnSobres, "quedaEnSobres"),
+  );
+  return {
+    entro,
+    fijos,
+    variables,
+    hoy,
+    fijosSinPagar,
+    alCierre,
+    quedaEnSobres,
+    siSeGastanSobres: alCierre - quedaEnSobres,
+  };
 }
 
 export interface CuentaFamilia extends SaldoCuentaInput {
@@ -99,8 +123,14 @@ export interface DineroFamilia {
 }
 
 /** Familia: sum of accounts; the portfolio ("en la calle") travels alongside, never summed in. */
-export function calcularDineroFamilia(cuentas: readonly SaldoCuentaInput[], cartera: CarteraInput): DineroFamilia {
-  const total = sumarPesos(cuentas.map((c) => c.saldo), "saldo");
+export function calcularDineroFamilia(
+  cuentas: readonly SaldoCuentaInput[],
+  cartera: CarteraInput,
+): DineroFamilia {
+  const total = sumarPesos(
+    cuentas.map((c) => c.saldo),
+    "saldo",
+  );
   const porAmbito: Record<Ambito, Pesos> = { NEGOCIO: 0, CASA: 0 };
   for (const c of cuentas) porAmbito[c.ambito] += c.saldo;
   assertPesos(cartera.capitalPendiente, "capitalPendiente");
@@ -109,7 +139,11 @@ export function calcularDineroFamilia(cuentas: readonly SaldoCuentaInput[], cart
     porAmbito,
     cuentas: [...cuentas]
       .sort((a, b) => b.saldo - a.saldo)
-      .map((c) => ({ ...c, participacionBp: total > 0 ? Math.round((Math.max(0, c.saldo) * 10_000) / total) : 0 })),
+      .map((c) => ({
+        ...c,
+        participacionBp:
+          total > 0 ? Math.round((Math.max(0, c.saldo) * 10_000) / total) : 0,
+      })),
     enLaCalle: { ...cartera },
   };
 }

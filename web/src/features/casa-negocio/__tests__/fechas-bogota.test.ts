@@ -30,7 +30,9 @@ describe.each(ZONAS)("con TZ=%s", (zona) => {
       saldoInicial: "1.250.000",
       fechaSaldoInicial: "2026-12-01",
     });
-    expect(cuenta.fechaSaldoInicial.toISOString()).toBe("2026-12-01T05:00:00.000Z");
+    expect(cuenta.fechaSaldoInicial.toISOString()).toBe(
+      "2026-12-01T05:00:00.000Z",
+    );
     expect(fechaClave(cuenta.fechaSaldoInicial)).toBe("2026-12-01");
   });
 

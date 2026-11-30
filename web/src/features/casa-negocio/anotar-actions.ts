@@ -1,12 +1,18 @@
 "use server";
 
-
 import { revalidarCasaNegocio } from "@/server/casa-negocio/revalidar";
 import { requireCapacidad } from "@/server/casa-negocio/capacidades";
-import { CasaNegocioPermisoError, CasaNegocioReglaError } from "@/server/casa-negocio/errors";
+import {
+  CasaNegocioPermisoError,
+  CasaNegocioReglaError,
+} from "@/server/casa-negocio/errors";
 import { registrarMovimiento } from "@/server/casa-negocio/movimientos";
 import { logEvent } from "@/server/observability/log";
-import { InputValidationError, formFields, toFieldErrors } from "@/server/validation/input";
+import {
+  InputValidationError,
+  formFields,
+  toFieldErrors,
+} from "@/server/validation/input";
 
 import {
   CAMPOS_ANOTAR,
@@ -33,9 +39,15 @@ import {
  * Then the module's routes are revalidated, so the header, the line and the
  * tab under it show the new movement on the same response.
  */
-export async function anotarMovimientoAction(previo: AnotarEstado, formData: FormData): Promise<AnotarEstado> {
+export async function anotarMovimientoAction(
+  previo: AnotarEstado,
+  formData: FormData,
+): Promise<AnotarEstado> {
   const raw = formFields(formData, CAMPOS_ANOTAR);
-  const fallo = (message: string | null, fieldErrors?: AnotarEstado["fieldErrors"]): AnotarEstado => ({
+  const fallo = (
+    message: string | null,
+    fieldErrors?: AnotarEstado["fieldErrors"],
+  ): AnotarEstado => ({
     status: "error",
     message,
     fieldErrors,
@@ -47,7 +59,9 @@ export async function anotarMovimientoAction(previo: AnotarEstado, formData: For
 
     const parsed = anotarSchema.safeParse(raw);
     if (!parsed.success) {
-      const fieldErrors = toFieldErrors(parsed.error) as Partial<Record<CampoAnotar, string>>;
+      const fieldErrors = toFieldErrors(parsed.error) as Partial<
+        Record<CampoAnotar, string>
+      >;
       // Errors about the hidden fields have no field to sit next to.
       const general = fieldErrors.tipo ?? fieldErrors.operationKey ?? null;
       delete fieldErrors.tipo;
@@ -62,7 +76,9 @@ export async function anotarMovimientoAction(previo: AnotarEstado, formData: For
     if (error instanceof CasaNegocioPermisoError) return fallo(error.message);
     if (error instanceof CasaNegocioReglaError) {
       const campo = campoDelPanel(raw.tipo, error.field);
-      return campo ? fallo(null, { [campo]: error.message }) : fallo(error.message);
+      return campo
+        ? fallo(null, { [campo]: error.message })
+        : fallo(error.message);
     }
     if (error instanceof InputValidationError) {
       // The service's schema refused something the panel's accepted: map its fields back.
