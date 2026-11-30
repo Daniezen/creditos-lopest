@@ -9,7 +9,10 @@ import type { CnCapacidad, Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { recordAuditLogTx } from "@/server/audit/audit-log";
-import { assertVersionClaimed, updatedAtMatches } from "@/server/optimistic-lock";
+import {
+  assertVersionClaimed,
+  updatedAtMatches,
+} from "@/server/optimistic-lock";
 import { parseInput } from "@/server/validation/input";
 import {
   archivarCuentaSchema,
@@ -24,14 +27,22 @@ import {
   eliminarCuentaSchema,
 } from "@/features/casa-negocio/schemas";
 
-import { CODIGO_CAPACIDAD, requireCapacidad } from "./capacidades";
+import {
+  CODIGO_CAPACIDAD,
+  esAdministrador,
+  requireCapacidad,
+} from "./capacidades";
 import { aDecimal } from "./dinero";
 import { CasaNegocioReglaError } from "./errors";
 import { cargarAsientos, saldosActuales } from "./saldos";
 import { ENTIDAD, accion, esViolacionUnica, imagen } from "./shared";
 
 function nombreRepetido(error: unknown, que: string): never {
-  if (esViolacionUnica(error)) throw new CasaNegocioReglaError(`Ya existe ${que} con ese nombre.`, "nombre");
+  if (esViolacionUnica(error))
+    throw new CasaNegocioReglaError(
+      `Ya existe ${que} con ese nombre.`,
+      "nombre",
+    );
   throw error;
 }
 
@@ -43,12 +54,19 @@ export async function crearCuenta(raw: unknown): Promise<{ cuentaId: string }> {
   const actor = await requireCapacidad("CONFIGURAR");
   const input = parseInput(crearCuentaSchema, raw);
   if (input.tipo === "AHORRO" && input.grupo !== "CASA") {
-    throw new CasaNegocioReglaError("La cuenta de ahorro pertenece a la casa.", "tipo");
+    throw new CasaNegocioReglaError(
+      "La cuenta de ahorro pertenece a la casa.",
+      "tipo",
+    );
   }
   try {
     return await prisma.$transaction(async (tx) => {
       const creada = await tx.cnCuenta.create({
-        data: { ...input, saldoInicial: aDecimal(input.saldoInicial), accionPor: actor.id },
+        data: {
+          ...input,
+          saldoInicial: aDecimal(input.saldoInicial),
+          accionPor: actor.id,
+        },
       });
       await recordAuditLogTx(tx, {
         actorId: actor.id,
@@ -69,7 +87,9 @@ export async function crearCuenta(raw: unknown): Promise<{ cuentaId: string }> {
  * once created: moving an account between NEGOCIO and CASA would silently
  * re-file every movement it ever had (a retiro would become a traslado).
  */
-export async function editarCuenta(raw: unknown): Promise<{ cuentaId: string }> {
+export async function editarCuenta(
+  raw: unknown,
+): Promise<{ cuentaId: string }> {
   const actor = await requireCapacidad("CONFIGURAR");
   const { cuentaId, version, ...datos } = parseInput(editarCuentaSchema, raw);
   try {
@@ -77,20 +97,35 @@ export async function editarCuenta(raw: unknown): Promise<{ cuentaId: string }> 
       const antes = await tx.cnCuenta.findUnique({ where: { id: cuentaId } });
       if (!antes) throw new CasaNegocioReglaError("La cuenta no existe.");
       if (datos.tipo === "AHORRO" && antes.grupo !== "CASA") {
-        throw new CasaNegocioReglaError("La cuenta de ahorro pertenece a la casa.", "tipo");
+        throw new CasaNegocioReglaError(
+          "La cuenta de ahorro pertenece a la casa.",
+          "tipo",
+        );
       }
       if (antes.tipo === "AHORRO" && datos.tipo !== "AHORRO") {
-        const config = await tx.cnConfiguracion.findUnique({ where: { id: "default" }, select: { cuentaAhorroId: true } });
+        const config = await tx.cnConfiguracion.findUnique({
+          where: { id: "default" },
+          select: { cuentaAhorroId: true },
+        });
         if (config?.cuentaAhorroId === cuentaId) {
-          throw new CasaNegocioReglaError("Es la cuenta de ahorro elegida; cambia primero la meta de ahorro.", "tipo");
+          throw new CasaNegocioReglaError(
+            "Es la cuenta de ahorro elegida; cambia primero la meta de ahorro.",
+            "tipo",
+          );
         }
       }
       const claimed = await tx.cnCuenta.updateMany({
         where: { id: cuentaId, actualizadoEn: updatedAtMatches(version) },
-        data: { ...datos, saldoInicial: aDecimal(datos.saldoInicial), accionPor: actor.id },
+        data: {
+          ...datos,
+          saldoInicial: aDecimal(datos.saldoInicial),
+          accionPor: actor.id,
+        },
       });
       assertVersionClaimed(claimed.count);
-      const despues = await tx.cnCuenta.findUniqueOrThrow({ where: { id: cuentaId } });
+      const despues = await tx.cnCuenta.findUniqueOrThrow({
+        where: { id: cuentaId },
+      });
       await recordAuditLogTx(tx, {
         actorId: actor.id,
         action: accion("cuenta.editar"),
@@ -111,27 +146,46 @@ export async function editarCuenta(raw: unknown): Promise<{ cuentaId: string }> 
  * account can only be archived with a zero balance, otherwise its money would
  * vanish from "dónde está la plata"; nor while it is the savings account.
  */
-export async function archivarCuenta(raw: unknown): Promise<{ cuentaId: string }> {
+export async function archivarCuenta(
+  raw: unknown,
+): Promise<{ cuentaId: string }> {
   const actor = await requireCapacidad("CONFIGURAR");
-  const { cuentaId, version, archivada } = parseInput(archivarCuentaSchema, raw);
+  const { cuentaId, version, archivada } = parseInput(
+    archivarCuentaSchema,
+    raw,
+  );
   return prisma.$transaction(async (tx) => {
     const antes = await tx.cnCuenta.findUnique({ where: { id: cuentaId } });
     if (!antes) throw new CasaNegocioReglaError("La cuenta no existe.");
     if (antes.archivada === archivada) return { cuentaId };
 
     if (archivada) {
-      const saldo = saldosActuales([antes], await cargarAsientos(tx, [cuentaId])).get(cuentaId) ?? 0;
+      const saldo =
+        saldosActuales([antes], await cargarAsientos(tx, [cuentaId])).get(
+          cuentaId,
+        ) ?? 0;
       if (saldo !== 0) {
-        throw new CasaNegocioReglaError("La cuenta todavía tiene saldo; trasládalo antes de archivarla.");
+        throw new CasaNegocioReglaError(
+          "La cuenta todavía tiene saldo; trasládalo antes de archivarla.",
+        );
       }
-      const config = await tx.cnConfiguracion.findUnique({ where: { id: "default" }, select: { cuentaAhorroId: true } });
+      const config = await tx.cnConfiguracion.findUnique({
+        where: { id: "default" },
+        select: { cuentaAhorroId: true },
+      });
       if (config?.cuentaAhorroId === cuentaId) {
-        throw new CasaNegocioReglaError("Es la cuenta de ahorro elegida; cambia primero la meta de ahorro.");
+        throw new CasaNegocioReglaError(
+          "Es la cuenta de ahorro elegida; cambia primero la meta de ahorro.",
+        );
       }
     }
     const claimed = await tx.cnCuenta.updateMany({
       where: { id: cuentaId, actualizadoEn: updatedAtMatches(version) },
-      data: { archivada, archivadaEn: archivada ? new Date() : null, accionPor: actor.id },
+      data: {
+        archivada,
+        archivadaEn: archivada ? new Date() : null,
+        accionPor: actor.id,
+      },
     });
     assertVersionClaimed(claimed.count);
     await recordAuditLogTx(tx, {
@@ -139,7 +193,10 @@ export async function archivarCuenta(raw: unknown): Promise<{ cuentaId: string }
       action: accion(archivada ? "cuenta.archivar" : "cuenta.restaurar"),
       entityType: ENTIDAD.cuenta,
       entityId: cuentaId,
-      before: imagen({ archivada: antes.archivada, archivadaEn: antes.archivadaEn }),
+      before: imagen({
+        archivada: antes.archivada,
+        archivadaEn: antes.archivadaEn,
+      }),
       after: imagen({ archivada }),
     });
     return { cuentaId };
@@ -150,13 +207,19 @@ export async function archivarCuenta(raw: unknown): Promise<{ cuentaId: string }
 // Household expense categories
 // ---------------------------------------------------------------------------
 
-export async function crearCategoria(raw: unknown): Promise<{ categoriaId: string }> {
+export async function crearCategoria(
+  raw: unknown,
+): Promise<{ categoriaId: string }> {
   const actor = await requireCapacidad("CONFIGURAR");
   const input = parseInput(crearCategoriaSchema, raw);
   try {
     return await prisma.$transaction(async (tx) => {
       const creada = await tx.cnCategoriaGasto.create({
-        data: { ...input, monto: input.monto === null ? null : aDecimal(input.monto), accionPor: actor.id },
+        data: {
+          ...input,
+          monto: input.monto === null ? null : aDecimal(input.monto),
+          accionPor: actor.id,
+        },
       });
       await recordAuditLogTx(tx, {
         actorId: actor.id,
@@ -179,16 +242,27 @@ export async function crearCategoria(raw: unknown): Promise<{ categoriaId: strin
  * every month recalculates with the category where it now lives. The count
  * of re-filed movements goes into the audit metadata.
  */
-export async function editarCategoria(raw: unknown): Promise<{ categoriaId: string; movimientosReclasificados: number }> {
+export async function editarCategoria(
+  raw: unknown,
+): Promise<{ categoriaId: string; movimientosReclasificados: number }> {
   const actor = await requireCapacidad("CONFIGURAR");
-  const { categoriaId, version, ...datos } = parseInput(editarCategoriaSchema, raw);
+  const { categoriaId, version, ...datos } = parseInput(
+    editarCategoriaSchema,
+    raw,
+  );
   try {
     return await prisma.$transaction(async (tx) => {
-      const antes = await tx.cnCategoriaGasto.findUnique({ where: { id: categoriaId } });
+      const antes = await tx.cnCategoriaGasto.findUnique({
+        where: { id: categoriaId },
+      });
       if (!antes) throw new CasaNegocioReglaError("El gasto no existe.");
       const claimed = await tx.cnCategoriaGasto.updateMany({
         where: { id: categoriaId, actualizadoEn: updatedAtMatches(version) },
-        data: { ...datos, monto: datos.monto === null ? null : aDecimal(datos.monto), accionPor: actor.id },
+        data: {
+          ...datos,
+          monto: datos.monto === null ? null : aDecimal(datos.monto),
+          accionPor: actor.id,
+        },
       });
       assertVersionClaimed(claimed.count);
 
@@ -196,12 +270,17 @@ export async function editarCategoria(raw: unknown): Promise<{ categoriaId: stri
       if (antes.clase !== datos.clase) {
         const reclasificados = await tx.cnMovimiento.updateMany({
           where: { categoriaId, eliminadoEn: null },
-          data: { tipo: datos.clase === "FIJO" ? "GASTO_FIJO" : "GASTO_VARIABLE", accionPor: actor.id },
+          data: {
+            tipo: datos.clase === "FIJO" ? "GASTO_FIJO" : "GASTO_VARIABLE",
+            accionPor: actor.id,
+          },
         });
         movimientosReclasificados = reclasificados.count;
       }
 
-      const despues = await tx.cnCategoriaGasto.findUniqueOrThrow({ where: { id: categoriaId } });
+      const despues = await tx.cnCategoriaGasto.findUniqueOrThrow({
+        where: { id: categoriaId },
+      });
       await recordAuditLogTx(tx, {
         actorId: actor.id,
         action: accion("categoria.editar"),
@@ -209,7 +288,9 @@ export async function editarCategoria(raw: unknown): Promise<{ categoriaId: stri
         entityId: categoriaId,
         before: imagen(antes),
         after: imagen(despues),
-        metadata: movimientosReclasificados ? { movimientosReclasificados } : null,
+        metadata: movimientosReclasificados
+          ? { movimientosReclasificados }
+          : null,
       });
       return { categoriaId, movimientosReclasificados };
     });
@@ -231,22 +312,38 @@ export async function editarConfiguracion(raw: unknown): Promise<void> {
         where: { id: datos.cuentaAhorroId },
         select: { grupo: true, tipo: true, archivada: true },
       });
-      if (!cuenta || cuenta.archivada || cuenta.grupo !== "CASA" || cuenta.tipo !== "AHORRO") {
-        throw new CasaNegocioReglaError("La cuenta de ahorro debe ser una cuenta de ahorro de la casa, activa.", "cuentaAhorroId");
+      if (
+        !cuenta ||
+        cuenta.archivada ||
+        cuenta.grupo !== "CASA" ||
+        cuenta.tipo !== "AHORRO"
+      ) {
+        throw new CasaNegocioReglaError(
+          "La cuenta de ahorro debe ser una cuenta de ahorro de la casa, activa.",
+          "cuentaAhorroId",
+        );
       }
     }
-    const antes = await tx.cnConfiguracion.findUniqueOrThrow({ where: { id: "default" } });
+    const antes = await tx.cnConfiguracion.findUniqueOrThrow({
+      where: { id: "default" },
+    });
     const claimed = await tx.cnConfiguracion.updateMany({
       where: { id: "default", actualizadoEn: updatedAtMatches(version) },
       data: {
-        metaAsignacionCasa: datos.metaAsignacionCasa === null ? null : aDecimal(datos.metaAsignacionCasa),
-        metaAhorro: datos.metaAhorro === null ? null : aDecimal(datos.metaAhorro),
+        metaAsignacionCasa:
+          datos.metaAsignacionCasa === null
+            ? null
+            : aDecimal(datos.metaAsignacionCasa),
+        metaAhorro:
+          datos.metaAhorro === null ? null : aDecimal(datos.metaAhorro),
         cuentaAhorroId: datos.cuentaAhorroId,
         accionPor: actor.id,
       },
     });
     assertVersionClaimed(claimed.count);
-    const despues = await tx.cnConfiguracion.findUniqueOrThrow({ where: { id: "default" } });
+    const despues = await tx.cnConfiguracion.findUniqueOrThrow({
+      where: { id: "default" },
+    });
     await recordAuditLogTx(tx, {
       actorId: actor.id,
       action: accion("configuracion.editar"),
@@ -260,7 +357,10 @@ export async function editarConfiguracion(raw: unknown): Promise<void> {
 
 export async function editarReglaAviso(raw: unknown): Promise<void> {
   const actor = await requireCapacidad("CONFIGURAR");
-  const { codigo, version, activa, umbral } = parseInput(editarReglaAvisoSchema, raw);
+  const { codigo, version, activa, umbral } = parseInput(
+    editarReglaAvisoSchema,
+    raw,
+  );
   await prisma.$transaction(async (tx) => {
     const antes = await tx.cnReglaAviso.findUnique({ where: { codigo } });
     if (!antes) throw new CasaNegocioReglaError("El aviso no existe.");
@@ -292,25 +392,64 @@ export async function editarReglaAviso(raw: unknown): Promise<void> {
  * taking a transaction-scoped advisory lock, so two people removing each
  * other's CONFIGURAR at once cannot both succeed.
  */
-export async function definirCapacidades(raw: unknown): Promise<{ capacidades: CnCapacidad[] }> {
+export async function definirCapacidades(
+  raw: unknown,
+): Promise<{ capacidades: CnCapacidad[] }> {
   const actor = await requireCapacidad("CONFIGURAR");
-  const { userId, capacidades: pedidas } = parseInput(definirCapacidadesSchema, raw);
-  const capacidades: CnCapacidad[] = pedidas.length > 0 && !pedidas.includes("VER") ? ["VER", ...pedidas] : pedidas;
+  const { userId, capacidades: pedidas } = parseInput(
+    definirCapacidadesSchema,
+    raw,
+  );
+  const capacidades: CnCapacidad[] =
+    pedidas.length > 0 && !pedidas.includes("VER")
+      ? ["VER", ...pedidas]
+      : pedidas;
 
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('casa_negocio.permisos'))`;
 
-    const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true, activo: true } });
-    if (!user) throw new CasaNegocioReglaError("La persona no existe.", "userId");
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        activo: true,
+        roles: { select: { role: { select: { code: true } } } },
+      },
+    });
+    if (!user)
+      throw new CasaNegocioReglaError("La persona no existe.", "userId");
+    // An ADMIN holds every capability by role (`capacidadesDe`); rows would change nothing.
+    if (esAdministrador(user.roles.map((x) => x.role.code))) {
+      throw new CasaNegocioReglaError(
+        "El administrador de Lopest siempre tiene todos los permisos.",
+        "userId",
+      );
+    }
     if (!user.activo && capacidades.length > 0) {
-      throw new CasaNegocioReglaError("La persona está inactiva en Lopest.", "userId");
+      throw new CasaNegocioReglaError(
+        "La persona está inactiva en Lopest.",
+        "userId",
+      );
     }
 
-    const antes = (await tx.cnPermiso.findMany({ where: { userId }, select: { capacidad: true } })).map((p) => p.capacidad);
+    const antes = (
+      await tx.cnPermiso.findMany({
+        where: { userId },
+        select: { capacidad: true },
+      })
+    ).map((p) => p.capacidad);
     if (antes.includes("CONFIGURAR") && !capacidades.includes("CONFIGURAR")) {
-      const otros = await tx.cnPermiso.count({ where: { capacidad: "CONFIGURAR", userId: { not: userId }, user: { activo: true } } });
+      const otros = await tx.cnPermiso.count({
+        where: {
+          capacidad: "CONFIGURAR",
+          userId: { not: userId },
+          user: { activo: true },
+        },
+      });
       if (otros === 0) {
-        throw new CasaNegocioReglaError("Alguien tiene que poder configurar el módulo; da ese permiso a otra persona primero.");
+        throw new CasaNegocioReglaError(
+          "Alguien tiene que poder configurar el módulo; da ese permiso a otra persona primero.",
+        );
       }
     }
 
@@ -318,9 +457,18 @@ export async function definirCapacidades(raw: unknown): Promise<{ capacidades: C
     const agregar = capacidades.filter((c) => !antes.includes(c));
     if (quitar.length === 0 && agregar.length === 0) return { capacidades };
 
-    if (quitar.length > 0) await tx.cnPermiso.deleteMany({ where: { userId, capacidad: { in: quitar } } });
+    if (quitar.length > 0)
+      await tx.cnPermiso.deleteMany({
+        where: { userId, capacidad: { in: quitar } },
+      });
     if (agregar.length > 0) {
-      await tx.cnPermiso.createMany({ data: agregar.map((capacidad) => ({ userId, capacidad, accionPor: actor.id })) });
+      await tx.cnPermiso.createMany({
+        data: agregar.map((capacidad) => ({
+          userId,
+          capacidad,
+          accionPor: actor.id,
+        })),
+      });
     }
     await recordAuditLogTx(tx, {
       actorId: actor.id,
@@ -344,12 +492,19 @@ export async function definirCapacidades(raw: unknown): Promise<{ capacidades: C
  * them makes the account part of the history, so it can only be archived.
  */
 export async function usosDeCuenta(
-  db: Pick<Prisma.TransactionClient, "cnMovimiento" | "cnAsignacionCuenta" | "cnArqueoDetalle">,
+  db: Pick<
+    Prisma.TransactionClient,
+    "cnMovimiento" | "cnAsignacionCuenta" | "cnArqueoDetalle"
+  >,
   cuentaId: string,
 ): Promise<number> {
   const [movimientos, asignaciones, conteos] = await Promise.all([
     // Soft-deleted movements count too: they still point at the account.
-    db.cnMovimiento.count({ where: { OR: [{ cuentaOrigenId: cuentaId }, { cuentaDestinoId: cuentaId }] } }),
+    db.cnMovimiento.count({
+      where: {
+        OR: [{ cuentaOrigenId: cuentaId }, { cuentaDestinoId: cuentaId }],
+      },
+    }),
     db.cnAsignacionCuenta.count({ where: { cuentaId } }),
     db.cnArqueoDetalle.count({ where: { cuentaId } }),
   ]);
@@ -363,7 +518,9 @@ export async function usosDeCuenta(
  * the version claim keeps a concurrent movement from slipping in between the
  * check and the delete (the movement's FK check waits on that lock).
  */
-export async function eliminarCuenta(raw: unknown): Promise<{ cuentaId: string }> {
+export async function eliminarCuenta(
+  raw: unknown,
+): Promise<{ cuentaId: string }> {
   const actor = await requireCapacidad("CONFIGURAR");
   const { cuentaId, version } = parseInput(eliminarCuentaSchema, raw);
   return prisma.$transaction(async (tx) => {
@@ -376,11 +533,18 @@ export async function eliminarCuenta(raw: unknown): Promise<{ cuentaId: string }
     assertVersionClaimed(claimed.count);
 
     if ((await usosDeCuenta(tx, cuentaId)) > 0) {
-      throw new CasaNegocioReglaError("La cuenta ya tiene movimientos; no se borra, se archiva.");
+      throw new CasaNegocioReglaError(
+        "La cuenta ya tiene movimientos; no se borra, se archiva.",
+      );
     }
-    const config = await tx.cnConfiguracion.findUnique({ where: { id: "default" }, select: { cuentaAhorroId: true } });
+    const config = await tx.cnConfiguracion.findUnique({
+      where: { id: "default" },
+      select: { cuentaAhorroId: true },
+    });
     if (config?.cuentaAhorroId === cuentaId) {
-      throw new CasaNegocioReglaError("Es la cuenta de ahorro elegida; elige otra antes de borrarla.");
+      throw new CasaNegocioReglaError(
+        "Es la cuenta de ahorro elegida; elige otra antes de borrarla.",
+      );
     }
 
     await tx.cnCuenta.delete({ where: { id: cuentaId } });
@@ -403,11 +567,15 @@ export async function eliminarCuenta(raw: unknown): Promise<{ cuentaId: string }
  * claim locks the row, so a movement written meanwhile waits on the lock and
  * cannot slip in between the check and the delete.
  */
-export async function eliminarCategoria(raw: unknown): Promise<{ categoriaId: string }> {
+export async function eliminarCategoria(
+  raw: unknown,
+): Promise<{ categoriaId: string }> {
   const actor = await requireCapacidad("CONFIGURAR");
   const { categoriaId, version } = parseInput(eliminarCategoriaSchema, raw);
   return prisma.$transaction(async (tx) => {
-    const antes = await tx.cnCategoriaGasto.findUnique({ where: { id: categoriaId } });
+    const antes = await tx.cnCategoriaGasto.findUnique({
+      where: { id: categoriaId },
+    });
     if (!antes) throw new CasaNegocioReglaError("El gasto no existe.");
     const claimed = await tx.cnCategoriaGasto.updateMany({
       where: { id: categoriaId, actualizadoEn: updatedAtMatches(version) },
@@ -417,7 +585,9 @@ export async function eliminarCategoria(raw: unknown): Promise<{ categoriaId: st
 
     // Voided movements count too: they still point at the expense.
     if ((await tx.cnMovimiento.count({ where: { categoriaId } })) > 0) {
-      throw new CasaNegocioReglaError("Este gasto ya tiene movimientos; no se borra, se desactiva.");
+      throw new CasaNegocioReglaError(
+        "Este gasto ya tiene movimientos; no se borra, se desactiva.",
+      );
     }
 
     await tx.cnCategoriaGasto.delete({ where: { id: categoriaId } });

@@ -25,7 +25,7 @@ import { getPlatformVersion } from "@/server/versiones/versiones.service";
  */
 export default async function CasaNegocioLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const [version, capacidades] = await Promise.all([getPlatformVersion(), capacidadesDe(prisma, user.id)]);
+  const [version, capacidades] = await Promise.all([getPlatformVersion(), capacidadesDe(prisma, user.id, user.roles)]);
 
   return (
     <CasaNegocioShell

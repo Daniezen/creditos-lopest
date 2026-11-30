@@ -67,8 +67,18 @@ export interface MovimientoAsentable {
 export function asientosDeMovimiento(mov: MovimientoAsentable): Asiento[] {
   const centavos = aCentavos(mov.monto);
   const asientos: Asiento[] = [];
-  if (mov.cuentaOrigenId) asientos.push({ cuentaId: mov.cuentaOrigenId, fecha: mov.fecha, centavos: -centavos });
-  if (mov.cuentaDestinoId) asientos.push({ cuentaId: mov.cuentaDestinoId, fecha: mov.fecha, centavos });
+  if (mov.cuentaOrigenId)
+    asientos.push({
+      cuentaId: mov.cuentaOrigenId,
+      fecha: mov.fecha,
+      centavos: -centavos,
+    });
+  if (mov.cuentaDestinoId)
+    asientos.push({
+      cuentaId: mov.cuentaDestinoId,
+      fecha: mov.fecha,
+      centavos,
+    });
   return asientos;
 }
 
@@ -89,7 +99,11 @@ export interface EventoCobro {
  * capital. `total` is the cash that came in: `montoPagado` when recorded,
  * else capital + interest.
  */
-export function desgloseCobro(evento: EventoCobro): { capital: number; interes: number; total: number } {
+export function desgloseCobro(evento: EventoCobro): {
+  capital: number;
+  interes: number;
+  total: number;
+} {
   const capitalPagado = aCentavos(evento.capitalPagado);
   const interesPagado = aCentavos(evento.interesPagado);
   let capital: number;
@@ -105,7 +119,11 @@ export function desgloseCobro(evento: EventoCobro): { capital: number; interes: 
     interes = aCentavos(evento.interesProgramado);
   }
   const pagado = aCentavos(evento.montoPagado);
-  return { capital: aPesos(capital), interes: aPesos(interes), total: aPesos(pagado > 0 ? pagado : capital + interes) };
+  return {
+    capital: aPesos(capital),
+    interes: aPesos(interes),
+    total: aPesos(pagado > 0 ? pagado : capital + interes),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -116,7 +134,12 @@ export function desgloseCobro(evento: EventoCobro): { capital: number; interes: 
  * Summarises one account over `[inicio, fin)`. Asientos of other accounts are
  * ignored, so the caller can pass the whole list.
  */
-export function resumirSaldo(cuenta: CuentaBase, asientos: readonly Asiento[], inicio: Date, fin: Date): ResumenSaldo {
+export function resumirSaldo(
+  cuenta: CuentaBase,
+  asientos: readonly Asiento[],
+  inicio: Date,
+  fin: Date,
+): ResumenSaldo {
   const base = aCentavos(cuenta.saldoInicial);
   const desde = cuenta.fechaSaldoInicial.getTime();
   let antes = 0;
@@ -146,10 +169,17 @@ export function resumirSaldo(cuenta: CuentaBase, asientos: readonly Asiento[], i
 }
 
 /** Current balance of every account (all asientos up to now). */
-export function saldosActuales(cuentas: readonly CuentaBase[], asientos: readonly Asiento[]): Map<string, number> {
+export function saldosActuales(
+  cuentas: readonly CuentaBase[],
+  asientos: readonly Asiento[],
+): Map<string, number> {
   const epoch = new Date(0);
   const result = new Map<string, number>();
-  for (const cuenta of cuentas) result.set(cuenta.id, resumirSaldo(cuenta, asientos, epoch, epoch).saldoActual);
+  for (const cuenta of cuentas)
+    result.set(
+      cuenta.id,
+      resumirSaldo(cuenta, asientos, epoch, epoch).saldoActual,
+    );
   return result;
 }
 
@@ -157,7 +187,10 @@ export function saldosActuales(cuentas: readonly CuentaBase[], asientos: readonl
 // Loading asientos
 // ---------------------------------------------------------------------------
 
-type AsientoReader = Pick<Prisma.TransactionClient, "cnMovimiento" | "cnAsignacionCuenta">;
+type AsientoReader = Pick<
+  Prisma.TransactionClient,
+  "cnMovimiento" | "cnAsignacionCuenta"
+>;
 
 /**
  * Every asiento of the module, optionally restricted to some accounts. Rows
@@ -165,15 +198,30 @@ type AsientoReader = Pick<Prisma.TransactionClient, "cnMovimiento" | "cnAsignaci
  * cents is simpler and safer than a SQL SUM over floats; if volume ever grows
  * this is the one function to turn into a grouped query.
  */
-export async function cargarAsientos(db: AsientoReader, cuentaIds?: readonly string[]): Promise<Asiento[]> {
+export async function cargarAsientos(
+  db: AsientoReader,
+  cuentaIds?: readonly string[],
+): Promise<Asiento[]> {
   const enCuentas = cuentaIds ? { in: [...cuentaIds] } : undefined;
   const [movimientos, asignaciones] = await Promise.all([
     db.cnMovimiento.findMany({
       where: {
         eliminadoEn: null,
-        ...(enCuentas ? { OR: [{ cuentaOrigenId: enCuentas }, { cuentaDestinoId: enCuentas }] } : {}),
+        ...(enCuentas
+          ? {
+              OR: [
+                { cuentaOrigenId: enCuentas },
+                { cuentaDestinoId: enCuentas },
+              ],
+            }
+          : {}),
       },
-      select: { fecha: true, monto: true, cuentaOrigenId: true, cuentaDestinoId: true },
+      select: {
+        fecha: true,
+        monto: true,
+        cuentaOrigenId: true,
+        cuentaDestinoId: true,
+      },
     }),
     db.cnAsignacionCuenta.findMany({
       where: enCuentas ? { cuentaId: enCuentas } : {},
@@ -192,7 +240,9 @@ export async function cargarAsientos(db: AsientoReader, cuentaIds?: readonly str
             credito: { select: { eliminadoEn: true } },
           },
         },
-        credito: { select: { monto: true, fechaPrestamo: true, eliminadoEn: true } },
+        credito: {
+          select: { monto: true, fechaPrestamo: true, eliminadoEn: true },
+        },
       },
     }),
   ]);
@@ -200,13 +250,26 @@ export async function cargarAsientos(db: AsientoReader, cuentaIds?: readonly str
   const asientos: Asiento[] = movimientos.flatMap(asientosDeMovimiento);
   for (const asignacion of asignaciones) {
     const evento = asignacion.eventoFinanciero;
-    if (evento && evento.estado === "PAGADO" && evento.fechaPago && !evento.credito.eliminadoEn) {
+    if (
+      evento &&
+      evento.estado === "PAGADO" &&
+      evento.fechaPago &&
+      !evento.credito.eliminadoEn
+    ) {
       const { total } = desgloseCobro(evento);
-      asientos.push({ cuentaId: asignacion.cuentaId, fecha: evento.fechaPago, centavos: aCentavos(total) });
+      asientos.push({
+        cuentaId: asignacion.cuentaId,
+        fecha: evento.fechaPago,
+        centavos: aCentavos(total),
+      });
     }
     const credito = asignacion.credito;
     if (credito && !credito.eliminadoEn) {
-      asientos.push({ cuentaId: asignacion.cuentaId, fecha: credito.fechaPrestamo, centavos: -aCentavos(credito.monto) });
+      asientos.push({
+        cuentaId: asignacion.cuentaId,
+        fecha: credito.fechaPrestamo,
+        centavos: -aCentavos(credito.monto),
+      });
     }
   }
   return asientos;

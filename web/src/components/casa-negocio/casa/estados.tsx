@@ -1,5 +1,8 @@
 import { cnPaperRecipes } from "@/design-system/recipes/casa-negocio";
-import { cnCardRecipes, cnSkeletonRecipes } from "@/design-system/recipes/casa-negocio-libros";
+import {
+  cnCardRecipes,
+  cnSkeletonRecipes,
+} from "@/design-system/recipes/casa-negocio-libros";
 
 /**
  * Whole-tab states of Casa and Negocio that cannot draw the header (it needs
@@ -22,9 +25,18 @@ export function CargandoPestana({ etiqueta }: { etiqueta: string }) {
       <span role="status" className="sr-only">
         Cargando {etiqueta}…
       </span>
-      <div aria-hidden="true" className={`${cnSkeletonRecipes.block} ${cnSkeletonRecipes.strip}`} />
-      <div aria-hidden="true" className={`${cnSkeletonRecipes.block} ${cnSkeletonRecipes.form}`} />
-      <div aria-hidden="true" className={`${cnSkeletonRecipes.block} ${cnSkeletonRecipes.book}`} />
+      <div
+        aria-hidden="true"
+        className={`${cnSkeletonRecipes.block} ${cnSkeletonRecipes.strip}`}
+      />
+      <div
+        aria-hidden="true"
+        className={`${cnSkeletonRecipes.block} ${cnSkeletonRecipes.form}`}
+      />
+      <div
+        aria-hidden="true"
+        className={`${cnSkeletonRecipes.block} ${cnSkeletonRecipes.book}`}
+      />
     </div>
   );
 }

@@ -1,4 +1,7 @@
-import { cnCardRecipes, cnCasaRecipes } from "@/design-system/recipes/casa-negocio-libros";
+import {
+  cnCardRecipes,
+  cnCasaRecipes,
+} from "@/design-system/recipes/casa-negocio-libros";
 import type { VistaCasa } from "@/server/casa-negocio/vista-casa";
 
 import { Notice } from "../shared/notice";
@@ -46,22 +49,40 @@ export function CasaTab({ vista, fijoInicial }: CasaTabProps) {
 
       {vista.puedeAnotar ? (
         vista.sinCuentas ? (
-          <section aria-label="Anotar en la casa" className={cnCardRecipes.card}>
+          <section
+            aria-label="Anotar en la casa"
+            className={cnCardRecipes.card}
+          >
             <Notice
               level="atencion"
-              action={vista.puedeConfigurar ? { label: "Crear una cuenta", href: "/casa/configuracion" } : undefined}
+              action={
+                vista.puedeConfigurar
+                  ? { label: "Crear una cuenta", href: "/casa/configuracion" }
+                  : undefined
+              }
             >
               Para anotar falta una cuenta de la casa.
             </Notice>
           </section>
         ) : (
-          <AnotarCasa formulario={formulario} hoy={vista.hoy} fijoInicial={fijoInicial} />
+          <AnotarCasa
+            formulario={formulario}
+            hoy={vista.hoy}
+            fijoInicial={fijoInicial}
+          />
         )
       ) : null}
 
       <div className={cnCasaRecipes.layout}>
-        <LibroCasa libro={vista.libro} nombreMes={vista.nombreMes} edicion={edicion} />
-        <aside className={cnCasaRecipes.aside} aria-label="Fijos y sobres del mes">
+        <LibroCasa
+          libro={vista.libro}
+          nombreMes={vista.nombreMes}
+          edicion={edicion}
+        />
+        <aside
+          className={cnCasaRecipes.aside}
+          aria-label="Fijos y sobres del mes"
+        >
           <FijosDelMes fijos={vista.fijos} nombreMes={vista.nombreMes} />
           <SobresDelMes sobres={vista.sobres} nombreMes={vista.nombreMes} />
         </aside>

@@ -28,7 +28,12 @@ import {
   type EstadoAvisosInput,
   type ReglaAvisoId,
 } from "@/features/casa-negocio/domain";
-import type { CasaNegocioMes, CodigoAviso, GrupoCuenta, ReglaAviso } from "@/features/casa-negocio/types";
+import type {
+  CasaNegocioMes,
+  CodigoAviso,
+  GrupoCuenta,
+  ReglaAviso,
+} from "@/features/casa-negocio/types";
 import { logEvent } from "@/server/observability/log";
 
 /** Notice of spec §5 as the tabs draw it (`Notice` component levels). */
@@ -97,7 +102,10 @@ const REGLA_DOMINIO: Record<CodigoAviso, ReglaAvisoId> = {
  * threshold stored in Configuración. Every other rule is switched off, so the
  * neutral state below never produces a notice that belongs to another tab.
  */
-export function configAvisosSolo(reglas: readonly ReglaAviso[], solo: readonly ReglaAvisoId[]): ConfigAvisos {
+export function configAvisosSolo(
+  reglas: readonly ReglaAviso[],
+  solo: readonly ReglaAvisoId[],
+): ConfigAvisos {
   const config: ConfigAvisos = {};
   for (const id of Object.values(REGLA_DOMINIO)) config[id] = { activa: false };
   for (const id of solo) config[id] = { activa: true };
@@ -110,8 +118,16 @@ export function configAvisosSolo(reglas: readonly ReglaAviso[], solo: readonly R
 }
 
 /** Evaluation input with nothing in it; callers fill the fields their rules read. */
-export function estadoAvisosNeutro(mes: string, hoy: string): EstadoAvisosInput {
-  const ceros = { interesesCobrados: 0, gastos: 0, perdidos: 0, retirosCasa: 0 };
+export function estadoAvisosNeutro(
+  mes: string,
+  hoy: string,
+): EstadoAvisosInput {
+  const ceros = {
+    interesesCobrados: 0,
+    gastos: 0,
+    perdidos: 0,
+    retirosCasa: 0,
+  };
   return {
     mes,
     hoy,
@@ -134,7 +150,9 @@ export function estadoAvisosNeutro(mes: string, hoy: string): EstadoAvisosInput 
 }
 
 /** Engine level → `Notice` level. */
-export function nivelVista(nivel: "ATENCION" | "PROBLEMA"): AvisoVista["nivel"] {
+export function nivelVista(
+  nivel: "ATENCION" | "PROBLEMA",
+): AvisoVista["nivel"] {
   return nivel === "PROBLEMA" ? "problema" : "atencion";
 }
 
@@ -154,7 +172,10 @@ function diferenciaFirmada(diferencia: number): string {
  * Casa the house's. Its history keeps only the counts of those accounts.
  * Without `grupo` (tests, older callers) both groups show.
  */
-export function construirVistaArqueo(data: CasaNegocioMes, grupo?: GrupoCuenta): VistaArqueo {
+export function construirVistaArqueo(
+  data: CasaNegocioMes,
+  grupo?: GrupoCuenta,
+): VistaArqueo {
   const delModulo = (c: { grupo: GrupoCuenta }) => !grupo || c.grupo === grupo;
   const activas = data.cuentas.filter((c) => !c.archivada && delModulo(c));
   const propias = new Set(data.cuentas.filter(delModulo).map((c) => c.id));
@@ -164,11 +185,17 @@ export function construirVistaArqueo(data: CasaNegocioMes, grupo?: GrupoCuenta):
   const ultimo = new Map<string, { fecha: string; diferencia: number }>();
   for (const a of data.arqueos) {
     for (const d of a.detalles) {
-      if (!ultimo.has(d.cuentaId)) ultimo.set(d.cuentaId, { fecha: diaBogota(new Date(a.fecha)), diferencia: Math.round(d.diferencia) });
+      if (!ultimo.has(d.cuentaId))
+        ultimo.set(d.cuentaId, {
+          fecha: diaBogota(new Date(a.fecha)),
+          diferencia: Math.round(d.diferencia),
+        });
     }
   }
 
-  const vistaCuenta = (c: CasaNegocioMes["cuentas"][number]): CuentaArqueoVista => {
+  const vistaCuenta = (
+    c: CasaNegocioMes["cuentas"][number],
+  ): CuentaArqueoVista => {
     const saldoSistema = Math.round(c.saldoActual);
     return {
       cuentaId: c.id,
@@ -186,40 +213,60 @@ export function construirVistaArqueo(data: CasaNegocioMes, grupo?: GrupoCuenta):
       { grupo: "CASA", etiqueta: "Casa" },
     ] as const
   )
-    .map((g) => ({ ...g, cuentas: activas.filter((c) => c.grupo === g.grupo).map(vistaCuenta) }))
+    .map((g) => ({
+      ...g,
+      cuentas: activas.filter((c) => c.grupo === g.grupo).map(vistaCuenta),
+    }))
     .filter((g) => g.cuentas.length > 0);
 
   const historial: HistorialArqueoVista[] = data.arqueos
     .filter((a) => a.detalles.some((d) => propias.has(d.cuentaId)))
     .slice(0, HISTORIAL_VISIBLE)
     .map((a) => {
-    const dia = diaCorto(diaBogota(new Date(a.fecha)));
-    const descuadres = a.detalles.filter((d) => propias.has(d.cuentaId) && Math.round(d.diferencia) !== 0);
-    if (descuadres.length === 0) return { id: a.id, texto: `${dia} · cuadró`, tono: "ok" };
-    const partes = descuadres.map(
-      (d) => `${nombres.get(d.cuentaId) ?? "Cuenta"} ${diferenciaFirmada(Math.round(d.diferencia))}`,
-    );
-    return {
-      id: a.id,
-      texto: `${dia} · ${partes.join(" · ")}`,
-      tono: descuadres.some((d) => d.diferencia < 0) ? "problema" : "atencion",
-    };
-  });
+      const dia = diaCorto(diaBogota(new Date(a.fecha)));
+      const descuadres = a.detalles.filter(
+        (d) => propias.has(d.cuentaId) && Math.round(d.diferencia) !== 0,
+      );
+      if (descuadres.length === 0)
+        return { id: a.id, texto: `${dia} · cuadró`, tono: "ok" };
+      const partes = descuadres.map(
+        (d) =>
+          `${nombres.get(d.cuentaId) ?? "Cuenta"} ${diferenciaFirmada(Math.round(d.diferencia))}`,
+      );
+      return {
+        id: a.id,
+        texto: `${dia} · ${partes.join(" · ")}`,
+        tono: descuadres.some((d) => d.diferencia < 0)
+          ? "problema"
+          : "atencion",
+      };
+    });
 
   // Avisos 4 (sin contar hace más de N días) and 5 (el último arqueo no cuadró).
   const cuentasConteo: CuentaConteoInput[] = activas.map((c) => ({
     cuentaId: c.id,
     nombre: c.nombre,
     desde: c.fechaSaldoInicial,
-    ultimoArqueo: ultimo.get(c.id) ?? (c.ultimoArqueo ? { fecha: diaBogota(new Date(c.ultimoArqueo)), diferencia: 0 } : null),
+    ultimoArqueo:
+      ultimo.get(c.id) ??
+      (c.ultimoArqueo
+        ? { fecha: diaBogota(new Date(c.ultimoArqueo)), diferencia: 0 }
+        : null),
   }));
   const avisos = evaluarAvisos(
     { ...estadoAvisosNeutro(data.mes, data.hoy), cuentas: cuentasConteo },
-    configAvisosSolo(data.configuracion.reglas, ["CUENTA_SIN_CONTAR", "ARQUEO_NO_CUADRA"]),
+    configAvisosSolo(data.configuracion.reglas, [
+      "CUENTA_SIN_CONTAR",
+      "ARQUEO_NO_CUADRA",
+    ]),
   )
     // Problems first, as the canvas reads top to bottom by severity.
     .sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === "PROBLEMA" ? -1 : 1))
-    .map((a) => ({ nivel: nivelVista(a.nivel), texto: a.texto, elemento: a.elemento }));
+    .map((a) => ({
+      nivel: nivelVista(a.nivel),
+      texto: a.texto,
+      elemento: a.elemento,
+    }));
 
   return {
     puedeContar: data.usuario.capacidades.includes("CONTAR"),
@@ -228,7 +275,8 @@ export function construirVistaArqueo(data: CasaNegocioMes, grupo?: GrupoCuenta):
     totalCuentas: activas.length,
     historial,
     avisos,
-    hrefConfiguracion: grupo === "CASA" ? "/casa/configuracion" : "/negocio/configuracion",
+    hrefConfiguracion:
+      grupo === "CASA" ? "/casa/configuracion" : "/negocio/configuracion",
   };
 }
 
@@ -239,7 +287,12 @@ export function construirVistaArqueo(data: CasaNegocioMes, grupo?: GrupoCuenta):
  * the card stays «Por contar» instead of showing a false difference.
  */
 export function leerContado(texto: string): number | null {
-  const limpio = texto.trim().replace(/\$/g, "").replace(/\s/g, "").replace(/\./g, "").replace(",", ".");
+  const limpio = texto
+    .trim()
+    .replace(/\$/g, "")
+    .replace(/\s/g, "")
+    .replace(/\./g, "")
+    .replace(",", ".");
   if (limpio === "" || !/^\d+(\.\d{0,2})?$/.test(limpio)) return null;
   return Math.round(Number(limpio));
 }
@@ -265,8 +318,13 @@ export function fallaDeAccion(
 ): { ok: false; mensaje: string; campo?: string } {
   if (conocidos.some((Clase) => error instanceof Clase)) {
     const campo = (error as { field?: string }).field;
-    return campo ? { ok: false, mensaje: (error as Error).message, campo } : { ok: false, mensaje: (error as Error).message };
+    return campo
+      ? { ok: false, mensaje: (error as Error).message, campo }
+      : { ok: false, mensaje: (error as Error).message };
   }
   logEvent("error", "casa_negocio.accion_fallida", {}, error);
-  return { ok: false, mensaje: "No se pudo guardar. Intenta de nuevo en un momento." };
+  return {
+    ok: false,
+    mensaje: "No se pudo guardar. Intenta de nuevo en un momento.",
+  };
 }

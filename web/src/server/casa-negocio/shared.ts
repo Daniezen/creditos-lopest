@@ -36,36 +36,66 @@ export function imagen(row: Record<string, unknown>): Prisma.InputJsonObject {
     if (value === undefined) continue;
     if (value instanceof Date) out[key] = value.toISOString();
     else if (value instanceof Prisma.Decimal) out[key] = value.toFixed(2);
-    else if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    else if (
+      value === null ||
+      typeof value === "string" ||
+      typeof value === "number" ||
+      typeof value === "boolean"
+    ) {
       out[key] = value;
-    } else out[key] = JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
+    } else
+      out[key] = JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
   }
   return out as Prisma.InputJsonObject;
 }
 
 /** True for a unique-constraint violation (concurrent create, replayed key). */
 export function esViolacionUnica(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2002"
+  );
 }
 
 type Db = Prisma.TransactionClient;
 
-const CUENTA_REGLA_SELECT = { id: true, nombre: true, grupo: true, archivada: true, fechaSaldoInicial: true } as const;
+const CUENTA_REGLA_SELECT = {
+  id: true,
+  nombre: true,
+  grupo: true,
+  archivada: true,
+  fechaSaldoInicial: true,
+} as const;
 
 /** Loads an account for rule checks; null id gives null, an unknown id fails. */
-export async function cuentaParaRegla(db: Db, id: string | null, field: string): Promise<CuentaRegla | null> {
+export async function cuentaParaRegla(
+  db: Db,
+  id: string | null,
+  field: string,
+): Promise<CuentaRegla | null> {
   if (!id) return null;
-  const cuenta = await db.cnCuenta.findUnique({ where: { id }, select: CUENTA_REGLA_SELECT });
-  if (!cuenta) throw new CasaNegocioReglaError("La cuenta indicada no existe.", field);
+  const cuenta = await db.cnCuenta.findUnique({
+    where: { id },
+    select: CUENTA_REGLA_SELECT,
+  });
+  if (!cuenta)
+    throw new CasaNegocioReglaError("La cuenta indicada no existe.", field);
   return cuenta;
 }
 
-export async function categoriaParaRegla(db: Db, id: string | null): Promise<CategoriaRegla | null> {
+export async function categoriaParaRegla(
+  db: Db,
+  id: string | null,
+): Promise<CategoriaRegla | null> {
   if (!id) return null;
   const categoria = await db.cnCategoriaGasto.findUnique({
     where: { id },
     select: { id: true, nombre: true, clase: true, activa: true },
   });
-  if (!categoria) throw new CasaNegocioReglaError("El gasto indicado no existe.", "categoriaId");
+  if (!categoria)
+    throw new CasaNegocioReglaError(
+      "El gasto indicado no existe.",
+      "categoriaId",
+    );
   return categoria;
 }

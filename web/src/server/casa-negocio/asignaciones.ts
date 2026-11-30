@@ -11,7 +11,11 @@
  */
 import { prisma } from "@/lib/prisma";
 import { recordAuditLogTx } from "@/server/audit/audit-log";
-import { ConcurrentModificationError, assertVersionClaimed, updatedAtMatches } from "@/server/optimistic-lock";
+import {
+  ConcurrentModificationError,
+  assertVersionClaimed,
+  updatedAtMatches,
+} from "@/server/optimistic-lock";
 import { parseInput } from "@/server/validation/input";
 import { asignarCuentaSchema } from "@/features/casa-negocio/schemas";
 
@@ -20,7 +24,9 @@ import { requireCapacidad } from "./capacidades";
 import { CasaNegocioReglaError } from "./errors";
 import { ENTIDAD, accion, esViolacionUnica, imagen } from "./shared";
 
-export async function asignarCuenta(raw: unknown): Promise<{ asignacionId: string }> {
+export async function asignarCuenta(
+  raw: unknown,
+): Promise<{ asignacionId: string }> {
   const actor = await requireCapacidad("ANOTAR");
   const input = parseInput(asignarCuentaSchema, raw);
 
@@ -28,13 +34,30 @@ export async function asignarCuenta(raw: unknown): Promise<{ asignacionId: strin
     return await prisma.$transaction(async (tx) => {
       const cuenta = await tx.cnCuenta.findUnique({
         where: { id: input.cuentaId },
-        select: { id: true, nombre: true, grupo: true, archivada: true, fechaSaldoInicial: true },
+        select: {
+          id: true,
+          nombre: true,
+          grupo: true,
+          archivada: true,
+          fechaSaldoInicial: true,
+        },
       });
-      if (!cuenta) throw new CasaNegocioReglaError("La cuenta indicada no existe.", "cuentaId");
-      if (cuenta.archivada) throw new CasaNegocioReglaError(`La cuenta ${cuenta.nombre} está archivada.`, "cuentaId");
+      if (!cuenta)
+        throw new CasaNegocioReglaError(
+          "La cuenta indicada no existe.",
+          "cuentaId",
+        );
+      if (cuenta.archivada)
+        throw new CasaNegocioReglaError(
+          `La cuenta ${cuenta.nombre} está archivada.`,
+          "cuentaId",
+        );
       // Cobros and disbursements are business money (spec §3).
       if (cuenta.grupo !== "NEGOCIO") {
-        throw new CasaNegocioReglaError("Los cobros y desembolsos van a una cuenta del negocio.", "cuentaId");
+        throw new CasaNegocioReglaError(
+          "Los cobros y desembolsos van a una cuenta del negocio.",
+          "cuentaId",
+        );
       }
 
       // Date of the automatic movement, to respect the account's opening date.
@@ -47,9 +70,14 @@ export async function asignarCuenta(raw: unknown): Promise<{ asignacionId: strin
           },
           select: { estado: true, fechaPago: true },
         });
-        if (!evento) throw new CasaNegocioReglaError("No encontramos ese cobro o no tienes acceso a él.");
+        if (!evento)
+          throw new CasaNegocioReglaError(
+            "No encontramos ese cobro o no tienes acceso a él.",
+          );
         if (evento.estado !== "PAGADO" || !evento.fechaPago) {
-          throw new CasaNegocioReglaError("Solo se asigna cuenta a cobros ya pagados.");
+          throw new CasaNegocioReglaError(
+            "Solo se asigna cuenta a cobros ya pagados.",
+          );
         }
         fecha = evento.fechaPago;
       } else {
@@ -57,7 +85,10 @@ export async function asignarCuenta(raw: unknown): Promise<{ asignacionId: strin
           where: { id: input.creditoId!, ...CREDITO_DEL_MODULO },
           select: { fechaPrestamo: true },
         });
-        if (!credito) throw new CasaNegocioReglaError("No encontramos ese desembolso o no tienes acceso a él.");
+        if (!credito)
+          throw new CasaNegocioReglaError(
+            "No encontramos ese desembolso o no tienes acceso a él.",
+          );
         fecha = credito.fechaPrestamo;
       }
       if (fecha.getTime() < cuenta.fechaSaldoInicial.getTime()) {
@@ -95,7 +126,9 @@ export async function asignarCuenta(raw: unknown): Promise<{ asignacionId: strin
         data: { cuentaId: cuenta.id, accionPor: actor.id },
       });
       assertVersionClaimed(claimed.count);
-      const despues = await tx.cnAsignacionCuenta.findUniqueOrThrow({ where: { id: antes.id } });
+      const despues = await tx.cnAsignacionCuenta.findUniqueOrThrow({
+        where: { id: antes.id },
+      });
       await recordAuditLogTx(tx, {
         actorId: actor.id,
         action: accion("asignacion.cambiar"),

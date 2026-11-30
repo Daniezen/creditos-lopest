@@ -1,4 +1,7 @@
-import { cnCardRecipes, cnCasaRecipes } from "@/design-system/recipes/casa-negocio-libros";
+import {
+  cnCardRecipes,
+  cnCasaRecipes,
+} from "@/design-system/recipes/casa-negocio-libros";
 import type { DiaCasa, FilaCasa } from "@/server/casa-negocio/vista-casa";
 
 import { formatMoney } from "../shared/format";
@@ -27,11 +30,19 @@ const CLASE_HABLADA: Record<FilaCasa["clase"], string> = {
 
 function Monto({ fila }: { fila: FilaCasa }) {
   if (fila.montoTraslado !== null) {
-    return <span className={`${cnCasaRecipes.rowAmount} ${cnCasaRecipes.amountNeutral}`}>{formatMoney(fila.montoTraslado)}</span>;
+    return (
+      <span
+        className={`${cnCasaRecipes.rowAmount} ${cnCasaRecipes.amountNeutral}`}
+      >
+        {formatMoney(fila.montoTraslado)}
+      </span>
+    );
   }
   const entra = fila.monto > 0;
   return (
-    <span className={`${cnCasaRecipes.rowAmount} ${entra ? cnCasaRecipes.amountIn : cnCasaRecipes.amountOut}`}>
+    <span
+      className={`${cnCasaRecipes.rowAmount} ${entra ? cnCasaRecipes.amountIn : cnCasaRecipes.amountOut}`}
+    >
       {entra ? "+" : ""}
       {formatMoney(fila.monto)}
     </span>
@@ -57,15 +68,29 @@ export function LibroCasa({
 }) {
   if (libro.length === 0) {
     return (
-      <section aria-label="Libro de la casa" className={cnCasaRecipes.book} tabIndex={-1} {...{ [MARCA_LIBRO]: "" }}>
+      <section
+        aria-label="Libro de la casa"
+        className={cnCasaRecipes.book}
+        tabIndex={-1}
+        {...{ [MARCA_LIBRO]: "" }}
+      >
         <p className={cnCardRecipes.empty}>Nada anotado en {nombreMes}.</p>
       </section>
     );
   }
   return (
-    <section aria-label="Libro de la casa" className={cnCasaRecipes.book} tabIndex={-1} {...{ [MARCA_LIBRO]: "" }}>
+    <section
+      aria-label="Libro de la casa"
+      className={cnCasaRecipes.book}
+      tabIndex={-1}
+      {...{ [MARCA_LIBRO]: "" }}
+    >
       {libro.map((d) => (
-        <article key={d.fecha} aria-label={`${d.dia} de ${nombreMes}`} className={cnCasaRecipes.day}>
+        <article
+          key={d.fecha}
+          aria-label={`${d.dia} de ${nombreMes}`}
+          className={cnCasaRecipes.day}
+        >
           <div className={cnCasaRecipes.dayHead} aria-hidden="true">
             <div className={cnCasaRecipes.dayNumber}>{d.dia}</div>
             <div className={cnCasaRecipes.dayWeek}>{d.semana}</div>
@@ -82,7 +107,13 @@ export function LibroCasa({
                   <div className={cnCasaRecipes.rowSub}>{f.detalle}</div>
                 </div>
                 <Monto fila={f} />
-                {edicion && f.editable ? <EditarMovimiento movimiento={f.editable} nombre={f.nombre} opciones={edicion} /> : null}
+                {edicion && f.editable ? (
+                  <EditarMovimiento
+                    movimiento={f.editable}
+                    nombre={f.nombre}
+                    opciones={edicion}
+                  />
+                ) : null}
               </li>
             ))}
           </ul>

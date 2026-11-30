@@ -12,7 +12,12 @@
  * the viewer cannot see some loans of another owner. Rows still «sin cuenta»
  * move no balance: they are shown with the picker instead.
  */
-import type { CasaNegocioMes, CobroMes, DesembolsoMes, MovimientoManual } from "@/features/casa-negocio/types";
+import type {
+  CasaNegocioMes,
+  CobroMes,
+  DesembolsoMes,
+  MovimientoManual,
+} from "@/features/casa-negocio/types";
 
 import {
   cuentasDeGrupo,
@@ -95,7 +100,14 @@ export interface VistaNegocio {
   puedeAnotar: boolean;
   puedeConfigurar: boolean;
   sinCuentas: boolean;
-  ecuacion: { intereses: number; gastos: number; perdidos: number; ganancia: number; aCasa: number; reinvertido: number };
+  ecuacion: {
+    intereses: number;
+    gastos: number;
+    perdidos: number;
+    ganancia: number;
+    aCasa: number;
+    reinvertido: number;
+  };
   filtros: FiltroCuenta[];
   formulario: {
     cuentasNegocio: CuentaOpcion[];
@@ -113,7 +125,8 @@ export interface VistaNegocio {
   sugerida: { cobro: string | null; desembolso: string | null };
 }
 
-const fmt = (n: number) => `$ ${Math.round(Math.abs(n)).toLocaleString("es-CO")}`;
+const fmt = (n: number) =>
+  `$ ${Math.round(Math.abs(n)).toLocaleString("es-CO")}`;
 
 function dueno(row: CobroMes | DesembolsoMes): string | null {
   if (row.esPropio) return null;
@@ -121,15 +134,31 @@ function dueno(row: CobroMes | DesembolsoMes): string | null {
 }
 
 function tipoCobro(c: CobroMes): string {
-  return c.tipo === "ABONO" ? "Abono a capital" : c.numeroCuota ? `Cuota ${c.numeroCuota}` : "Cuota";
+  return c.tipo === "ABONO"
+    ? "Abono a capital"
+    : c.numeroCuota
+      ? `Cuota ${c.numeroCuota}`
+      : "Cuota";
 }
 
 function asignacionCobro(c: CobroMes): Asignacion {
-  return { clase: "cobro", eventoFinancieroId: c.eventoFinancieroId, creditoId: null, version: c.asignacionVersion, pregunta: "¿Dónde entró?" };
+  return {
+    clase: "cobro",
+    eventoFinancieroId: c.eventoFinancieroId,
+    creditoId: null,
+    version: c.asignacionVersion,
+    pregunta: "¿Dónde entró?",
+  };
 }
 
 function asignacionDesembolso(d: DesembolsoMes): Asignacion {
-  return { clase: "desembolso", eventoFinancieroId: null, creditoId: d.creditoId, version: d.asignacionVersion, pregunta: "¿De dónde salió?" };
+  return {
+    clase: "desembolso",
+    eventoFinancieroId: null,
+    creditoId: d.creditoId,
+    version: d.asignacionVersion,
+    pregunta: "¿De dónde salió?",
+  };
 }
 
 interface FilaBase extends Omit<FilaNegocio, "saldo" | "saldoPorCuenta"> {
@@ -142,7 +171,8 @@ export function construirVistaNegocio(datos: CasaNegocioMes): VistaNegocio {
   const negocio = datos.cuentas.filter((c) => c.grupo === "NEGOCIO");
   const idsNegocio = new Set(negocio.map((c) => c.id));
   const nombreCuenta = new Map(datos.cuentas.map((c) => [c.id, c.nombre]));
-  const nombre = (id: string | null) => (id ? (nombreCuenta.get(id) ?? "") : "");
+  const nombre = (id: string | null) =>
+    id ? (nombreCuenta.get(id) ?? "") : "";
 
   // --- Rows (chronological; reversed at the end).
   const base: FilaBase[] = [];
@@ -194,7 +224,11 @@ export function construirVistaNegocio(datos: CasaNegocioMes): VistaNegocio {
     const fila = filaManual(m, idsNegocio, nombre);
     if (fila) base.push(fila);
   }
-  base.sort((a, b) => (a.fecha === b.fecha ? a.orden.localeCompare(b.orden) : a.fecha.localeCompare(b.fecha)));
+  base.sort((a, b) =>
+    a.fecha === b.fecha
+      ? a.orden.localeCompare(b.orden)
+      : a.fecha.localeCompare(b.fecha),
+  );
 
   // --- Running balance, walked backwards from the end of the month.
   const saldoCuenta = new Map(negocio.map((c) => [c.id, c.saldoFinMes]));
@@ -205,8 +239,13 @@ export function construirVistaNegocio(datos: CasaNegocioMes): VistaNegocio {
     void _orden;
     const sinCuenta = fila.cuentas.length === 0;
     const saldoPorCuenta: Record<string, number> = {};
-    for (const id of fila.cuentas) saldoPorCuenta[id] = saldoCuenta.get(id) ?? 0;
-    libro.push({ ...fila, saldo: sinCuenta ? null : saldoTotal, saldoPorCuenta });
+    for (const id of fila.cuentas)
+      saldoPorCuenta[id] = saldoCuenta.get(id) ?? 0;
+    libro.push({
+      ...fila,
+      saldo: sinCuenta ? null : saldoTotal,
+      saldoPorCuenta,
+    });
     for (const [id, efecto] of Object.entries(fila.efectoPorCuenta)) {
       saldoCuenta.set(id, (saldoCuenta.get(id) ?? 0) - efecto);
       saldoTotal -= efecto;
@@ -225,10 +264,19 @@ export function construirVistaNegocio(datos: CasaNegocioMes): VistaNegocio {
     },
     ...activas.map((c): FiltroCuenta => {
       const estado = estadoConteo(datos, c.id);
-      const aviso = avisos.find((a) => a.reglaId === "CUENTA_SIN_CONTAR" && a.elemento === `cuenta:${c.id}`);
+      const aviso = avisos.find(
+        (a) =>
+          a.reglaId === "CUENTA_SIN_CONTAR" && a.elemento === `cuenta:${c.id}`,
+      );
       // A count that did not match outranks «sin contar»: it is the problem level.
       if (aviso && estado.tono !== "problema") {
-        return { id: c.id, nombre: c.nombre, saldo: c.saldoActual, detalle: aviso.texto.replace(`${c.nombre} sin`, "Sin"), tono: "atencion" };
+        return {
+          id: c.id,
+          nombre: c.nombre,
+          saldo: c.saldoActual,
+          detalle: aviso.texto.replace(`${c.nombre} sin`, "Sin"),
+          tono: "atencion",
+        };
       }
       return { id: c.id, nombre: c.nombre, saldo: c.saldoActual, ...estado };
     }),
@@ -267,7 +315,14 @@ export function construirVistaNegocio(datos: CasaNegocioMes): VistaNegocio {
     puedeAnotar: datos.usuario.capacidades.includes("ANOTAR"),
     puedeConfigurar: datos.usuario.capacidades.includes("CONFIGURAR"),
     sinCuentas: cuentasNegocio.length === 0,
-    ecuacion: { intereses: n.intereses, gastos: n.gastos, perdidos: n.perdidos, ganancia: n.ganancia, aCasa: n.retirosCasa, reinvertido: n.reinvertido },
+    ecuacion: {
+      intereses: n.intereses,
+      gastos: n.gastos,
+      perdidos: n.perdidos,
+      ganancia: n.ganancia,
+      aCasa: n.retirosCasa,
+      reinvertido: n.reinvertido,
+    },
     filtros,
     formulario: {
       cuentasNegocio,
@@ -278,28 +333,51 @@ export function construirVistaNegocio(datos: CasaNegocioMes): VistaNegocio {
     libro,
     sinCuenta,
     sugerida: {
-      cobro: masUsada(datos.cobros.map((c) => c.cuentaId), idsNegocio) ?? cuentasNegocio[0]?.id ?? null,
-      desembolso: masUsada(datos.desembolsos.map((d) => d.cuentaId), idsNegocio) ?? cuentasNegocio[0]?.id ?? null,
+      cobro:
+        masUsada(
+          datos.cobros.map((c) => c.cuentaId),
+          idsNegocio,
+        ) ??
+        cuentasNegocio[0]?.id ??
+        null,
+      desembolso:
+        masUsada(
+          datos.desembolsos.map((d) => d.cuentaId),
+          idsNegocio,
+        ) ??
+        cuentasNegocio[0]?.id ??
+        null,
     },
   };
 }
 
-function masUsada(ids: readonly (string | null)[], validas: ReadonlySet<string>): string | null {
+function masUsada(
+  ids: readonly (string | null)[],
+  validas: ReadonlySet<string>,
+): string | null {
   const cuenta = new Map<string, number>();
-  for (const id of ids) if (id && validas.has(id)) cuenta.set(id, (cuenta.get(id) ?? 0) + 1);
+  for (const id of ids)
+    if (id && validas.has(id)) cuenta.set(id, (cuenta.get(id) ?? 0) + 1);
   let mejor: string | null = null;
-  for (const [id, n] of cuenta) if (mejor === null || n > cuenta.get(mejor)!) mejor = id;
+  for (const [id, n] of cuenta)
+    if (mejor === null || n > cuenta.get(mejor)!) mejor = id;
   return mejor;
 }
 
 /** Manual movement as a book row, or null when it touches no business account. */
-function filaManual(m: MovimientoManual, idsNegocio: ReadonlySet<string>, nombre: (id: string | null) => string): FilaBase | null {
+function filaManual(
+  m: MovimientoManual,
+  idsNegocio: ReadonlySet<string>,
+  nombre: (id: string | null) => string,
+): FilaBase | null {
   const sale = m.cuentaOrigenId !== null && idsNegocio.has(m.cuentaOrigenId);
   const entra = m.cuentaDestinoId !== null && idsNegocio.has(m.cuentaDestinoId);
   if (!sale && !entra) return null;
   const efectoPorCuenta: Record<string, number> = {};
   if (sale) efectoPorCuenta[m.cuentaOrigenId!] = -m.monto;
-  if (entra) efectoPorCuenta[m.cuentaDestinoId!] = (efectoPorCuenta[m.cuentaDestinoId!] ?? 0) + m.monto;
+  if (entra)
+    efectoPorCuenta[m.cuentaDestinoId!] =
+      (efectoPorCuenta[m.cuentaDestinoId!] ?? 0) + m.monto;
   const efecto = (sale ? -m.monto : 0) + (entra ? m.monto : 0);
 
   const TIPO: Partial<Record<MovimientoManual["tipo"], string>> = {
@@ -313,7 +391,9 @@ function filaManual(m: MovimientoManual, idsNegocio: ReadonlySet<string>, nombre
     m.tipo === "RETIRO_CASA"
       ? `Hacia ${nombre(m.cuentaDestinoId)}`
       : m.tipo === "TRASLADO"
-        ? (m.nota ? `${ruta} · ${m.nota}` : ruta)
+        ? m.nota
+          ? `${ruta} · ${m.nota}`
+          : ruta
         : (m.nota ?? "");
   return {
     key: `mov:${m.id}`,
@@ -323,7 +403,12 @@ function filaManual(m: MovimientoManual, idsNegocio: ReadonlySet<string>, nombre
     tipo: TIPO[m.tipo] ?? "Movimiento",
     detalle,
     dueno: null,
-    cuentaTexto: sale && entra ? `${nombre(m.cuentaOrigenId)} → ${nombre(m.cuentaDestinoId)}` : sale ? nombre(m.cuentaOrigenId) : nombre(m.cuentaDestinoId),
+    cuentaTexto:
+      sale && entra
+        ? `${nombre(m.cuentaOrigenId)} → ${nombre(m.cuentaDestinoId)}`
+        : sale
+          ? nombre(m.cuentaOrigenId)
+          : nombre(m.cuentaDestinoId),
     cuentas: Object.keys(efectoPorCuenta),
     capital: null,
     interes: null,
@@ -341,16 +426,25 @@ function filaManual(m: MovimientoManual, idsNegocio: ReadonlySet<string>, nombre
  * «Faltan $ 50.000» / «Sobran …» when the last arqueo did not match,
  * «Cuadró el 23» when it did, «Sin contar» before the first one.
  */
-function estadoConteo(datos: CasaNegocioMes, cuentaId: string): Pick<FiltroCuenta, "detalle" | "tono"> {
+function estadoConteo(
+  datos: CasaNegocioMes,
+  cuentaId: string,
+): Pick<FiltroCuenta, "detalle" | "tono"> {
   for (const arqueo of datos.arqueos) {
     const d = arqueo.detalles.find((x) => x.cuentaId === cuentaId);
     if (!d) continue;
     if (d.diferencia === 0) {
       const dia = diaBogotaDeInstante(arqueo.fecha);
       const mismoMes = dia.slice(0, 7) === datos.hoy.slice(0, 7);
-      return { detalle: `Cuadró el ${Number(dia.slice(8, 10))}${mismoMes ? "" : ` de ${nombreDelMes(dia.slice(0, 7))}`}`, tono: "ok" };
+      return {
+        detalle: `Cuadró el ${Number(dia.slice(8, 10))}${mismoMes ? "" : ` de ${nombreDelMes(dia.slice(0, 7))}`}`,
+        tono: "ok",
+      };
     }
-    return { detalle: `${d.diferencia < 0 ? "Faltan" : "Sobran"} ${fmt(d.diferencia)}`, tono: "problema" };
+    return {
+      detalle: `${d.diferencia < 0 ? "Faltan" : "Sobran"} ${fmt(d.diferencia)}`,
+      tono: "problema",
+    };
   }
   return { detalle: "Sin contar", tono: "neutral" };
 }

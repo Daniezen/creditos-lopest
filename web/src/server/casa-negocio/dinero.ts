@@ -12,7 +12,8 @@
  */
 
 /** Anything with a numeric `toString()`: Prisma.Decimal, number, string. */
-export type Monetario = { toString(): string } | number | string | null | undefined;
+export type Monetario =
+  { toString(): string } | number | string | null | undefined;
 
 /** Integer cents of an amount; null/undefined/non-numeric count as 0. */
 export function aCentavos(value: Monetario): number {

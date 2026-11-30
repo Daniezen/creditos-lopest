@@ -24,7 +24,7 @@ const h = vi.hoisted(() => {
     cnPermiso: { findMany: vi.fn() },
     $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
   };
-  return { tx, prisma, user: { id: "padre", nombre: "Padre", roles: ["ADMIN"] }, revalidatePath: vi.fn() };
+  return { tx, prisma, user: { id: "padre", nombre: "Padre", roles: ["OPERADOR"] }, revalidatePath: vi.fn() };
 });
 
 vi.mock("next/cache", () => ({ revalidatePath: h.revalidatePath }));
@@ -75,7 +75,7 @@ beforeEach(() => {
   h.tx.cnAsignacionCuenta.count.mockResolvedValue(0);
   h.tx.cnAsignacionCuenta.findMany.mockResolvedValue([]);
   h.tx.cnArqueoDetalle.count.mockResolvedValue(0);
-  h.tx.user.findUnique.mockResolvedValue({ id: "padre", activo: true });
+  h.tx.user.findUnique.mockResolvedValue({ id: "padre", activo: true, roles: [] });
   h.tx.cnCategoriaGasto.findUnique.mockResolvedValue({ id: "gasolina", nombre: "Gasolina", actualizadoEn: new Date(VERSION) });
   h.tx.cnCategoriaGasto.updateMany.mockResolvedValue({ count: 1 });
 });

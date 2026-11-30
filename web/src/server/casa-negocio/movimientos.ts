@@ -14,7 +14,10 @@
  */
 import { prisma } from "@/lib/prisma";
 import { recordAuditLogTx } from "@/server/audit/audit-log";
-import { assertVersionClaimed, updatedAtMatches } from "@/server/optimistic-lock";
+import {
+  assertVersionClaimed,
+  updatedAtMatches,
+} from "@/server/optimistic-lock";
 import { parseInput } from "@/server/validation/input";
 import {
   anularMovimientoSchema,
@@ -28,7 +31,14 @@ import { aDecimal } from "./dinero";
 import { CasaNegocioReglaError } from "./errors";
 import { validarMovimiento, type TipoMovimiento } from "./rules";
 import { cargarAsientos, saldosActuales } from "./saldos";
-import { ENTIDAD, accion, categoriaParaRegla, cuentaParaRegla, esViolacionUnica, imagen } from "./shared";
+import {
+  ENTIDAD,
+  accion,
+  categoriaParaRegla,
+  cuentaParaRegla,
+  esViolacionUnica,
+  imagen,
+} from "./shared";
 import type { Prisma } from "@prisma/client";
 
 export interface ResultadoMovimiento {
@@ -54,13 +64,22 @@ interface DatosMovimiento {
 }
 
 /** Loads the referenced rows, applies the rules and returns the data to store. */
-async function prepararMovimiento(tx: Prisma.TransactionClient, datos: DatosMovimiento) {
+async function prepararMovimiento(
+  tx: Prisma.TransactionClient,
+  datos: DatosMovimiento,
+) {
   const [origen, destino, categoria] = await Promise.all([
     cuentaParaRegla(tx, datos.cuentaOrigenId, "cuentaOrigenId"),
     cuentaParaRegla(tx, datos.cuentaDestinoId, "cuentaDestinoId"),
     categoriaParaRegla(tx, datos.categoriaId),
   ]);
-  const tipo = validarMovimiento({ tipo: datos.tipo, fecha: datos.fecha, origen, destino, categoria });
+  const tipo = validarMovimiento({
+    tipo: datos.tipo,
+    fecha: datos.fecha,
+    origen,
+    destino,
+    categoria,
+  });
   return {
     tipo,
     fecha: datos.fecha,
@@ -72,7 +91,10 @@ async function prepararMovimiento(tx: Prisma.TransactionClient, datos: DatosMovi
   };
 }
 
-async function saldoDe(tx: Prisma.TransactionClient, cuentaId: string | null): Promise<number | null> {
+async function saldoDe(
+  tx: Prisma.TransactionClient,
+  cuentaId: string | null,
+): Promise<number | null> {
   if (!cuentaId) return null;
   const cuenta = await tx.cnCuenta.findUniqueOrThrow({
     where: { id: cuentaId },
@@ -92,7 +114,12 @@ async function crearMovimiento(
     where: { idempotencyKey: operationKey },
     select: { id: true, cuentaOrigenId: true },
   });
-  if (existente) return { movimientoId: existente.id, repetido: true, saldoOrigenDespues: null };
+  if (existente)
+    return {
+      movimientoId: existente.id,
+      repetido: true,
+      saldoOrigenDespues: null,
+    };
 
   try {
     return await prisma.$transaction(async (tx) => {
@@ -107,20 +134,34 @@ async function crearMovimiento(
         entityId: creado.id,
         after: imagen(creado),
       });
-      return { movimientoId: creado.id, repetido: false, saldoOrigenDespues: await saldoDe(tx, creado.cuentaOrigenId) };
+      return {
+        movimientoId: creado.id,
+        repetido: false,
+        saldoOrigenDespues: await saldoDe(tx, creado.cuentaOrigenId),
+      };
     });
   } catch (error) {
     // Double click: the twin request committed first with the same key.
     if (esViolacionUnica(error)) {
-      const twin = await prisma.cnMovimiento.findUnique({ where: { idempotencyKey: operationKey }, select: { id: true } });
-      if (twin) return { movimientoId: twin.id, repetido: true, saldoOrigenDespues: null };
+      const twin = await prisma.cnMovimiento.findUnique({
+        where: { idempotencyKey: operationKey },
+        select: { id: true },
+      });
+      if (twin)
+        return {
+          movimientoId: twin.id,
+          repetido: true,
+          saldoOrigenDespues: null,
+        };
     }
     throw error;
   }
 }
 
 /** Registers any of the seven manual movement kinds. Capability: anotar. */
-export async function registrarMovimiento(raw: unknown): Promise<ResultadoMovimiento> {
+export async function registrarMovimiento(
+  raw: unknown,
+): Promise<ResultadoMovimiento> {
   const actor = await requireCapacidad("ANOTAR");
   const { operationKey, ...datos } = parseInput(registrarMovimientoSchema, raw);
   return crearMovimiento(actor.id, operationKey, datos);
@@ -130,12 +171,20 @@ export async function registrarMovimiento(raw: unknown): Promise<ResultadoMovimi
  * "Pasar al ahorro": a TRASLADO from a household account into the savings
  * account chosen in Configuración. Capability: anotar.
  */
-export async function pasarAlAhorro(raw: unknown): Promise<ResultadoMovimiento> {
+export async function pasarAlAhorro(
+  raw: unknown,
+): Promise<ResultadoMovimiento> {
   const actor = await requireCapacidad("ANOTAR");
   const input = parseInput(pasarAlAhorroSchema, raw);
-  const config = await prisma.cnConfiguracion.findUnique({ where: { id: "default" }, select: { cuentaAhorroId: true } });
+  const config = await prisma.cnConfiguracion.findUnique({
+    where: { id: "default" },
+    select: { cuentaAhorroId: true },
+  });
   if (!config?.cuentaAhorroId) {
-    throw new CasaNegocioReglaError("Elige primero la cuenta de ahorro en Configuración.", "cuentaOrigenId");
+    throw new CasaNegocioReglaError(
+      "Elige primero la cuenta de ahorro en Configuración.",
+      "cuentaOrigenId",
+    );
   }
   return crearMovimiento(actor.id, input.operationKey, {
     tipo: "TRASLADO",
@@ -149,23 +198,39 @@ export async function pasarAlAhorro(raw: unknown): Promise<ResultadoMovimiento> 
 }
 
 /** Edits a movement (any field) under the optimistic lock. Capability: anotar. */
-export async function editarMovimiento(raw: unknown): Promise<ResultadoMovimiento> {
+export async function editarMovimiento(
+  raw: unknown,
+): Promise<ResultadoMovimiento> {
   const actor = await requireCapacidad("ANOTAR");
-  const { movimientoId, version, ...datos } = parseInput(editarMovimientoSchema, raw);
+  const { movimientoId, version, ...datos } = parseInput(
+    editarMovimientoSchema,
+    raw,
+  );
 
   return prisma.$transaction(async (tx) => {
-    const antes = await tx.cnMovimiento.findUnique({ where: { id: movimientoId } });
+    const antes = await tx.cnMovimiento.findUnique({
+      where: { id: movimientoId },
+    });
     if (!antes) throw new CasaNegocioReglaError("El movimiento no existe.");
-    if (antes.eliminadoEn) throw new CasaNegocioReglaError("El movimiento está anulado; no se puede editar.");
+    if (antes.eliminadoEn)
+      throw new CasaNegocioReglaError(
+        "El movimiento está anulado; no se puede editar.",
+      );
 
     const data = await prepararMovimiento(tx, datos);
     const claimed = await tx.cnMovimiento.updateMany({
-      where: { id: movimientoId, eliminadoEn: null, actualizadoEn: updatedAtMatches(version) },
+      where: {
+        id: movimientoId,
+        eliminadoEn: null,
+        actualizadoEn: updatedAtMatches(version),
+      },
       data: { ...data, accionPor: actor.id },
     });
     assertVersionClaimed(claimed.count);
 
-    const despues = await tx.cnMovimiento.findUniqueOrThrow({ where: { id: movimientoId } });
+    const despues = await tx.cnMovimiento.findUniqueOrThrow({
+      where: { id: movimientoId },
+    });
     await recordAuditLogTx(tx, {
       actorId: actor.id,
       action: accion("movimiento.editar"),
@@ -174,23 +239,44 @@ export async function editarMovimiento(raw: unknown): Promise<ResultadoMovimient
       before: imagen(antes),
       after: imagen(despues),
     });
-    return { movimientoId, repetido: false, saldoOrigenDespues: await saldoDe(tx, despues.cuentaOrigenId) };
+    return {
+      movimientoId,
+      repetido: false,
+      saldoOrigenDespues: await saldoDe(tx, despues.cuentaOrigenId),
+    };
   });
 }
 
 /** Voids (soft-deletes) a movement with a reason. Capability: anotar. */
-export async function anularMovimiento(raw: unknown): Promise<{ movimientoId: string }> {
+export async function anularMovimiento(
+  raw: unknown,
+): Promise<{ movimientoId: string }> {
   const actor = await requireCapacidad("ANOTAR");
-  const { movimientoId, version, motivo } = parseInput(anularMovimientoSchema, raw);
+  const { movimientoId, version, motivo } = parseInput(
+    anularMovimientoSchema,
+    raw,
+  );
 
   return prisma.$transaction(async (tx) => {
-    const antes = await tx.cnMovimiento.findUnique({ where: { id: movimientoId } });
+    const antes = await tx.cnMovimiento.findUnique({
+      where: { id: movimientoId },
+    });
     if (!antes) throw new CasaNegocioReglaError("El movimiento no existe.");
-    if (antes.eliminadoEn) throw new CasaNegocioReglaError("El movimiento ya estaba anulado.");
+    if (antes.eliminadoEn)
+      throw new CasaNegocioReglaError("El movimiento ya estaba anulado.");
 
     const claimed = await tx.cnMovimiento.updateMany({
-      where: { id: movimientoId, eliminadoEn: null, actualizadoEn: updatedAtMatches(version) },
-      data: { eliminadoEn: new Date(), eliminadoPor: actor.id, motivoEliminacion: motivo, accionPor: actor.id },
+      where: {
+        id: movimientoId,
+        eliminadoEn: null,
+        actualizadoEn: updatedAtMatches(version),
+      },
+      data: {
+        eliminadoEn: new Date(),
+        eliminadoPor: actor.id,
+        motivoEliminacion: motivo,
+        accionPor: actor.id,
+      },
     });
     assertVersionClaimed(claimed.count);
 

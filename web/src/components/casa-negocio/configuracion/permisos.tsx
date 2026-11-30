@@ -7,7 +7,12 @@ import { cnConfigRecipes as r } from "@/design-system/recipes/casa-negocio-confi
 import type { Capacidad } from "@/features/casa-negocio/types";
 import type { PersonaConfig } from "@/server/casa-negocio/vista-configuracion";
 
-import { CAPACIDADES_COLUMNAS, ULTIMO_CONFIGURADOR, alternarCapacidad, quitariaUltimoConfigurador } from "./texto";
+import {
+  CAPACIDADES_COLUMNAS,
+  ULTIMO_CONFIGURADOR,
+  alternarCapacidad,
+  quitariaUltimoConfigurador,
+} from "./texto";
 import { useAccion } from "./use-accion";
 
 const CHECK = "M5 12l5 5 9-10";
@@ -19,11 +24,24 @@ const DASH = "M8 12h8";
  * the server refuses it (configuracion.ts, under an advisory lock); the UI
  * only explains it without the round trip.
  */
-export function Permisos({ personas, puedeConfigurar }: { personas: PersonaConfig[]; puedeConfigurar: boolean }) {
+export function Permisos({
+  personas,
+  puedeConfigurar,
+}: {
+  personas: PersonaConfig[];
+  puedeConfigurar: boolean;
+}) {
   const accion = useAccion();
-  const [errorLocal, setErrorLocal] = useState<{ userId: string; mensaje: string } | null>(null);
-  const [vista, aplicar] = useOptimistic(personas, (actual, { userId, capacidades }: { userId: string; capacidades: Capacidad[] }) =>
-    actual.map((p) => (p.userId === userId ? { ...p, capacidades } : p)),
+  const [errorLocal, setErrorLocal] = useState<{
+    userId: string;
+    mensaje: string;
+  } | null>(null);
+  const [vista, aplicar] = useOptimistic(
+    personas,
+    (
+      actual,
+      { userId, capacidades }: { userId: string; capacidades: Capacidad[] },
+    ) => actual.map((p) => (p.userId === userId ? { ...p, capacidades } : p)),
   );
   const [ultimo, setUltimo] = useState<string | null>(null);
 
@@ -37,7 +55,10 @@ export function Permisos({ personas, puedeConfigurar }: { personas: PersonaConfi
     setErrorLocal(null);
     accion.ejecutar(async () => {
       aplicar({ userId: persona.userId, capacidades: siguientes });
-      return definirPermisosAction({ userId: persona.userId, capacidades: siguientes });
+      return definirPermisosAction({
+        userId: persona.userId,
+        capacidades: siguientes,
+      });
     });
   };
 
@@ -65,9 +86,21 @@ export function Permisos({ personas, puedeConfigurar }: { personas: PersonaConfi
             </thead>
             <tbody>
               {vista.map((p) => {
-                const mensaje = errorLocal?.userId === p.userId ? errorLocal.mensaje : ultimo === p.userId ? accion.error : null;
+                const mensaje =
+                  errorLocal?.userId === p.userId
+                    ? errorLocal.mensaje
+                    : ultimo === p.userId
+                      ? accion.error
+                      : null;
                 return (
-                  <Fila key={p.userId} persona={p} puedeConfigurar={puedeConfigurar} ocupado={accion.pendiente} mensaje={mensaje} onAlternar={alternar} />
+                  <Fila
+                    key={p.userId}
+                    persona={p}
+                    puedeConfigurar={puedeConfigurar}
+                    ocupado={accion.pendiente}
+                    mensaje={mensaje}
+                    onAlternar={alternar}
+                  />
                 );
               })}
             </tbody>
@@ -107,8 +140,8 @@ function Fila({
             </span>
             <span>
               {persona.nombre}
-              {persona.esUsted || !persona.activo ? (
-                <span className={r.personMeta}>{persona.esUsted ? "Tú" : "Inactivo en Lopest"}</span>
+              {metaDe(persona) ? (
+                <span className={r.personMeta}>{metaDe(persona)}</span>
               ) : null}
             </span>
           </span>
@@ -123,10 +156,29 @@ function Fila({
                 aria-checked={tiene}
                 aria-label={`${persona.nombre}: ${label}`}
                 className={r.capToggle}
-                disabled={!puedeConfigurar || ocupado || (!persona.activo && !tiene)}
+                disabled={
+                  !puedeConfigurar ||
+                  ocupado ||
+                  persona.esAdministrador ||
+                  (!persona.activo && !tiene)
+                }
+                title={
+                  persona.esAdministrador
+                    ? "El administrador siempre tiene todos los permisos"
+                    : undefined
+                }
                 onClick={() => onAlternar(persona, capacidad)}
               >
-                <svg className="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg
+                  className="size-4.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
                   <path d={tiene ? CHECK : DASH} />
                 </svg>
               </button>
@@ -136,11 +188,26 @@ function Fila({
       </tr>
       {mensaje ? (
         <tr>
-          <td colSpan={CAPACIDADES_COLUMNAS.length + 1} role="alert" className={r.matrixError}>
+          <td
+            colSpan={CAPACIDADES_COLUMNAS.length + 1}
+            role="alert"
+            className={r.matrixError}
+          >
             {mensaje}
           </td>
         </tr>
       ) : null}
     </>
   );
+}
+
+/** Second line under a person's name: who they are to the module. */
+function metaDe(persona: PersonaConfig): string | null {
+  const partes = [
+    persona.esUsted ? "Tú" : null,
+    persona.esAdministrador ? "Administrador, tiene todo" : null,
+    persona.activo ? null : "Inactivo en Lopest",
+  ];
+  const texto = partes.filter(Boolean).join(" · ");
+  return texto || null;
 }

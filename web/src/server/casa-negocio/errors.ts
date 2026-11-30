@@ -6,7 +6,9 @@
 
 /** The user lacks the capability the operation needs. */
 export class CasaNegocioPermisoError extends Error {
-  constructor(message = "No tienes permiso para hacer esto en Casa y Negocio.") {
+  constructor(
+    message = "No tienes permiso para hacer esto en Casa y Negocio.",
+  ) {
     super(message);
     this.name = "CasaNegocioPermisoError";
   }

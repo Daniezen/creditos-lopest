@@ -30,7 +30,8 @@ const MENSAJE: Record<Capacidad, string> = {
   VER: "No tienes acceso a Casa y Negocio.",
   ANOTAR: "No tienes permiso para anotar movimientos en Casa y Negocio.",
   CONTAR: "No tienes permiso para guardar arqueos.",
-  CONFIGURAR: "No tienes permiso para cambiar la configuración de Casa y Negocio.",
+  CONFIGURAR:
+    "No tienes permiso para cambiar la configuración de Casa y Negocio.",
 };
 
 /** The authenticated person acting in the module. */
@@ -43,17 +44,49 @@ export interface ActorCasaNegocio {
 }
 
 /** Minimal client surface needed here, so tests can pass a stub. */
-type PermisoReader = { cnPermiso: Pick<Prisma.TransactionClient["cnPermiso"], "findMany"> };
+type PermisoReader = {
+  cnPermiso: Pick<Prisma.TransactionClient["cnPermiso"], "findMany">;
+};
 
-/** Capabilities currently granted to a user. */
-export async function capacidadesDe(db: PermisoReader, userId: string): Promise<Set<Capacidad>> {
-  const rows = await db.cnPermiso.findMany({ where: { userId }, select: { capacidad: true } });
+/** Every capability, in the order Configuración shows them. */
+export const TODAS_LAS_CAPACIDADES: readonly Capacidad[] = [
+  "VER",
+  "ANOTAR",
+  "CONTAR",
+  "CONFIGURAR",
+];
+
+/**
+ * The app administrator (role ADMIN) always holds every capability: the
+ * person who runs Lopest must never be locked out of a module, and nobody can
+ * take it away in Configuración. Everyone else gets exactly the rows of
+ * "cn_permisos".
+ */
+export function esAdministrador(roles: readonly string[]): boolean {
+  return roles.includes("ADMIN");
+}
+
+/** Capabilities a user holds: all of them for an ADMIN, else their grants. */
+export async function capacidadesDe(
+  db: PermisoReader,
+  userId: string,
+  roles: readonly string[] = [],
+): Promise<Set<Capacidad>> {
+  if (esAdministrador(roles)) return new Set(TODAS_LAS_CAPACIDADES);
+  const rows = await db.cnPermiso.findMany({
+    where: { userId },
+    select: { capacidad: true },
+  });
   return new Set(rows.map((row) => row.capacidad));
 }
 
 /** Throws `CasaNegocioPermisoError` unless the set contains the capability. */
-export function assertCapacidad(capacidades: ReadonlySet<Capacidad>, capacidad: Capacidad): void {
-  if (!capacidades.has(capacidad)) throw new CasaNegocioPermisoError(MENSAJE[capacidad]);
+export function assertCapacidad(
+  capacidades: ReadonlySet<Capacidad>,
+  capacidad: Capacidad,
+): void {
+  if (!capacidades.has(capacidad))
+    throw new CasaNegocioPermisoError(MENSAJE[capacidad]);
 }
 
 /**
@@ -61,10 +94,15 @@ export function assertCapacidad(capacidades: ReadonlySet<Capacidad>, capacidad: 
  * pure helpers above stay importable from tests without NextAuth or a
  * DATABASE_URL.
  */
-export async function requireCapacidad(capacidad: Capacidad): Promise<ActorCasaNegocio> {
-  const [{ requireUser }, { prisma }] = await Promise.all([import("@/server/auth/guards"), import("@/lib/prisma")]);
+export async function requireCapacidad(
+  capacidad: Capacidad,
+): Promise<ActorCasaNegocio> {
+  const [{ requireUser }, { prisma }] = await Promise.all([
+    import("@/server/auth/guards"),
+    import("@/lib/prisma"),
+  ]);
   const user = await requireUser();
-  const capacidades = await capacidadesDe(prisma, user.id);
+  const capacidades = await capacidadesDe(prisma, user.id, user.roles);
   assertCapacidad(capacidades, capacidad);
   return { id: user.id, nombre: user.nombre, roles: user.roles, capacidades };
 }

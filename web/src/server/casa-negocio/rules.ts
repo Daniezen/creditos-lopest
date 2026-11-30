@@ -68,18 +68,25 @@ const FORMAS: Record<TipoMovimiento, Forma> = {
   INGRESO_CASA: { origen: null, destino: "CASA", categoria: false },
 };
 
-const NOMBRE_GRUPO: Record<GrupoCuenta, string> = { NEGOCIO: "del negocio", CASA: "de la casa" };
+const NOMBRE_GRUPO: Record<GrupoCuenta, string> = {
+  NEGOCIO: "del negocio",
+  CASA: "de la casa",
+};
 
 function fail(message: string, field?: string): never {
   throw new CasaNegocioReglaError(message, field);
 }
 
 function assertUsable(cuenta: CuentaRegla, fecha: Date, field: string): void {
-  if (cuenta.archivada) fail(`La cuenta ${cuenta.nombre} está archivada.`, field);
+  if (cuenta.archivada)
+    fail(`La cuenta ${cuenta.nombre} está archivada.`, field);
   // The opening balance already contains everything before its date; a
   // movement dated earlier would be counted twice in the arqueo.
   if (fecha.getTime() < cuenta.fechaSaldoInicial.getTime()) {
-    fail(`La cuenta ${cuenta.nombre} arranca después de esa fecha; su saldo inicial ya incluye lo anterior.`, "fecha");
+    fail(
+      `La cuenta ${cuenta.nombre} arranca después de esa fecha; su saldo inicial ya incluye lo anterior.`,
+      "fecha",
+    );
   }
 }
 
@@ -98,40 +105,61 @@ export function validarMovimiento(mov: MovimientoRegla): TipoMovimiento {
 
   // Origin
   if (forma.origen === null) {
-    if (mov.origen) fail("Este movimiento no sale de ninguna cuenta.", "cuentaOrigenId");
+    if (mov.origen)
+      fail("Este movimiento no sale de ninguna cuenta.", "cuentaOrigenId");
   } else if (forma.origen === "opcional-casa") {
     if (mov.origen && mov.origen.grupo !== "CASA") {
-      fail("Un aporte solo puede venir de una cuenta de la casa.", "cuentaOrigenId");
+      fail(
+        "Un aporte solo puede venir de una cuenta de la casa.",
+        "cuentaOrigenId",
+      );
     }
   } else {
-    if (!mov.origen) fail("Indica de qué cuenta sale la plata.", "cuentaOrigenId");
+    if (!mov.origen)
+      fail("Indica de qué cuenta sale la plata.", "cuentaOrigenId");
     if (forma.origen !== "cualquiera" && mov.origen.grupo !== forma.origen) {
-      fail(`La plata debe salir de una cuenta ${NOMBRE_GRUPO[forma.origen]}.`, "cuentaOrigenId");
+      fail(
+        `La plata debe salir de una cuenta ${NOMBRE_GRUPO[forma.origen]}.`,
+        "cuentaOrigenId",
+      );
     }
   }
 
   // Destination
   if (forma.destino === null) {
-    if (mov.destino) fail("Este movimiento no entra a ninguna cuenta.", "cuentaDestinoId");
+    if (mov.destino)
+      fail("Este movimiento no entra a ninguna cuenta.", "cuentaDestinoId");
   } else {
-    if (!mov.destino) fail("Indica a qué cuenta entra la plata.", "cuentaDestinoId");
+    if (!mov.destino)
+      fail("Indica a qué cuenta entra la plata.", "cuentaDestinoId");
     if (forma.destino === "mismo-grupo") {
       if (mov.origen && mov.origen.grupo !== mov.destino.grupo) {
-        fail("Un traslado es entre cuentas del mismo grupo; para llevar plata a la casa usa «Retiro a la casa».", "cuentaDestinoId");
+        fail(
+          "Un traslado es entre cuentas del mismo grupo; para llevar plata a la casa usa «Retiro a la casa».",
+          "cuentaDestinoId",
+        );
       }
     } else if (mov.destino.grupo !== forma.destino) {
-      fail(`La plata debe entrar a una cuenta ${NOMBRE_GRUPO[forma.destino]}.`, "cuentaDestinoId");
+      fail(
+        `La plata debe entrar a una cuenta ${NOMBRE_GRUPO[forma.destino]}.`,
+        "cuentaDestinoId",
+      );
     }
   }
 
   if (mov.origen && mov.destino && mov.origen.id === mov.destino.id) {
-    fail("La cuenta de origen y la de destino son la misma.", "cuentaDestinoId");
+    fail(
+      "La cuenta de origen y la de destino son la misma.",
+      "cuentaDestinoId",
+    );
   }
 
   // Category
   if (forma.categoria) {
-    if (!mov.categoria) fail("Indica en qué gasto de la casa va.", "categoriaId");
-    if (!mov.categoria.activa) fail(`El gasto ${mov.categoria.nombre} está inactivo.`, "categoriaId");
+    if (!mov.categoria)
+      fail("Indica en qué gasto de la casa va.", "categoriaId");
+    if (!mov.categoria.activa)
+      fail(`El gasto ${mov.categoria.nombre} está inactivo.`, "categoriaId");
   } else if (mov.categoria) {
     fail("Solo los gastos de la casa llevan categoría.", "categoriaId");
   }

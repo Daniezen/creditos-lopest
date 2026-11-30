@@ -3,13 +3,24 @@
 import { useState } from "react";
 
 import { anotarMovimientoAction } from "@/app/(casa-negocio)/_acciones/casa";
-import { cnCardRecipes, cnFormRecipes } from "@/design-system/recipes/casa-negocio-libros";
+import {
+  cnCardRecipes,
+  cnFormRecipes,
+} from "@/design-system/recipes/casa-negocio-libros";
 import type { VistaCasa } from "@/server/casa-negocio/vista-casa";
 
 import { formatMoney } from "../shared/format";
 import { Notice } from "../shared/notice";
 import { avisoSinSaldo } from "./aviso-salida";
-import { CampoFecha, CampoMonto, CampoSelect, CampoTexto, EstadoLinea, useEnvio } from "./campos";
+import {
+  CampoFecha,
+  CampoMonto,
+  CampoSelect,
+  CampoTexto,
+  EstadoLinea,
+  useEnvio,
+  type Opcion,
+} from "./campos";
 import { FORMAS, montoInicial, montoNumero, payloadDe } from "./formas";
 
 type TipoCasa = "GASTO_FIJO" | "GASTO_VARIABLE" | "INGRESO_CASA";
@@ -29,24 +40,48 @@ export interface AnotarCasaProps {
 }
 
 /**
- * «Anotar en la casa» (`Casa.dc.html`): Fijo / Variable / Ingreso, the unpaid
- * fijos as chips that pre-fill name and amount, then the fields in the
- * canvas order (what, amount, account, date) and «Anotar» bottom right.
+ * «Anotar en la casa» (`Casa.dc.html`): Fijo / Variable / Ingreso, then the
+ * fields in the canvas order (what, amount, account, date) and «Anotar»
+ * bottom right.
+ *
+ * UNPAID FIJOS. They lead the «Gasto fijo» list, under «Sin pagar este mes»
+ * with what is still owed, and the first one is chosen on open; the ones
+ * already paid follow under «Ya pagados». One select instead of a row of
+ * chips (the father found the chips noisy, 30-nov-2026): the list stays one
+ * control on a phone and the form's height does not depend on how many
+ * fijos are pending.
  */
 export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
-  const inicial = formulario.pendientes.find((p) => p.categoriaId === fijoInicial) ?? formulario.pendientes[0];
+  const inicial =
+    formulario.pendientes.find((p) => p.categoriaId === fijoInicial) ??
+    formulario.pendientes[0];
   const [tipo, setTipo] = useState<TipoCasa>("GASTO_FIJO");
-  const [categoriaId, setCategoriaId] = useState(inicial?.categoriaId ?? formulario.fijos[0]?.id ?? "");
-  const [monto, setMonto] = useState(inicial ? montoInicial(inicial.pendiente) : "");
+  const [categoriaId, setCategoriaId] = useState(
+    inicial?.categoriaId ?? formulario.fijos[0]?.id ?? "",
+  );
+  const [monto, setMonto] = useState(
+    inicial ? montoInicial(inicial.pendiente) : "",
+  );
   const [cuentaId, setCuentaId] = useState(formulario.cuentas[0]?.id ?? "");
   const [fecha, setFecha] = useState(formulario.fechaPorDefecto);
   const [nota, setNota] = useState("");
-  const { pendiente, estado, enviar, limpiarCampo, reiniciar, formRef } = useEnvio<{ saldoOrigenDespues: number | null }>();
+  const { pendiente, estado, enviar, limpiarCampo, reiniciar, formRef } =
+    useEnvio<{ saldoOrigenDespues: number | null }>();
 
   const forma = FORMAS[tipo];
-  const opciones = (tipo === "GASTO_FIJO" ? formulario.fijos : formulario.sobres).map((o) => ({ value: o.id, label: o.etiqueta }));
+  const opciones =
+    tipo === "GASTO_FIJO"
+      ? opcionesFijos(formulario)
+      : formulario.sobres.map((o) => ({ value: o.id, label: o.etiqueta }));
+  const totalPendiente = formulario.pendientes.reduce(
+    (suma, p) => suma + p.pendiente,
+    0,
+  );
   const cuenta = formulario.cuentas.find((c) => c.id === cuentaId);
-  const aviso = formulario.avisoSinSaldo && forma.sale ? avisoSinSaldo(cuenta, montoNumero(monto)) : null;
+  const aviso =
+    formulario.avisoSinSaldo && forma.sale
+      ? avisoSinSaldo(cuenta, montoNumero(monto))
+      : null;
   const e = estado.campos;
 
   function cambiarTipo(nuevo: TipoCasa) {
@@ -57,7 +92,9 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
       setCategoriaId(p?.categoriaId ?? formulario.fijos[0]?.id ?? "");
       setMonto(p ? montoInicial(p.pendiente) : "");
     } else {
-      setCategoriaId(nuevo === "GASTO_VARIABLE" ? (formulario.sobres[0]?.id ?? "") : "");
+      setCategoriaId(
+        nuevo === "GASTO_VARIABLE" ? (formulario.sobres[0]?.id ?? "") : "",
+      );
       setMonto("");
     }
   }
@@ -74,9 +111,18 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
 
   function anotar(ev: React.FormEvent) {
     ev.preventDefault();
-    const valores = { tipo, fecha, monto, cuentaOrigenId: cuentaId, cuentaDestinoId: cuentaId, categoriaId, nota };
+    const valores = {
+      tipo,
+      fecha,
+      monto,
+      cuentaOrigenId: cuentaId,
+      cuentaDestinoId: cuentaId,
+      categoriaId,
+      nota,
+    };
     enviar(
-      (operationKey) => anotarMovimientoAction({ operationKey, ...payloadDe(valores) }),
+      (operationKey) =>
+        anotarMovimientoAction({ operationKey, ...payloadDe(valores) }),
       () => {
         setMonto("");
         setNota("");
@@ -91,7 +137,11 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
           <h2 id="anotar-casa" className={cnCardRecipes.title}>
             Anotar en la casa
           </h2>
-          <div role="group" aria-label="Tipo" className={cnFormRecipes.segmented}>
+          <div
+            role="group"
+            aria-label="Tipo"
+            className={cnFormRecipes.segmented}
+          >
             {TIPOS.map((t) => (
               <button
                 key={t.id}
@@ -106,22 +156,12 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
           </div>
         </div>
 
-        {tipo === "GASTO_FIJO" && formulario.pendientes.length > 0 ? (
-          <div role="group" aria-label="Fijos sin pagar" className={cnFormRecipes.chips}>
-            <span className={cnFormRecipes.chipsLabel}>Sin pagar:</span>
-            {formulario.pendientes.map((p) => (
-              <button
-                key={p.categoriaId}
-                type="button"
-                aria-pressed={categoriaId === p.categoriaId}
-                className={cnFormRecipes.chip}
-                onClick={() => elegirCategoria(p.categoriaId)}
-              >
-                {p.nombre} · {formatMoney(p.pendiente)}
-                {p.vencido ? <span className="sr-only"> (vencido)</span> : null}
-              </button>
-            ))}
-          </div>
+        {tipo === "GASTO_FIJO" ? (
+          <p className={cnFormRecipes.hint}>
+            {formulario.pendientes.length === 0
+              ? "Todos los fijos del mes están pagados."
+              : `${formulario.pendientes.length === 1 ? "1 fijo sin pagar" : `${formulario.pendientes.length} fijos sin pagar`} este mes · ${formatMoney(totalPendiente)}`}
+          </p>
         ) : null}
 
         <div className={cnFormRecipes.fields}>
@@ -132,7 +172,9 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
               value={categoriaId}
               onChange={elegirCategoria}
               opciones={opciones}
-              vacio={opciones.length === 0 ? "No hay gastos configurados" : undefined}
+              vacio={
+                opciones.length === 0 ? "No hay gastos configurados" : undefined
+              }
               error={e.categoriaId}
             />
           ) : (
@@ -162,7 +204,10 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
             name="cuenta"
             value={cuentaId}
             onChange={setCuentaId}
-            opciones={formulario.cuentas.map((c) => ({ value: c.id, label: c.nombre }))}
+            opciones={formulario.cuentas.map((c) => ({
+              value: c.id,
+              label: c.nombre,
+            }))}
             error={e.cuentaOrigenId || e.cuentaDestinoId}
           />
           <CampoFecha
@@ -181,11 +226,39 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
 
         <div className={cnFormRecipes.footer}>
           <EstadoLinea estado={estado} />
-          <button type="submit" className={cnFormRecipes.submit} disabled={pendiente} aria-busy={pendiente}>
+          <button
+            type="submit"
+            className={cnFormRecipes.submit}
+            disabled={pendiente}
+            aria-busy={pendiente}
+          >
             {pendiente ? "Anotando…" : "Anotar"}
           </button>
         </div>
       </form>
     </section>
   );
+}
+
+/**
+ * «Gasto fijo» options: unpaid ones first with what is still owed (and
+ * «vencido» once their day passed), then the paid ones.
+ */
+function opcionesFijos(formulario: AnotarCasaProps["formulario"]): Opcion[] {
+  const pendientes = new Map(
+    formulario.pendientes.map((p) => [p.categoriaId, p]),
+  );
+  const sinPagar: Opcion[] = formulario.pendientes.map((p) => ({
+    value: p.categoriaId,
+    label: `${p.nombre} · ${p.vencido ? "vencido, " : ""}falta ${formatMoney(p.pendiente)}`,
+    grupo: "Sin pagar este mes",
+  }));
+  const pagados: Opcion[] = formulario.fijos
+    .filter((f) => !pendientes.has(f.id))
+    .map((f) => ({
+      value: f.id,
+      label: f.etiqueta,
+      grupo: sinPagar.length > 0 ? "Ya pagados" : undefined,
+    }));
+  return [...sinPagar, ...pagados];
 }

@@ -18,7 +18,11 @@
 import type { Prisma } from "@prisma/client";
 
 /** Every loan of the business that was not soft-deleted. */
-export const CREDITO_DEL_MODULO: Prisma.CreditoWhereInput = { eliminadoEn: null };
+export const CREDITO_DEL_MODULO: Prisma.CreditoWhereInput = {
+  eliminadoEn: null,
+};
 
 /** Every financial event whose loan was not soft-deleted. */
-export const EVENTO_DEL_MODULO: Prisma.EventoFinancieroWhereInput = { credito: CREDITO_DEL_MODULO };
+export const EVENTO_DEL_MODULO: Prisma.EventoFinancieroWhereInput = {
+  credito: CREDITO_DEL_MODULO,
+};

@@ -30,9 +30,16 @@ import type {
 } from "@/features/casa-negocio/types";
 import { logEvent } from "@/server/observability/log";
 import { ConcurrentModificationError } from "@/server/optimistic-lock";
-import { InputValidationError, type FieldErrors } from "@/server/validation/input";
+import {
+  InputValidationError,
+  type FieldErrors,
+} from "@/server/validation/input";
 
-import { requireCapacidad, type ActorCasaNegocio } from "./capacidades";
+import {
+  esAdministrador,
+  requireCapacidad,
+  type ActorCasaNegocio,
+} from "./capacidades";
 import { aCentavos, aPesos } from "./dinero";
 import { CasaNegocioPermisoError, CasaNegocioReglaError } from "./errors";
 import { cargarAsientos, saldosActuales } from "./saldos";
@@ -87,6 +94,8 @@ export interface PersonaConfig {
   iniciales: string;
   activo: boolean;
   esUsted: boolean;
+  /** App ADMIN: holds every capability by role, so its row is not editable. */
+  esAdministrador: boolean;
   capacidades: Capacidad[];
 }
 
@@ -111,7 +120,10 @@ type Db = PrismaClient | Prisma.TransactionClient;
 export function inicialesDe(nombre: string): string {
   const partes = nombre.trim().split(/\s+/).filter(Boolean);
   if (partes.length === 0) return "?";
-  const letras = partes.length === 1 ? partes[0]![0]! : partes[0]![0]! + partes[partes.length - 1]![0]!;
+  const letras =
+    partes.length === 1
+      ? partes[0]![0]!
+      : partes[0]![0]! + partes[partes.length - 1]![0]!;
   return letras.toUpperCase();
 }
 
@@ -135,39 +147,78 @@ export async function obtenerVistaConfiguracion(): Promise<VistaConfiguracion> {
 export async function cargarVistaConfiguracion(
   db: Db,
   actor: Pick<ActorCasaNegocio, "id" | "capacidades">,
-  fotoDe: (email: string, image: string | null) => string | null = (_e, image) => image,
+  fotoDe: (email: string, image: string | null) => string | null = (
+    _e,
+    image,
+  ) => image,
   ahora: Date = new Date(),
 ): Promise<VistaConfiguracion> {
-  const [cuentasRows, asientos, origenes, destinos, asignadas, contadas, categoriasRows, porCategoria, configRow, reglasRows, usuarios] =
-    await Promise.all([
-      db.cnCuenta.findMany({ orderBy: [{ grupo: "asc" }, { orden: "asc" }, { nombre: "asc" }] }),
-      cargarAsientos(db),
-      db.cnMovimiento.groupBy({ by: ["cuentaOrigenId"], _count: { _all: true } }),
-      db.cnMovimiento.groupBy({ by: ["cuentaDestinoId"], _count: { _all: true } }),
-      db.cnAsignacionCuenta.groupBy({ by: ["cuentaId"], _count: { _all: true } }),
-      db.cnArqueoDetalle.groupBy({ by: ["cuentaId"], _count: { _all: true } }),
-      db.cnCategoriaGasto.findMany({ orderBy: [{ orden: "asc" }, { nombre: "asc" }] }),
-      db.cnMovimiento.groupBy({ by: ["categoriaId"], where: { eliminadoEn: null }, _count: { _all: true } }),
-      db.cnConfiguracion.findUniqueOrThrow({ where: { id: "default" } }),
-      db.cnReglaAviso.findMany(),
-      // Only existing Lopest users: active ones, plus inactive ones that still
-      // hold a grant (so a leftover permission is visible and removable).
-      db.user.findMany({
-        where: { OR: [{ activo: true }, { cnPermisos: { some: {} } }] },
-        orderBy: { nombre: "asc" },
-        select: { id: true, nombre: true, email: true, photoUrl: true, activo: true, cnPermisos: { select: { capacidad: true } } },
-      }),
-    ]);
+  const [
+    cuentasRows,
+    asientos,
+    origenes,
+    destinos,
+    asignadas,
+    contadas,
+    categoriasRows,
+    porCategoria,
+    configRow,
+    reglasRows,
+    usuarios,
+  ] = await Promise.all([
+    db.cnCuenta.findMany({
+      orderBy: [{ grupo: "asc" }, { orden: "asc" }, { nombre: "asc" }],
+    }),
+    cargarAsientos(db),
+    db.cnMovimiento.groupBy({ by: ["cuentaOrigenId"], _count: { _all: true } }),
+    db.cnMovimiento.groupBy({
+      by: ["cuentaDestinoId"],
+      _count: { _all: true },
+    }),
+    db.cnAsignacionCuenta.groupBy({ by: ["cuentaId"], _count: { _all: true } }),
+    db.cnArqueoDetalle.groupBy({ by: ["cuentaId"], _count: { _all: true } }),
+    db.cnCategoriaGasto.findMany({
+      orderBy: [{ orden: "asc" }, { nombre: "asc" }],
+    }),
+    db.cnMovimiento.groupBy({
+      by: ["categoriaId"],
+      where: { eliminadoEn: null },
+      _count: { _all: true },
+    }),
+    db.cnConfiguracion.findUniqueOrThrow({ where: { id: "default" } }),
+    db.cnReglaAviso.findMany(),
+    // Only existing Lopest users: active ones, plus inactive ones that still
+    // hold a grant (so a leftover permission is visible and removable).
+    db.user.findMany({
+      where: { OR: [{ activo: true }, { cnPermisos: { some: {} } }] },
+      orderBy: { nombre: "asc" },
+      select: {
+        id: true,
+        nombre: true,
+        email: true,
+        photoUrl: true,
+        activo: true,
+        cnPermisos: { select: { capacidad: true } },
+        roles: { select: { role: { select: { code: true } } } },
+      },
+    }),
+  ]);
 
   const usadas = new Set<string>();
-  for (const row of [...origenes.map((r) => r.cuentaOrigenId), ...destinos.map((r) => r.cuentaDestinoId)]) {
+  for (const row of [
+    ...origenes.map((r) => r.cuentaOrigenId),
+    ...destinos.map((r) => r.cuentaDestinoId),
+  ]) {
     if (row) usadas.add(row);
   }
   for (const row of [...asignadas, ...contadas]) usadas.add(row.cuentaId);
 
   const saldos = saldosActuales(cuentasRows, asientos);
-  const movimientosPorCategoria = new Map(porCategoria.map((r) => [r.categoriaId, r._count._all]));
-  const ordenAviso = (codigo: string) => CODIGOS_AVISO.indexOf(codigo as CodigoAviso);
+  const movimientosPorCategoria = new Map(
+    porCategoria.map((r) => [r.categoriaId, r._count._all]),
+  );
+  const ordenAviso = (codigo: string) =>
+    CODIGOS_AVISO.indexOf(codigo as CodigoAviso);
 
   return {
     puedeConfigurar: actor.capacidades.has("CONFIGURAR"),
@@ -207,16 +258,29 @@ export async function cargarVistaConfiguracion(
     },
     avisos: [...reglasRows]
       .sort((a, b) => ordenAviso(a.codigo) - ordenAviso(b.codigo))
-      .map((r) => ({ codigo: r.codigo, activa: r.activa, umbral: r.umbral, version: r.actualizadoEn.toISOString() })),
-    personas: usuarios.map((u) => ({
-      userId: u.id,
-      nombre: u.nombre,
-      imagen: fotoDe(u.email, u.photoUrl),
-      iniciales: inicialesDe(u.nombre),
-      activo: u.activo,
-      esUsted: u.id === actor.id,
-      capacidades: CAPACIDADES.filter((c) => u.cnPermisos.some((p) => p.capacidad === (c as CnCapacidad))),
-    })),
+      .map((r) => ({
+        codigo: r.codigo,
+        activa: r.activa,
+        umbral: r.umbral,
+        version: r.actualizadoEn.toISOString(),
+      })),
+    personas: usuarios.map((u) => {
+      const admin = esAdministrador(u.roles.map((x) => x.role.code));
+      return {
+        userId: u.id,
+        nombre: u.nombre,
+        imagen: fotoDe(u.email, u.photoUrl),
+        iniciales: inicialesDe(u.nombre),
+        activo: u.activo,
+        esUsted: u.id === actor.id,
+        esAdministrador: admin,
+        capacidades: admin
+          ? [...CAPACIDADES]
+          : CAPACIDADES.filter((c) =>
+              u.cnPermisos.some((p) => p.capacidad === (c as CnCapacidad)),
+            ),
+      };
+    }),
   };
 }
 
@@ -225,9 +289,11 @@ export async function cargarVistaConfiguracion(
 // ---------------------------------------------------------------------------
 
 /** What every Configuración action returns to its client component. */
-export type ResultadoAccion = { ok: true } | { ok: false; error: string; campos?: FieldErrors };
+export type ResultadoAccion =
+  { ok: true } | { ok: false; error: string; campos?: FieldErrors };
 
-const MENSAJE_INESPERADO = "No se pudo guardar. Inténtalo de nuevo en un momento.";
+const MENSAJE_INESPERADO =
+  "No se pudo guardar. Inténtalo de nuevo en un momento.";
 
 /**
  * Runs a service and turns its failure into an inline error. Known errors
@@ -235,18 +301,29 @@ const MENSAJE_INESPERADO = "No se pudo guardar. Inténtalo de nuevo en un moment
  * version, invalid field); anything else is logged and replaced by a generic
  * message so internals never reach the browser.
  */
-export async function ejecutarAccion(accion: string, servicio: () => Promise<unknown>): Promise<ResultadoAccion> {
+export async function ejecutarAccion(
+  accion: string,
+  servicio: () => Promise<unknown>,
+): Promise<ResultadoAccion> {
   try {
     await servicio();
     return { ok: true };
   } catch (error) {
     // A lost session redirects to /login by throwing; let Next handle it.
     unstable_rethrow(error);
-    if (error instanceof InputValidationError) return { ok: false, error: error.message, campos: error.fieldErrors };
+    if (error instanceof InputValidationError)
+      return { ok: false, error: error.message, campos: error.fieldErrors };
     if (error instanceof CasaNegocioReglaError) {
-      return { ok: false, error: error.message, campos: error.field ? { [error.field]: error.message } : undefined };
+      return {
+        ok: false,
+        error: error.message,
+        campos: error.field ? { [error.field]: error.message } : undefined,
+      };
     }
-    if (error instanceof CasaNegocioPermisoError || error instanceof ConcurrentModificationError) {
+    if (
+      error instanceof CasaNegocioPermisoError ||
+      error instanceof ConcurrentModificationError
+    ) {
       return { ok: false, error: error.message };
     }
     logEvent("error", "casa_negocio.configuracion_fallida", { accion }, error);

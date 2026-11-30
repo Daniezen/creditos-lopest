@@ -48,8 +48,8 @@ function vista(cambios: Partial<VistaConfiguracion> = {}): VistaConfiguracion {
     configuracion: { metaAsignacionCasa: 5_500_000, metaAhorro: 20_000_000, cuentaAhorroId: "nu", version: V },
     avisos: [{ codigo: "SOBRE_CERCA_DEL_TOPE", activa: true, umbral: 90, version: V }],
     personas: [
-      { userId: "padre", nombre: "Padre", imagen: null, iniciales: "P", activo: true, esUsted: true, capacidades: ["VER", "ANOTAR", "CONTAR", "CONFIGURAR"] },
-      { userId: "madre", nombre: "Madre", imagen: null, iniciales: "M", activo: true, esUsted: false, capacidades: ["VER"] },
+      { userId: "padre", nombre: "Padre", imagen: null, iniciales: "P", activo: true, esUsted: true, esAdministrador: false, capacidades: ["VER", "ANOTAR", "CONTAR", "CONFIGURAR"] },
+      { userId: "madre", nombre: "Madre", imagen: null, iniciales: "M", activo: true, esUsted: false, esAdministrador: false, capacidades: ["VER"] },
     ],
     ...cambios,
   };

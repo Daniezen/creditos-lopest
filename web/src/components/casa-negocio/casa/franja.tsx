@@ -28,20 +28,55 @@ export function Franja({
   aviso?: { nivel: NoticeLevel; texto: string };
 }) {
   const nombre = identidad === "casa" ? "Casa" : "Negocio";
-  const frase = terminos.map((t) => `${t.op === "−" ? "menos " : t.op === "=" ? "igual a " : ""}${t.label} ${formatMoney(t.monto)}`).join(", ");
+  const frase = terminos
+    .map(
+      (t) =>
+        `${t.op === "−" ? "menos " : t.op === "=" ? "igual a " : ""}${t.label} ${formatMoney(t.monto)}`,
+    )
+    .join(", ");
   return (
-    <section aria-label={`${nombre} este mes`} className={`${cnStripRecipes.root} ${cnStripRecipes[identidad]}`}>
-      <span className={`${cnStripRecipes.label} ${identidad === "casa" ? cnStripRecipes.labelCasa : cnStripRecipes.labelNegocio}`}>
-        <span aria-hidden="true" className={`${cnStripRecipes.labelSwatch} ${identidad === "casa" ? cnIdentityRecipes.dotCasa : cnIdentityRecipes.dotNegocio}`} />
+    <section
+      aria-label={`${nombre} este mes`}
+      className={`${cnStripRecipes.root} ${cnStripRecipes[identidad]}`}
+    >
+      <span
+        className={`${cnStripRecipes.label} ${identidad === "casa" ? cnStripRecipes.labelCasa : cnStripRecipes.labelNegocio}`}
+      >
+        <span
+          aria-hidden="true"
+          className={`${cnStripRecipes.labelSwatch} ${identidad === "casa" ? cnIdentityRecipes.dotCasa : cnIdentityRecipes.dotNegocio}`}
+        />
         {nombre}
       </span>
       <span className="sr-only">{frase}</span>
       {terminos.map((t) => (
         <span key={t.label} aria-hidden="true" className="contents">
-          {t.op ? <span className={cnStripRecipes.operator}>{t.op}</span> : null}
-          <span className={t.resultado ? cnStripRecipes.termResult : cnStripRecipes.term}>
-            <span className={t.resultado ? cnStripRecipes.termLabelResult : cnStripRecipes.termLabel}>{t.label}</span>
-            <span className={t.resultado ? cnStripRecipes.termValueResult : cnStripRecipes.termValue}>{formatMoney(t.monto)}</span>
+          {t.op ? (
+            <span className={cnStripRecipes.operator}>{t.op}</span>
+          ) : null}
+          <span
+            className={
+              t.resultado ? cnStripRecipes.termResult : cnStripRecipes.term
+            }
+          >
+            <span
+              className={
+                t.resultado
+                  ? cnStripRecipes.termLabelResult
+                  : cnStripRecipes.termLabel
+              }
+            >
+              {t.label}
+            </span>
+            <span
+              className={
+                t.resultado
+                  ? cnStripRecipes.termValueResult
+                  : cnStripRecipes.termValue
+              }
+            >
+              {formatMoney(t.monto)}
+            </span>
           </span>
         </span>
       ))}

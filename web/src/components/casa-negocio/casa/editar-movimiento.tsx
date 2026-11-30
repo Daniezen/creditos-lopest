@@ -3,15 +3,40 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { anularMovimientoAction, editarMovimientoAction } from "@/app/(casa-negocio)/_acciones/casa";
-import { cnCasaRecipes, cnDialogRecipes, cnFormRecipes } from "@/design-system/recipes/casa-negocio-libros";
-import type { CuentaOpcion, MovimientoEditable, OpcionCategoria } from "@/server/casa-negocio/vista-casa";
+import {
+  anularMovimientoAction,
+  editarMovimientoAction,
+} from "@/app/(casa-negocio)/_acciones/casa";
+import {
+  cnCasaRecipes,
+  cnDialogRecipes,
+  cnFormRecipes,
+} from "@/design-system/recipes/casa-negocio-libros";
+import type {
+  CuentaOpcion,
+  MovimientoEditable,
+  OpcionCategoria,
+} from "@/server/casa-negocio/vista-casa";
 
 import { Glyph } from "../shared/glyph";
 import { Notice } from "../shared/notice";
 import { avisoSinSaldo } from "./aviso-salida";
-import { CampoFecha, CampoMonto, CampoSelect, CampoTexto, EstadoLinea, useEnvio } from "./campos";
-import { FORMAS, MARCA_LIBRO, montoInicial, montoNumero, payloadDe, type ValoresMovimiento } from "./formas";
+import {
+  CampoFecha,
+  CampoMonto,
+  CampoSelect,
+  CampoTexto,
+  EstadoLinea,
+  useEnvio,
+} from "./campos";
+import {
+  FORMAS,
+  MARCA_LIBRO,
+  montoInicial,
+  montoNumero,
+  payloadDe,
+  type ValoresMovimiento,
+} from "./formas";
 
 export interface OpcionesEdicion {
   cuentasCasa: CuentaOpcion[];
@@ -30,7 +55,11 @@ const PENCIL = "M4 20h4L19 9l-4-4L4 16z";
  * voided, or its new date moved it to another day) on the book itself, so
  * keyboard and screen-reader users are not dropped at the top of the page.
  */
-export function destinoDelFoco(boton: HTMLElement | null, libro: HTMLElement | null, filaSeVa: boolean): HTMLElement | null {
+export function destinoDelFoco(
+  boton: HTMLElement | null,
+  libro: HTMLElement | null,
+  filaSeVa: boolean,
+): HTMLElement | null {
   if (!filaSeVa && boton?.isConnected) return boton;
   return libro ?? boton;
 }
@@ -43,7 +72,15 @@ export function destinoDelFoco(boton: HTMLElement | null, libro: HTMLElement | n
  * meanwhile the service refuses and the dialog offers to reload instead of
  * overwriting. Voiding asks for a reason and a second, explicit confirmation.
  */
-export function EditarMovimiento({ movimiento, nombre, opciones }: { movimiento: MovimientoEditable; nombre: string; opciones: OpcionesEdicion }) {
+export function EditarMovimiento({
+  movimiento,
+  nombre,
+  opciones,
+}: {
+  movimiento: MovimientoEditable;
+  nombre: string;
+  opciones: OpcionesEdicion;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
   // Looked up while the row still exists: after a void it is gone.
@@ -59,7 +96,8 @@ export function EditarMovimiento({ movimiento, nombre, opciones }: { movimiento:
   }, [abierto]);
 
   function abrir() {
-    libro.current = boton.current?.closest<HTMLElement>(`[${MARCA_LIBRO}]`) ?? null;
+    libro.current =
+      boton.current?.closest<HTMLElement>(`[${MARCA_LIBRO}]`) ?? null;
     filaSeVa.current = false;
     setModo("editar");
     setAbierto(true);
@@ -75,7 +113,9 @@ export function EditarMovimiento({ movimiento, nombre, opciones }: { movimiento:
     // The browser restores focus to the opener on close; one frame later
     // the refreshed book may have dropped or moved that row, so the target
     // is decided then.
-    requestAnimationFrame(() => destinoDelFoco(boton.current, libro.current, filaSeVa.current)?.focus());
+    requestAnimationFrame(() =>
+      destinoDelFoco(boton.current, libro.current, filaSeVa.current)?.focus(),
+    );
   }
 
   return (
@@ -90,7 +130,12 @@ export function EditarMovimiento({ movimiento, nombre, opciones }: { movimiento:
       >
         <Glyph path={PENCIL} className="size-4" strokeWidth={2.2} />
       </button>
-      <dialog ref={dialog} className={cnDialogRecipes.dialog} aria-labelledby={`editar-${movimiento.id}`} onClose={alCerrar}>
+      <dialog
+        ref={dialog}
+        className={cnDialogRecipes.dialog}
+        aria-labelledby={`editar-${movimiento.id}`}
+        onClose={alCerrar}
+      >
         {!abierto ? null : modo === "editar" ? (
           <FormularioEdicion
             key={movimiento.version}
@@ -101,7 +146,12 @@ export function EditarMovimiento({ movimiento, nombre, opciones }: { movimiento:
             onAnular={() => setModo("anular")}
           />
         ) : (
-          <ConfirmarAnulacion movimiento={movimiento} nombre={nombre} onAnulado={alAnular} onVolver={() => setModo("editar")} />
+          <ConfirmarAnulacion
+            movimiento={movimiento}
+            nombre={nombre}
+            onAnulado={alAnular}
+            onVolver={() => setModo("editar")}
+          />
         )}
       </dialog>
     </>
@@ -143,26 +193,38 @@ function FormularioEdicion({
     categoriaId: movimiento.categoriaId ?? "",
     nota: movimiento.nota ?? "",
   });
-  const { pendiente, estado, enviar, limpiarCampo, formRef } = useEnvio<unknown>();
+  const { pendiente, estado, enviar, limpiarCampo, formRef } =
+    useEnvio<unknown>();
   const [conflicto, setConflicto] = useState(false);
   useFocoInicial(formRef);
   const forma = FORMAS[v.tipo];
   const e = estado.campos;
-  const cuentas = (grupo: "CASA" | "NEGOCIO") => (grupo === "CASA" ? opciones.cuentasCasa : opciones.cuentasNegocio);
+  const cuentas = (grupo: "CASA" | "NEGOCIO") =>
+    grupo === "CASA" ? opciones.cuentasCasa : opciones.cuentasNegocio;
   const set = (campo: keyof ValoresMovimiento) => (valor: string) => {
     setV((prev) => ({ ...prev, [campo]: valor }));
     limpiarCampo(campo);
   };
 
-  const origen = forma.origen ? cuentas(forma.origen.grupo).find((c) => c.id === v.cuentaOrigenId) : undefined;
-  const devuelto = origen && origen.id === movimiento.cuentaOrigenId ? movimiento.monto : 0;
-  const aviso = opciones.avisoSinSaldo && forma.sale ? avisoSinSaldo(origen, montoNumero(v.monto), devuelto) : null;
+  const origen = forma.origen
+    ? cuentas(forma.origen.grupo).find((c) => c.id === v.cuentaOrigenId)
+    : undefined;
+  const devuelto =
+    origen && origen.id === movimiento.cuentaOrigenId ? movimiento.monto : 0;
+  const aviso =
+    opciones.avisoSinSaldo && forma.sale
+      ? avisoSinSaldo(origen, montoNumero(v.monto), devuelto)
+      : null;
 
   function guardar(ev: React.FormEvent) {
     ev.preventDefault();
     enviar(
       async () => {
-        const r = await editarMovimientoAction({ movimientoId: movimiento.id, version: movimiento.version, ...payloadDe(v) });
+        const r = await editarMovimientoAction({
+          movimientoId: movimiento.id,
+          version: movimiento.version,
+          ...payloadDe(v),
+        });
         if (!r.ok) setConflicto(r.conflicto);
         return r;
       },
@@ -170,9 +232,15 @@ function FormularioEdicion({
     );
   }
 
-  const categorias = forma.categoria?.clase === "FIJO" ? opciones.fijos : opciones.sobres;
+  const categorias =
+    forma.categoria?.clase === "FIJO" ? opciones.fijos : opciones.sobres;
   return (
-    <form ref={formRef} onSubmit={guardar} noValidate className={cnDialogRecipes.body}>
+    <form
+      ref={formRef}
+      onSubmit={guardar}
+      noValidate
+      className={cnDialogRecipes.body}
+    >
       <h2 id={`editar-${movimiento.id}`} className={cnDialogRecipes.title}>
         Editar {nombre}
       </h2>
@@ -194,7 +262,10 @@ function FormularioEdicion({
             name="cuentaOrigenId"
             value={v.cuentaOrigenId}
             onChange={set("cuentaOrigenId")}
-            opciones={cuentas(forma.origen.grupo).map((c) => ({ value: c.id, label: c.nombre }))}
+            opciones={cuentas(forma.origen.grupo).map((c) => ({
+              value: c.id,
+              label: c.nombre,
+            }))}
             error={e.cuentaOrigenId}
           />
         ) : null}
@@ -204,7 +275,10 @@ function FormularioEdicion({
             name="cuentaDestinoId"
             value={v.cuentaDestinoId}
             onChange={set("cuentaDestinoId")}
-            opciones={cuentas(forma.destino.grupo).map((c) => ({ value: c.id, label: c.nombre }))}
+            opciones={cuentas(forma.destino.grupo).map((c) => ({
+              value: c.id,
+              label: c.nombre,
+            }))}
             error={e.cuentaDestinoId}
           />
         ) : null}
@@ -219,23 +293,47 @@ function FormularioEdicion({
             error={e.nota}
           />
         ) : null}
-        <CampoFecha value={v.fecha} onChange={set("fecha")} max={opciones.hoy} error={e.fecha} />
+        <CampoFecha
+          value={v.fecha}
+          onChange={set("fecha")}
+          max={opciones.hoy}
+          error={e.fecha}
+        />
       </div>
       {aviso ? <Notice level="problema">{aviso}</Notice> : null}
       <div className={cnDialogRecipes.between}>
-        <button type="button" className={cnFormRecipes.secondary} onClick={onAnular} disabled={pendiente}>
+        <button
+          type="button"
+          className={cnFormRecipes.secondary}
+          onClick={onAnular}
+          disabled={pendiente}
+        >
           Anular…
         </button>
         <div className={cnDialogRecipes.footer}>
-          <button type="button" className={cnFormRecipes.secondary} onClick={onCerrar} disabled={pendiente}>
+          <button
+            type="button"
+            className={cnFormRecipes.secondary}
+            onClick={onCerrar}
+            disabled={pendiente}
+          >
             Cancelar
           </button>
           {conflicto ? (
-            <button type="button" className={cnFormRecipes.submit} onClick={() => router.refresh()}>
+            <button
+              type="button"
+              className={cnFormRecipes.submit}
+              onClick={() => router.refresh()}
+            >
               Recargar
             </button>
           ) : (
-            <button type="submit" className={cnFormRecipes.submit} disabled={pendiente} aria-busy={pendiente}>
+            <button
+              type="submit"
+              className={cnFormRecipes.submit}
+              disabled={pendiente}
+              aria-busy={pendiente}
+            >
               {pendiente ? "Guardando…" : "Guardar"}
             </button>
           )}
@@ -261,14 +359,19 @@ function ConfirmarAnulacion({
   const router = useRouter();
   const [motivo, setMotivo] = useState("");
   const [conflicto, setConflicto] = useState(false);
-  const { pendiente, estado, enviar, limpiarCampo, formRef } = useEnvio<unknown>();
+  const { pendiente, estado, enviar, limpiarCampo, formRef } =
+    useEnvio<unknown>();
   useFocoInicial(formRef);
 
   function anular(ev: React.FormEvent) {
     ev.preventDefault();
     enviar(
       async () => {
-        const r = await anularMovimientoAction({ movimientoId: movimiento.id, version: movimiento.version, motivo });
+        const r = await anularMovimientoAction({
+          movimientoId: movimiento.id,
+          version: movimiento.version,
+          motivo,
+        });
         if (!r.ok) setConflicto(r.conflicto);
         return r;
       },
@@ -277,11 +380,19 @@ function ConfirmarAnulacion({
   }
 
   return (
-    <form ref={formRef} onSubmit={anular} noValidate className={cnDialogRecipes.body}>
+    <form
+      ref={formRef}
+      onSubmit={anular}
+      noValidate
+      className={cnDialogRecipes.body}
+    >
       <h2 id={`editar-${movimiento.id}`} className={cnDialogRecipes.title}>
         ¿Anular {nombre}?
       </h2>
-      <p className={cnDialogRecipes.text}>Deja de contar en las cuentas del mes. Queda registrado quién lo anuló y por qué.</p>
+      <p className={cnDialogRecipes.text}>
+        Deja de contar en las cuentas del mes. Queda registrado quién lo anuló y
+        por qué.
+      </p>
       <CampoTexto
         label="Motivo"
         name="motivo"
@@ -294,15 +405,29 @@ function ConfirmarAnulacion({
         error={estado.campos.motivo}
       />
       <div className={cnDialogRecipes.footer}>
-        <button type="button" className={cnFormRecipes.secondary} onClick={onVolver} disabled={pendiente}>
+        <button
+          type="button"
+          className={cnFormRecipes.secondary}
+          onClick={onVolver}
+          disabled={pendiente}
+        >
           Volver
         </button>
         {conflicto ? (
-          <button type="button" className={cnFormRecipes.submit} onClick={() => router.refresh()}>
+          <button
+            type="button"
+            className={cnFormRecipes.submit}
+            onClick={() => router.refresh()}
+          >
             Recargar
           </button>
         ) : (
-          <button type="submit" className={cnFormRecipes.danger} disabled={pendiente} aria-busy={pendiente}>
+          <button
+            type="submit"
+            className={cnFormRecipes.danger}
+            disabled={pendiente}
+            aria-busy={pendiente}
+          >
             {pendiente ? "Anulando…" : "Sí, anular"}
           </button>
         )}

@@ -1,12 +1,11 @@
-import Link from "next/link";
-
-import { cnResumenRecipes as r, cnTypeRecipes } from "@/design-system/recipes/casa-negocio";
+import {
+  cnResumenRecipes as r,
+  cnTypeRecipes,
+} from "@/design-system/recipes/casa-negocio";
 import type { TramoAtraso } from "@/features/casa-negocio/types";
 import {
   MESES_GRAFICA,
   MESES_PROYECCION,
-  RANGOS_RESUMEN,
-  type RangoResumen,
   type TarjetaMes,
   type VistaResumen,
 } from "@/server/casa-negocio/vista-resumen";
@@ -26,8 +25,6 @@ import { mesCorto, millonesCorto, pesosLargo } from "./opciones";
  */
 export interface ResumenProps {
   vista: VistaResumen;
-  /** Link of each «mes a mes» range option. */
-  rangoHref: (rango: RangoResumen) => string;
 }
 
 const TRAMO_SWATCH: Record<TramoAtraso, keyof typeof r.swatch> = {
@@ -38,10 +35,19 @@ const TRAMO_SWATCH: Record<TramoAtraso, keyof typeof r.swatch> = {
   MAS_90: "problem",
 };
 
-function LegendSquare({ swatch, children }: { swatch: keyof typeof r.swatch; children: React.ReactNode }) {
+function LegendSquare({
+  swatch,
+  children,
+}: {
+  swatch: keyof typeof r.swatch;
+  children: React.ReactNode;
+}) {
   return (
     <span className={r.legendItem}>
-      <span aria-hidden="true" className={`${r.legendSquare} ${r.swatch[swatch]}`} />
+      <span
+        aria-hidden="true"
+        className={`${r.legendSquare} ${r.swatch[swatch]}`}
+      />
       {children}
     </span>
   );
@@ -56,7 +62,15 @@ function mesLargo(mes: string) {
 }
 
 /** Off-screen table: the chart's data for screen readers. */
-function TablaOculta({ caption, head, rows }: { caption: string; head: string[]; rows: string[][] }) {
+function TablaOculta({
+  caption,
+  head,
+  rows,
+}: {
+  caption: string;
+  head: string[];
+  rows: string[][];
+}) {
   return (
     <table className={cnTypeRecipes.srOnly}>
       <caption>{caption}</caption>
@@ -72,7 +86,15 @@ function TablaOculta({ caption, head, rows }: { caption: string; head: string[];
       <tbody>
         {rows.map((row) => (
           <tr key={row[0]}>
-            {row.map((cell, i) => (i === 0 ? <th key={i} scope="row">{cell}</th> : <td key={i}>{cell}</td>))}
+            {row.map((cell, i) =>
+              i === 0 ? (
+                <th key={i} scope="row">
+                  {cell}
+                </th>
+              ) : (
+                <td key={i}>{cell}</td>
+              ),
+            )}
           </tr>
         ))}
       </tbody>
@@ -100,7 +122,10 @@ function SeccionGanancia({ vista }: { vista: VistaResumen["ganancia"] }) {
         <p className={r.empty}>Todavía no hay meses con cobros.</p>
       ) : (
         <>
-          <GraficaGanancia vista={vista} label={`Ganancia neta y retiros a la casa, últimos ${vista.meses.length} meses`} />
+          <GraficaGanancia
+            vista={vista}
+            label={`Ganancia neta y retiros a la casa, últimos ${vista.meses.length} meses`}
+          />
           <p className={cnTypeRecipes.srOnly}>{vista.lectura}</p>
           <TablaOculta
             caption="Ganancia y retiros por mes"
@@ -109,7 +134,9 @@ function SeccionGanancia({ vista }: { vista: VistaResumen["ganancia"] }) {
               mesLargo(m.mes),
               pesosLargo(m.ganancia),
               m.retiros === null ? "no se anotaba" : pesosLargo(m.retiros),
-              m.reinvertido === null ? "no se anotaba" : pesosLargo(m.reinvertido),
+              m.reinvertido === null
+                ? "no se anotaba"
+                : pesosLargo(m.reinvertido),
             ])}
           />
         </>
@@ -129,10 +156,21 @@ function SeccionCobros({ vista }: { vista: VistaResumen["cobros"] }) {
     {
       label: `Cobrado en ${historia === MESES_GRAFICA ? "12 meses" : plural(historia, "mes", "meses")}`,
       valor: formatMillions(vista.cobrado),
-      sub: vista.cumplimiento === null ? "Sin cuotas programadas" : `${vista.cumplimiento} % de lo que tocaba cobrar`,
+      sub:
+        vista.cumplimiento === null
+          ? "Sin cuotas programadas"
+          : `${vista.cumplimiento} % de lo que tocaba cobrar`,
     },
-    { label: `Viene en ${MESES_PROYECCION} meses`, valor: formatMillions(vista.viene), sub: "Si todos pagan a tiempo" },
-    { label: "De eso, intereses", valor: formatMillions(vista.vieneIntereses), sub: "La cartera baja si no se presta más" },
+    {
+      label: `Viene en ${MESES_PROYECCION} meses`,
+      valor: formatMillions(vista.viene),
+      sub: "Si todos pagan a tiempo",
+    },
+    {
+      label: "De eso, intereses",
+      valor: formatMillions(vista.vieneIntereses),
+      sub: "La cartera baja si no se presta más",
+    },
   ];
   const vacio = vista.meses.every((m) => m.total === 0 && !m.esperado);
 
@@ -194,10 +232,17 @@ function SeccionCartera({ vista }: { vista: VistaResumen["cartera"] }) {
   const conSaldo = vista.tramos.filter((t) => t.saldo > 0);
   return (
     <div className={r.row}>
-      <section aria-labelledby="cn-resumen-cartera" className={`${r.card} ${r.tramos}`}>
+      <section
+        aria-labelledby="cn-resumen-cartera"
+        className={`${r.card} ${r.tramos}`}
+      >
         <h2 id="cn-resumen-cartera" className={r.title}>
-          Cómo está pagando la cartera
+          Qué tan atrasada está la cartera
         </h2>
+        <p className={r.kpiSub}>
+          Lo que está en la calle, repartido por cuántos días lleva sin pagarse
+          la cuota más vieja de cada crédito.
+        </p>
         {conSaldo.length === 0 ? (
           <p className={r.empty}>No hay créditos activos.</p>
         ) : (
@@ -205,22 +250,37 @@ function SeccionCartera({ vista }: { vista: VistaResumen["cartera"] }) {
             <div className={r.tramoBar} role="img" aria-label={vista.lectura}>
               {conSaldo.map((t) => (
                 // The share of each bucket is data, not a visual value.
-                <span key={t.tramo} className={`${r.tramoSegment} ${r.swatch[TRAMO_SWATCH[t.tramo]]}`} style={{ flexGrow: t.saldo }} />
+                <span
+                  key={t.tramo}
+                  className={`${r.tramoSegment} ${r.swatch[TRAMO_SWATCH[t.tramo]]}`}
+                  style={{ flexGrow: t.saldo }}
+                />
               ))}
             </div>
             <ul className={r.tramoList}>
               {vista.tramos.map((t) => (
                 <li key={t.tramo} className={r.tramoRow}>
-                  <span aria-hidden="true" className={`${r.tramoSwatch} ${r.swatch[TRAMO_SWATCH[t.tramo]]}`} />
+                  <span
+                    aria-hidden="true"
+                    className={`${r.tramoSwatch} ${r.swatch[TRAMO_SWATCH[t.tramo]]}`}
+                  />
                   <span className={r.tramoLabel}>{t.label}</span>
-                  <span className={r.tramoCount}>{plural(t.creditos, "crédito", "créditos")}</span>
-                  <span className={r.tramoValue}>{formatMillions(t.saldo)}</span>
+                  <span className={r.tramoCount}>
+                    {plural(t.creditos, "crédito", "créditos")}
+                  </span>
+                  <span className={r.tramoValue}>
+                    {formatMillions(t.saldo)}
+                  </span>
                 </li>
               ))}
             </ul>
             <div className={r.tramoTotal}>
-              <span>En la calle · {plural(vista.creditos, "crédito", "créditos")}</span>
-              <span className={cnTypeRecipes.figureXsMedium}>{formatMillions(vista.enLaCalle)}</span>
+              <span>
+                En la calle · {plural(vista.creditos, "crédito", "créditos")}
+              </span>
+              <span className={cnTypeRecipes.figureXsMedium}>
+                {formatMillions(vista.enLaCalle)}
+              </span>
             </div>
           </>
         )}
@@ -229,64 +289,87 @@ function SeccionCartera({ vista }: { vista: VistaResumen["cartera"] }) {
   );
 }
 
-function Valor({ valor, actual, tono }: { valor: number | null; actual: boolean; tono?: "signo" }) {
-  if (valor === null) return <div className={`${r.monthValue} ${r.monthMuted}`}>—</div>;
+function Valor({
+  valor,
+  actual,
+  tono,
+}: {
+  valor: number | null;
+  actual: boolean;
+  tono?: "signo";
+}) {
+  if (valor === null)
+    return <div className={`${r.monthValue} ${r.monthMuted}`}>—</div>;
   let clase = r.monthValue;
   if (tono === "signo") {
     if (valor < 0) clase += ` ${actual ? r.monthLossOnInk : r.monthLoss}`;
     else clase += ` ${actual ? r.monthGainOnInk : r.monthGain}`;
   }
-  const texto = tono === "signo" && valor >= 0 ? `+${millonesCorto(valor)} M` : `${millonesCorto(valor)} M`;
+  const texto =
+    tono === "signo" && valor >= 0
+      ? `+${millonesCorto(valor)} M`
+      : `${millonesCorto(valor)} M`;
   return <div className={clase}>{texto}</div>;
 }
 
 function Tarjeta({ t }: { t: TarjetaMes }) {
   return (
-    <li className={`${r.month} ${t.actual ? r.monthActual : r.monthPast}`} aria-current={t.actual ? "date" : undefined}>
+    <li
+      className={`${r.month} ${t.actual ? r.monthActual : r.monthPast}`}
+      aria-current={t.actual ? "date" : undefined}
+    >
       <div className={r.monthName}>{mesLargo(t.mes)}</div>
       <div>
         <div className={r.monthLabel}>Ganancia</div>
         <div className={r.monthFigure}>{formatMillions(t.ganancia)}</div>
       </div>
-      <div className={r.monthGrid}>
-        <div>
-          <div className={r.monthLabel}>A la casa</div>
-          <Valor valor={t.retiros} actual={t.actual} />
+      {t.retiros === null ? (
+        // Before the module started nothing but the interest was recorded.
+        <div className={`${r.monthLabel} ${r.monthMuted}`}>
+          Antes de Casa y Negocio solo se sabe la ganancia.
         </div>
-        <div>
-          <div className={r.monthLabel}>Reinvertido</div>
-          <Valor valor={t.reinvertido} actual={t.actual} tono="signo" />
+      ) : (
+        <div className={r.monthGrid}>
+          <div>
+            <div className={r.monthLabel}>A la casa</div>
+            <Valor valor={t.retiros} actual={t.actual} />
+          </div>
+          <div>
+            <div className={r.monthLabel}>Reinvertido</div>
+            <Valor valor={t.reinvertido} actual={t.actual} tono="signo" />
+          </div>
+          <div>
+            <div className={r.monthLabel}>Casa sobró</div>
+            <Valor valor={t.casaSobro} actual={t.actual} />
+          </div>
+          <div>
+            <div className={r.monthLabel}>Ahorro</div>
+            <Valor valor={t.ahorro} actual={t.actual} />
+          </div>
         </div>
-        <div>
-          <div className={r.monthLabel}>Casa sobró</div>
-          <Valor valor={t.casaSobro} actual={t.actual} />
-        </div>
-        <div>
-          <div className={r.monthLabel}>Ahorro</div>
-          <Valor valor={t.ahorro} actual={t.actual} />
-        </div>
-      </div>
+      )}
     </li>
   );
 }
 
-function SeccionMeses({ tarjetas, rango, rangoHref }: { tarjetas: TarjetaMes[]; rango: RangoResumen; rangoHref: ResumenProps["rangoHref"] }) {
+/**
+ * The last 12 months, newest first. The 12/24 switch is gone (30-nov-2026):
+ * the charts already cover 12 months and the months before the module carry
+ * only the ganancia, so 24 cards added length, not information.
+ */
+function SeccionMeses({ tarjetas }: { tarjetas: TarjetaMes[] }) {
   return (
     <section aria-labelledby="cn-resumen-meses" className={r.months}>
-      <div className={r.monthsHead}>
-        <h2 id="cn-resumen-meses" className={cnTypeRecipes.srOnly}>
-          Mes a mes
-        </h2>
-        <nav aria-label="Meses que se muestran" className={r.range}>
-          {RANGOS_RESUMEN.map((op) => (
-            <Link key={op} href={rangoHref(op)} aria-current={op === rango} className={r.rangeOption} scroll={false}>
-              {op} meses
-            </Link>
-          ))}
-        </nav>
-      </div>
+      <h2 id="cn-resumen-meses" className={r.title}>
+        Mes a mes
+      </h2>
       {/* Focusable so the keyboard can scroll it; newest month first. */}
-      <div className={r.monthsTrack} tabIndex={0} role="region" aria-label="Mes a mes, del más reciente al más antiguo">
+      <div
+        className={r.monthsTrack}
+        tabIndex={0}
+        role="region"
+        aria-label="Mes a mes, del más reciente al más antiguo"
+      >
         <ol className={r.monthsList}>
           {tarjetas.map((t) => (
             <Tarjeta key={t.mes} t={t} />
@@ -297,13 +380,13 @@ function SeccionMeses({ tarjetas, rango, rangoHref }: { tarjetas: TarjetaMes[]; 
   );
 }
 
-export function Resumen({ vista, rangoHref }: ResumenProps) {
+export function Resumen({ vista }: ResumenProps) {
   return (
     <>
       <SeccionGanancia vista={vista.ganancia} />
       <SeccionCobros vista={vista.cobros} />
       <SeccionCartera vista={vista.cartera} />
-      <SeccionMeses tarjetas={vista.tarjetas} rango={vista.rango} rangoHref={rangoHref} />
+      <SeccionMeses tarjetas={vista.tarjetas} />
     </>
   );
 }

@@ -11,7 +11,12 @@ import type {
   TipoMovimiento,
   TramoAtraso,
 } from "@/features/casa-negocio/types";
-import { diasDelMes, fechaDePagoEnMes, parseMes, sumarMeses } from "@/features/casa-negocio/mes";
+import {
+  diasDelMes,
+  fechaDePagoEnMes,
+  parseMes,
+  sumarMeses,
+} from "@/features/casa-negocio/mes";
 
 import { aCentavos, aPesos, type Monetario } from "./dinero";
 
@@ -24,7 +29,13 @@ export function tramoDe(diasAtraso: number): TramoAtraso {
   return "MAS_90";
 }
 
-export const TRAMOS: readonly TramoAtraso[] = ["AL_DIA", "1_30", "31_60", "61_90", "MAS_90"];
+export const TRAMOS: readonly TramoAtraso[] = [
+  "AL_DIA",
+  "1_30",
+  "31_60",
+  "61_90",
+  "MAS_90",
+];
 
 // ---------------------------------------------------------------------------
 // Categories
@@ -37,22 +48,35 @@ export interface CategoriaBase {
 }
 
 /** Whether a category falls due in a month, and on which day. */
-export function vencimientoEnMes(cat: CategoriaBase, mes: string): { venceEnMes: boolean; fechaPagoMes: string | null } {
+export function vencimientoEnMes(
+  cat: CategoriaBase,
+  mes: string,
+): { venceEnMes: boolean; fechaPagoMes: string | null } {
   const parsed = parseMes(mes);
-  if (!parsed) throw new RangeError(`vencimientoEnMes: "${mes}" no es un mes válido.`);
-  const venceEnMes = cat.periodicidad === "MENSUAL" || cat.mesAnual === parsed.mes;
+  if (!parsed)
+    throw new RangeError(`vencimientoEnMes: "${mes}" no es un mes válido.`);
+  const venceEnMes =
+    cat.periodicidad === "MENSUAL" || cat.mesAnual === parsed.mes;
   if (!venceEnMes) return { venceEnMes, fechaPagoMes: null };
   // An annual expense without a day is due "some day" of its month: the last
   // day is the latest it can be paid on time.
-  const dia = cat.diaPago ?? (cat.periodicidad === "ANUAL" ? diasDelMes(parsed.anio, parsed.mes) : null);
-  return { venceEnMes, fechaPagoMes: dia === null ? null : fechaDePagoEnMes(mes, dia) };
+  const dia =
+    cat.diaPago ??
+    (cat.periodicidad === "ANUAL" ? diasDelMes(parsed.anio, parsed.mes) : null);
+  return {
+    venceEnMes,
+    fechaPagoMes: dia === null ? null : fechaDePagoEnMes(mes, dia),
+  };
 }
 
 /**
  * Next due day on or after `hoy` (`YYYY-MM-DD`), looking up to a year ahead.
  * Null for monthly categories without a due day (variable "sobres").
  */
-export function proximoVencimiento(cat: CategoriaBase, hoy: string): string | null {
+export function proximoVencimiento(
+  cat: CategoriaBase,
+  hoy: string,
+): string | null {
   if (cat.periodicidad === "MENSUAL" && cat.diaPago === null) return null;
   const mesHoy = hoy.slice(0, 7);
   for (let i = 0; i <= 12; i += 1) {
@@ -69,8 +93,19 @@ export function categoriaDelMes<T extends CategoriaBase>(
   mes: string,
   hoy: string,
   montosMes: readonly Monetario[],
-): Pick<CategoriaMes, "gastadoMes" | "movimientosMes" | "venceEnMes" | "fechaPagoMes" | "pagadoMes" | "proximoVencimiento"> {
-  const gastado = montosMes.reduce<number>((total, monto) => total + aCentavos(monto), 0);
+): Pick<
+  CategoriaMes,
+  | "gastadoMes"
+  | "movimientosMes"
+  | "venceEnMes"
+  | "fechaPagoMes"
+  | "pagadoMes"
+  | "proximoVencimiento"
+> {
+  const gastado = montosMes.reduce<number>(
+    (total, monto) => total + aCentavos(monto),
+    0,
+  );
   return {
     gastadoMes: aPesos(gastado),
     movimientosMes: montosMes.length,
@@ -138,8 +173,12 @@ export function construirHistorial(
   },
   meses = 12,
 ): HistorialMes[] {
-  const claves = Array.from({ length: meses }, (_, i) => sumarMeses(hasta, i - meses + 1));
-  const porMes = new Map<string, Acumulado>(claves.map((mes) => [mes, vacio()]));
+  const claves = Array.from({ length: meses }, (_, i) =>
+    sumarMeses(hasta, i - meses + 1),
+  );
+  const porMes = new Map<string, Acumulado>(
+    claves.map((mes) => [mes, vacio()]),
+  );
   const sumar = (mes: string, campo: keyof Acumulado, monto: Monetario) => {
     const fila = porMes.get(mes);
     if (fila) fila[campo] += aCentavos(monto);
@@ -174,8 +213,10 @@ export function construirHistorial(
         break;
       case "TRASLADO": {
         // Moving money between two savings accounts is neither a deposit nor a withdrawal.
-        const entraAhorro = m.tipoDestino === "AHORRO" && m.tipoOrigen !== "AHORRO";
-        const saleAhorro = m.tipoOrigen === "AHORRO" && m.tipoDestino !== "AHORRO";
+        const entraAhorro =
+          m.tipoDestino === "AHORRO" && m.tipoOrigen !== "AHORRO";
+        const saleAhorro =
+          m.tipoOrigen === "AHORRO" && m.tipoDestino !== "AHORRO";
         if (entraAhorro) sumar(m.mes, "depositosAhorro", m.monto);
         if (saleAhorro) sumar(m.mes, "retirosAhorro", m.monto);
         break;
@@ -186,7 +227,11 @@ export function construirHistorial(
   return claves.map((mes) => {
     const fila = porMes.get(mes)!;
     const out = { mes } as HistorialMes;
-    for (const [campo, centavos] of Object.entries(fila) as [keyof Acumulado, number][]) out[campo] = aPesos(centavos);
+    for (const [campo, centavos] of Object.entries(fila) as [
+      keyof Acumulado,
+      number,
+    ][])
+      out[campo] = aPesos(centavos);
     return out;
   });
 }

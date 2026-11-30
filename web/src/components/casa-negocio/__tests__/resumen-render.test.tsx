@@ -36,13 +36,13 @@ function vista(extra: Partial<DatosResumen> = {}) {
   });
 }
 
-const render = (v = vista()) => renderToStaticMarkup(<Resumen vista={v} rangoHref={(r) => `?rango=${r}`} />);
+const render = (v = vista()) => renderToStaticMarkup(<Resumen vista={v} />);
 
 describe("Resumen markup", () => {
   const html = render();
 
   it("tiene las cuatro secciones con título", () => {
-    for (const t of ["Ganancia y retiros", "Cobros: lo que entró y lo que viene", "Cómo está pagando la cartera", "Mes a mes"]) {
+    for (const t of ["Ganancia y retiros", "Cobros: lo que entró y lo que viene", "Qué tan atrasada está la cartera", "Mes a mes"]) {
       expect(html).toContain(t);
     }
   });
@@ -65,14 +65,13 @@ describe("Resumen markup", () => {
     expect(html).toContain("Viene en 6 meses");
   });
 
-  it("marca el mes actual y el rango elegido", () => {
+  it("marca el mes actual y ya no ofrece 12/24 meses", () => {
     const actual = html.match(/<li class="([^"]*)" aria-current="date"><div[^>]*>([^<]*)</);
     expect(actual?.[2]).toBe("Nov 2026");
     expect(actual?.[1]).toContain("bg-[var(--cn-color-ink)]");
     expect(actual?.[1]).not.toContain("bg-[var(--cn-color-surface)]");
     expect(html.match(/aria-current="date"/g)).toHaveLength(1);
-    expect(html).toMatch(/<a aria-current="true"[^>]*href="\?rango=12"/);
-    expect(html).toMatch(/<a aria-current="false"[^>]*href="\?rango=24"/);
+    expect(html).not.toContain("rango=");
   });
 
   it("sin historia muestra los vacíos en vez de gráficas rotas", () => {

@@ -35,7 +35,11 @@ import {
   type PagoFijoInput,
   type ReglaAvisoId,
 } from "@/features/casa-negocio/domain";
-import type { CasaNegocioMes, CodigoAviso, TipoMovimiento } from "@/features/casa-negocio/types";
+import type {
+  CasaNegocioMes,
+  CodigoAviso,
+  TipoMovimiento,
+} from "@/features/casa-negocio/types";
 import { fechaClave } from "@/features/casa-negocio/mes";
 
 /** Database alert code → engine rule id (spec §5, same order). */
@@ -55,27 +59,39 @@ export const REGLA_DE_CODIGO: Record<CodigoAviso, ReglaAvisoId> = {
 /** Whole pesos for the engine (the read side may carry two decimals). */
 export const entero = (value: number): number => Math.round(value);
 
-const sumaEntera = (values: readonly number[]) => values.reduce((total, value) => total + entero(value), 0);
+const sumaEntera = (values: readonly number[]) =>
+  values.reduce((total, value) => total + entero(value), 0);
 
 /**
  * Saved alert configuration in the engine's shape. A rule missing from the
  * database falls back to the engine default (active, default threshold); a
  * stored `umbral` of null also keeps the default.
  */
-export function configAvisosDe(datos: Pick<CasaNegocioMes, "configuracion">): ConfigAvisos {
+export function configAvisosDe(
+  datos: Pick<CasaNegocioMes, "configuracion">,
+): ConfigAvisos {
   const config: ConfigAvisos = {};
   for (const regla of datos.configuracion.reglas) {
-    config[REGLA_DE_CODIGO[regla.codigo]] = { activa: regla.activa, umbral: regla.umbral ?? undefined };
+    config[REGLA_DE_CODIGO[regla.codigo]] = {
+      activa: regla.activa,
+      umbral: regla.umbral ?? undefined,
+    };
   }
   return config;
 }
 
 /** True unless the rule was switched off in Configuración. */
-export function reglaActiva(config: ConfigAvisos, regla: ReglaAvisoId): boolean {
+export function reglaActiva(
+  config: ConfigAvisos,
+  regla: ReglaAvisoId,
+): boolean {
   return config[regla]?.activa ?? true;
 }
 
-function movimientosDe(datos: Pick<CasaNegocioMes, "movimientos">, tipo: TipoMovimiento) {
+function movimientosDe(
+  datos: Pick<CasaNegocioMes, "movimientos">,
+  tipo: TipoMovimiento,
+) {
   return datos.movimientos.filter((m) => m.tipo === tipo);
 }
 
@@ -85,10 +101,16 @@ function movimientosDe(datos: Pick<CasaNegocioMes, "movimientos">, tipo: TipoMov
  * clamped by the engine), and an annual one without its month is skipped
  * because it has no occurrence to place.
  */
-export function gastosFijosDe(datos: Pick<CasaNegocioMes, "categorias">): GastoFijoInput[] {
+export function gastosFijosDe(
+  datos: Pick<CasaNegocioMes, "categorias">,
+): GastoFijoInput[] {
   return datos.categorias
     .filter((c) => c.clase === "FIJO" && c.activa)
-    .filter((c) => c.periodicidad === "MENSUAL" || (c.mesAnual !== null && c.mesAnual >= 1 && c.mesAnual <= 12))
+    .filter(
+      (c) =>
+        c.periodicidad === "MENSUAL" ||
+        (c.mesAnual !== null && c.mesAnual >= 1 && c.mesAnual <= 12),
+    )
     .map((c) => ({
       id: c.id,
       nombre: c.nombre,
@@ -100,14 +122,23 @@ export function gastosFijosDe(datos: Pick<CasaNegocioMes, "categorias">): GastoF
 }
 
 /** Payments against fixed expenses recorded in the month. */
-export function pagosFijosDe(datos: Pick<CasaNegocioMes, "movimientos">): PagoFijoInput[] {
+export function pagosFijosDe(
+  datos: Pick<CasaNegocioMes, "movimientos">,
+): PagoFijoInput[] {
   return movimientosDe(datos, "GASTO_FIJO")
     .filter((m) => m.categoriaId !== null)
-    .map((m) => ({ gastoId: m.categoriaId!, fecha: m.fecha, monto: entero(m.monto) }));
+    .map((m) => ({
+      gastoId: m.categoriaId!,
+      fecha: m.fecha,
+      monto: entero(m.monto),
+    }));
 }
 
 /** Engine input for one month, from the read contract. */
-export function entradaMotor(datos: CasaNegocioMes, config: ConfigAvisos = configAvisosDe(datos)): MesInput {
+export function entradaMotor(
+  datos: CasaNegocioMes,
+  config: ConfigAvisos = configAvisosDe(datos),
+): MesInput {
   const { mes, hoy } = datos;
   const nombreCuenta = new Map(datos.cuentas.map((c) => [c.id, c.nombre]));
   const retiros = movimientosDe(datos, "RETIRO_CASA");
@@ -119,15 +150,23 @@ export function entradaMotor(datos: CasaNegocioMes, config: ConfigAvisos = confi
     negocio: {
       interesesCobrados: sumaEntera(datos.cobros.map((c) => c.interes)),
       capitalCobrado: sumaEntera(datos.cobros.map((c) => c.capital)),
-      gastos: sumaEntera(movimientosDe(datos, "GASTO_NEGOCIO").map((m) => m.monto)),
-      perdidos: sumaEntera(datos.castigos.filter((c) => mesDe(c.fecha) === mes).map((c) => c.monto)),
+      gastos: sumaEntera(
+        movimientosDe(datos, "GASTO_NEGOCIO").map((m) => m.monto),
+      ),
+      perdidos: sumaEntera(
+        datos.castigos
+          .filter((c) => mesDe(c.fecha) === mes)
+          .map((c) => c.monto),
+      ),
       retirosCasa,
       desembolsos: sumaEntera(datos.desembolsos.map((d) => d.monto)),
       aportes: sumaEntera(movimientosDe(datos, "APORTE").map((m) => m.monto)),
     },
     casaIngresos: {
       retirosRecibidos: retirosCasa,
-      ingresosExtra: sumaEntera(movimientosDe(datos, "INGRESO_CASA").map((m) => m.monto)),
+      ingresosExtra: sumaEntera(
+        movimientosDe(datos, "INGRESO_CASA").map((m) => m.monto),
+      ),
     },
     gastosFijos: gastosFijosDe(datos),
     pagosFijos: pagosFijosDe(datos),
@@ -141,7 +180,11 @@ export function entradaMotor(datos: CasaNegocioMes, config: ConfigAvisos = confi
       fecha: m.fecha,
       monto: entero(m.monto),
     })),
-    cobrosHechos: datos.cobros.map((c) => ({ creditoId: c.creditoId, fecha: c.fechaPago, monto: entero(c.total) })),
+    cobrosHechos: datos.cobros.map((c) => ({
+      creditoId: c.creditoId,
+      fecha: c.fechaPago,
+      monto: entero(c.total),
+    })),
     cuotas: datos.cuotasPorCobrar.map((c) => ({
       creditoId: c.creditoId,
       fechaProgramada: c.fechaProgramada,
@@ -151,8 +194,10 @@ export function entradaMotor(datos: CasaNegocioMes, config: ConfigAvisos = confi
       id: m.id,
       fecha: m.fecha,
       monto: entero(m.monto),
-      cuentaOrigen: (m.cuentaOrigenId && nombreCuenta.get(m.cuentaOrigenId)) || "Negocio",
-      cuentaDestino: (m.cuentaDestinoId && nombreCuenta.get(m.cuentaDestinoId)) || "Casa",
+      cuentaOrigen:
+        (m.cuentaOrigenId && nombreCuenta.get(m.cuentaOrigenId)) || "Negocio",
+      cuentaDestino:
+        (m.cuentaDestinoId && nombreCuenta.get(m.cuentaDestinoId)) || "Casa",
     })),
     umbralSobre: config.SOBRE_CERCA_TOPE?.umbral,
   };
@@ -170,10 +215,20 @@ export function conteosDe(datos: CasaNegocioMes): CuentaConteoInput[] {
       let ultimoArqueo: CuentaConteoInput["ultimoArqueo"] = null;
       if (c.ultimoArqueo) {
         // `arqueos` is most recent first: the first one counting this account is its last count.
-        const detalle = datos.arqueos.flatMap((a) => a.detalles).find((d) => d.cuentaId === c.id);
-        ultimoArqueo = { fecha: fechaClave(new Date(c.ultimoArqueo)), diferencia: entero(detalle?.diferencia ?? 0) };
+        const detalle = datos.arqueos
+          .flatMap((a) => a.detalles)
+          .find((d) => d.cuentaId === c.id);
+        ultimoArqueo = {
+          fecha: fechaClave(new Date(c.ultimoArqueo)),
+          diferencia: entero(detalle?.diferencia ?? 0),
+        };
       }
-      return { cuentaId: c.id, nombre: c.nombre, desde: c.fechaSaldoInicial, ultimoArqueo };
+      return {
+        cuentaId: c.id,
+        nombre: c.nombre,
+        desde: c.fechaSaldoInicial,
+        ultimoArqueo,
+      };
     });
 }
 
@@ -187,7 +242,9 @@ export function conteosDe(datos: CasaNegocioMes): CuentaConteoInput[] {
 export function creditosAviso(datos: CasaNegocioMes): CreditoCarteraInput[] {
   const desdeDias = (dias: number) => {
     const [anio, mes, dia] = datos.hoy.split("-").map(Number);
-    return new Date(Date.UTC(anio, mes - 1, dia - dias)).toISOString().slice(0, 10);
+    return new Date(Date.UTC(anio, mes - 1, dia - dias))
+      .toISOString()
+      .slice(0, 10);
   };
   return datos.cartera.creditos
     .filter((c) => !c.castigado)
@@ -213,11 +270,15 @@ export function alCierreCasa(
   hoy: string,
   datos: Pick<CasaNegocioMes, "movimientos" | "categorias">,
 ): number {
-  const suma = (tipo: TipoMovimiento) => sumaEntera(movimientosDe(datos, tipo).map((m) => m.monto));
+  const suma = (tipo: TipoMovimiento) =>
+    sumaEntera(movimientosDe(datos, tipo).map((m) => m.monto));
   const pagos = pagosFijosDe(datos);
   const fijos = calcularFijosDelMes(gastosFijosDe(datos), pagos, mes, hoy);
   return calcularCuentasCasa({
-    ingresos: { retirosRecibidos: suma("RETIRO_CASA"), ingresosExtra: suma("INGRESO_CASA") },
+    ingresos: {
+      retirosRecibidos: suma("RETIRO_CASA"),
+      ingresosExtra: suma("INGRESO_CASA"),
+    },
     // Cash view, like the casa equation: every GASTO_FIJO of the month.
     fijos: suma("GASTO_FIJO"),
     variables: suma("GASTO_VARIABLE"),
@@ -246,19 +307,31 @@ export function cierreAnteriorDe(datos: CasaNegocioMes): CierreMesInput | null {
   if (datos.mes !== mesHoy) return null;
   const anterior = sumarMeses(mesHoy, -1);
   // Before the module started there is no house ledger: nothing to close.
-  if (datos.inicioModulo && datos.inicioModulo.slice(0, 7) > anterior) return null;
+  if (datos.inicioModulo && datos.inicioModulo.slice(0, 7) > anterior)
+    return null;
   if (datos.cierreAnterior !== undefined) {
     const c = datos.cierreAnterior;
     if (!c || c.mes !== anterior) return null;
-    return { mes: c.mes, sobrante: entero(c.sobrante), pasadoAlAhorro: entero(c.pasadoAlAhorro) };
+    return {
+      mes: c.mes,
+      sobrante: entero(c.sobrante),
+      pasadoAlAhorro: entero(c.pasadoAlAhorro),
+    };
   }
   const previo = datos.historial.find((h) => h.mes === anterior);
   const actual = datos.historial.find((h) => h.mes === mesHoy);
   if (!previo) return null;
   return {
     mes: anterior,
-    sobrante: entero(previo.retirosCasa + previo.ingresosCasa - previo.gastosFijos - previo.gastosVariables),
-    pasadoAlAhorro: entero(previo.depositosAhorro + (actual?.depositosAhorro ?? 0)),
+    sobrante: entero(
+      previo.retirosCasa +
+        previo.ingresosCasa -
+        previo.gastosFijos -
+        previo.gastosVariables,
+    ),
+    pasadoAlAhorro: entero(
+      previo.depositosAhorro + (actual?.depositosAhorro ?? 0),
+    ),
   };
 }
 

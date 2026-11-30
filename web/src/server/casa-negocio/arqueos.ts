@@ -21,7 +21,12 @@ import { ENTIDAD, accion, esViolacionUnica } from "./shared";
 export interface ResultadoArqueo {
   arqueoId: string;
   repetido: boolean;
-  detalles: { cuentaId: string; saldoSistema: number; contado: number; diferencia: number }[];
+  detalles: {
+    cuentaId: string;
+    saldoSistema: number;
+    contado: number;
+    diferencia: number;
+  }[];
 }
 
 export async function guardarArqueo(raw: unknown): Promise<ResultadoArqueo> {
@@ -54,17 +59,36 @@ export async function guardarArqueo(raw: unknown): Promise<ResultadoArqueo> {
       const ids = conteos.map((c) => c.cuentaId);
       const cuentas = await tx.cnCuenta.findMany({
         where: { id: { in: ids } },
-        select: { id: true, nombre: true, archivada: true, saldoInicial: true, fechaSaldoInicial: true },
+        select: {
+          id: true,
+          nombre: true,
+          archivada: true,
+          saldoInicial: true,
+          fechaSaldoInicial: true,
+        },
       });
-      if (cuentas.length !== ids.length) throw new CasaNegocioReglaError("Una de las cuentas contadas no existe.");
+      if (cuentas.length !== ids.length)
+        throw new CasaNegocioReglaError(
+          "Una de las cuentas contadas no existe.",
+        );
       const archivada = cuentas.find((c) => c.archivada);
-      if (archivada) throw new CasaNegocioReglaError(`La cuenta ${archivada.nombre} está archivada.`);
+      if (archivada)
+        throw new CasaNegocioReglaError(
+          `La cuenta ${archivada.nombre} está archivada.`,
+        );
 
       const saldos = saldosActuales(cuentas, await cargarAsientos(tx, ids));
       const detalles = conteos.map((c) => {
         const saldoSistema = saldos.get(c.cuentaId) ?? 0;
-        const diferencia = aPesos(aCentavos(c.contado) - aCentavos(saldoSistema));
-        return { cuentaId: c.cuentaId, saldoSistema, contado: aPesos(aCentavos(c.contado)), diferencia };
+        const diferencia = aPesos(
+          aCentavos(c.contado) - aCentavos(saldoSistema),
+        );
+        return {
+          cuentaId: c.cuentaId,
+          saldoSistema,
+          contado: aPesos(aCentavos(c.contado)),
+          diferencia,
+        };
       });
 
       const arqueo = await tx.cnArqueo.create({

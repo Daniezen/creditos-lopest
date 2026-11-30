@@ -24,7 +24,7 @@ const h = vi.hoisted(() => {
     prisma,
     pasarAlAhorro: vi.fn(),
     saldo: { valor: 833_000 },
-    user: { id: "u1", nombre: "Padre", roles: ["ADMIN"] },
+    user: { id: "u1", nombre: "Padre", roles: ["OPERADOR"] },
   };
 });
 

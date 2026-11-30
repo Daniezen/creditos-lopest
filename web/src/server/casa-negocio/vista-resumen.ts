@@ -37,9 +37,18 @@
  */
 import type { Prisma, PrismaClient } from "@prisma/client";
 
-import { calcularCumplimientoCobros, calcularGananciaRetiros, proyectarCobros } from "@/features/casa-negocio/domain/resumen";
+import {
+  calcularCumplimientoCobros,
+  calcularGananciaRetiros,
+  proyectarCobros,
+} from "@/features/casa-negocio/domain/resumen";
 import { NOMBRES_MES } from "@/features/casa-negocio/domain/dates";
-import { fechaClave, mesClave, rangoMes, sumarMeses } from "@/features/casa-negocio/mes";
+import {
+  fechaClave,
+  mesClave,
+  rangoMes,
+  sumarMeses,
+} from "@/features/casa-negocio/mes";
 import type {
   CasaNegocioMes,
   ClaseGasto,
@@ -52,11 +61,20 @@ import type {
   TramoCartera,
 } from "@/features/casa-negocio/types";
 
-import { categoriaDelMes, construirHistorial, type HechoMovimiento } from "./agregados";
+import {
+  categoriaDelMes,
+  construirHistorial,
+  type HechoMovimiento,
+} from "./agregados";
 import { CREDITO_DEL_MODULO, EVENTO_DEL_MODULO } from "./alcance";
 import { requireCapacidad } from "./capacidades";
 import { aCentavos, aPesos, type Monetario } from "./dinero";
-import { cargarAsientos, desgloseCobro, resumirSaldo, type EventoCobro } from "./saldos";
+import {
+  cargarAsientos,
+  desgloseCobro,
+  resumirSaldo,
+  type EventoCobro,
+} from "./saldos";
 import type { LectorCasaNegocio } from "./queries";
 import { alCierreCasa } from "./vista-mes";
 
@@ -227,7 +245,11 @@ interface CapitalInteres {
   interes: number;
 }
 
-function porMes<T>(filas: readonly T[], mesDe: (f: T) => Mes, montos: (f: T) => CapitalInteres): Map<Mes, CapitalInteres> {
+function porMes<T>(
+  filas: readonly T[],
+  mesDe: (f: T) => Mes,
+  montos: (f: T) => CapitalInteres,
+): Map<Mes, CapitalInteres> {
   const out = new Map<Mes, CapitalInteres>();
   for (const fila of filas) {
     const mes = mesDe(fila);
@@ -241,7 +263,9 @@ function porMes<T>(filas: readonly T[], mesDe: (f: T) => Mes, montos: (f: T) => 
 }
 
 /** Collected capital / interest per Bogota month, in cents: Reportes' `getHistoricoRecaudacion`. */
-export function cobradoPorMes(filas: readonly FilaCobro[]): Map<Mes, CapitalInteres> {
+export function cobradoPorMes(
+  filas: readonly FilaCobro[],
+): Map<Mes, CapitalInteres> {
   return porMes(
     filas,
     (f) => mesClave(f.fechaPago),
@@ -253,11 +277,16 @@ export function cobradoPorMes(filas: readonly FilaCobro[]): Map<Mes, CapitalInte
 }
 
 /** Scheduled capital / interest per month, in cents. */
-export function programadoPorMes(filas: readonly FilaProgramada[]): Map<Mes, CapitalInteres> {
+export function programadoPorMes(
+  filas: readonly FilaProgramada[],
+): Map<Mes, CapitalInteres> {
   return porMes(
     filas,
     (f) => mesClave(f.fechaProgramada),
-    (f) => ({ capital: aCentavos(f.capitalProgramado), interes: aCentavos(f.interesProgramado) }),
+    (f) => ({
+      capital: aCentavos(f.capitalProgramado),
+      interes: aCentavos(f.interesProgramado),
+    }),
   );
 }
 
@@ -327,7 +356,12 @@ export function construirVistaResumen(datos: DatosResumen): VistaResumen {
   const historial: HistorialMes[] = construirHistorial(
     mesActual,
     {
-      cobros: [...cobrado].map(([mes, c]) => ({ mes, capital: aPesos(c.capital), interes: aPesos(c.interes), total: aPesos(c.capital + c.interes) })),
+      cobros: [...cobrado].map(([mes, c]) => ({
+        mes,
+        capital: aPesos(c.capital),
+        interes: aPesos(c.interes),
+        total: aPesos(c.capital + c.interes),
+      })),
       desembolsos: [],
       movimientos: datos.movimientos,
       castigos: datos.castigos,
@@ -340,7 +374,11 @@ export function construirVistaResumen(datos: DatosResumen): VistaResumen {
   const conActividad = (mes: Mes) => {
     const c = cobrado.get(mes);
     const p = programado.get(mes);
-    return (c !== undefined && c.capital + c.interes !== 0) || (p !== undefined && p.capital + p.interes !== 0) || anotado(mes);
+    return (
+      (c !== undefined && c.capital + c.interes !== 0) ||
+      (p !== undefined && p.capital + p.interes !== 0) ||
+      anotado(mes)
+    );
   };
   const recortar = (meses: Mes[]) => {
     const primero = meses.findIndex(conActividad);
@@ -358,7 +396,9 @@ export function construirVistaResumen(datos: DatosResumen): VistaResumen {
       retirosCasa: anotado(mes) ? aCentavos(h.retirosCasa) : 0,
     };
   };
-  const gr = calcularGananciaRetiros(mesesGrafica.map((mes) => ({ mes, negocio: negocioDe(mes) })));
+  const gr = calcularGananciaRetiros(
+    mesesGrafica.map((mes) => ({ mes, negocio: negocioDe(mes) })),
+  );
   const mesesGanancia: MesGananciaVista[] = gr.meses.map((m) => {
     const a = anotado(m.mes);
     return {
@@ -371,7 +411,9 @@ export function construirVistaResumen(datos: DatosResumen): VistaResumen {
     };
   });
   const bajos = mesesGanancia.filter((m) => m.capitalBajo);
-  const capitalPerdido = aPesos(0 - bajos.reduce((s, m) => s + aCentavos(m.reinvertido), 0));
+  const capitalPerdido = aPesos(
+    0 - bajos.reduce((s, m) => s + aCentavos(m.reinvertido), 0),
+  );
   const aviso =
     bajos.length === 0
       ? null
@@ -382,11 +424,20 @@ export function construirVistaResumen(datos: DatosResumen): VistaResumen {
     mesesGrafica.map((mes) => {
       const c = cobrado.get(mes) ?? { capital: 0, interes: 0 };
       const p = programado.get(mes) ?? { capital: 0, interes: 0 };
-      return { mes, cobradoCapital: c.capital, cobradoInteres: c.interes, esperadoCapital: p.capital, esperadoInteres: p.interes };
+      return {
+        mes,
+        cobradoCapital: c.capital,
+        cobradoInteres: c.interes,
+        esperadoCapital: p.capital,
+        esperadoInteres: p.interes,
+      };
     }),
   );
   const proyeccion = proyectarCobros(
-    datos.pendientes.map((f) => ({ fechaProgramada: fechaClave(f.fechaProgramada), ...pendienteDe(f) })),
+    datos.pendientes.map((f) => ({
+      fechaProgramada: fechaClave(f.fechaProgramada),
+      ...pendienteDe(f),
+    })),
     mesActual,
     MESES_PROYECCION,
   );
@@ -412,7 +463,12 @@ export function construirVistaResumen(datos: DatosResumen): VistaResumen {
   ];
 
   // --- Cartera ----------------------------------------------------------------
-  const tramos: TramoVista[] = datos.tramos.map((t) => ({ tramo: t.tramo, label: TRAMO_LABEL[t.tramo], creditos: t.creditos, saldo: t.saldoCapital }));
+  const tramos: TramoVista[] = datos.tramos.map((t) => ({
+    tramo: t.tramo,
+    label: TRAMO_LABEL[t.tramo],
+    creditos: t.creditos,
+    saldo: t.saldoCapital,
+  }));
   const enLaCalle = aPesos(tramos.reduce((s, t) => s + aCentavos(t.saldo), 0));
   const creditos = tramos.reduce((s, t) => s + t.creditos, 0);
 
@@ -425,7 +481,9 @@ export function construirVistaResumen(datos: DatosResumen): VistaResumen {
   // expenses may still be paid before the month ends.
   const casaAlCierre = (mes: Mes): number | null => {
     if (!datos.categorias) return null;
-    const delMes = datos.movimientos.filter((m) => m.mes === mes && m.fecha !== undefined);
+    const delMes = datos.movimientos.filter(
+      (m) => m.mes === mes && m.fecha !== undefined,
+    );
     const movimientos = delMes.map((m) => ({
       tipo: m.tipo,
       fecha: m.fecha!,
@@ -457,13 +515,21 @@ export function construirVistaResumen(datos: DatosResumen): VistaResumen {
       const n = negocioDe(mes);
       const ganancia = n.interesesCobrados - n.gastos - n.perdidos;
       const a = anotado(mes);
-      const casa = aCentavos(h.retirosCasa) + aCentavos(h.ingresosCasa) - aCentavos(h.gastosFijos) - aCentavos(h.gastosVariables);
+      const casa =
+        aCentavos(h.retirosCasa) +
+        aCentavos(h.ingresosCasa) -
+        aCentavos(h.gastosFijos) -
+        aCentavos(h.gastosVariables);
       return {
         mes,
         ganancia: aPesos(ganancia),
         retiros: a ? aPesos(n.retirosCasa) : null,
         reinvertido: a ? aPesos(ganancia - n.retirosCasa) : null,
-        casaSobro: a ? (mes < mesActual ? (casaAlCierre(mes) ?? aPesos(casa)) : aPesos(casa)) : null,
+        casaSobro: a
+          ? mes < mesActual
+            ? (casaAlCierre(mes) ?? aPesos(casa))
+            : aPesos(casa)
+          : null,
         ahorro: a ? (datos.ahorroFinMes[mes] ?? null) : null,
         actual: mes === mesActual,
       };
@@ -492,12 +558,20 @@ export function construirVistaResumen(datos: DatosResumen): VistaResumen {
       lectura: lecturaGanancia(mesesGanancia, aviso),
     },
     cobros: { ...cobrosSinLectura, lectura: lecturaCobros(cobrosSinLectura) },
-    cartera: { tramos, enLaCalle, creditos, lectura: lecturaCartera(tramos, enLaCalle) },
+    cartera: {
+      tramos,
+      enLaCalle,
+      creditos,
+      lectura: lecturaCartera(tramos, enLaCalle),
+    },
     tarjetas,
   };
 }
 
-function lecturaGanancia(meses: readonly MesGananciaVista[], aviso: string | null): string {
+function lecturaGanancia(
+  meses: readonly MesGananciaVista[],
+  aviso: string | null,
+): string {
   if (meses.length === 0) return "Todavía no hay meses con cobros.";
   const desde = nombreMesAnio(meses[0].mes);
   const hasta = nombreMesAnio(meses[meses.length - 1].mes);
@@ -507,8 +581,13 @@ function lecturaGanancia(meses: readonly MesGananciaVista[], aviso: string | nul
     `La mayor ganancia fue en ${nombreMesAnio(mejor.mes)}: ${montoCorto(mejor.ganancia)}.`,
   ];
   const sinAnotar = meses.filter((m) => !m.anotado).length;
-  if (sinAnotar > 0) partes.push(`En ${sinAnotar === 1 ? "el primer mes" : `los primeros ${sinAnotar} meses`} los retiros no se anotaban.`);
-  partes.push(aviso ?? "Ningún mes se llevó a la casa más de lo que ganó el negocio.");
+  if (sinAnotar > 0)
+    partes.push(
+      `En ${sinAnotar === 1 ? "el primer mes" : `los primeros ${sinAnotar} meses`} los retiros no se anotaban.`,
+    );
+  partes.push(
+    aviso ?? "Ningún mes se llevó a la casa más de lo que ganó el negocio.",
+  );
   return partes.join(" ");
 }
 
@@ -517,18 +596,27 @@ function lecturaCobros(c: Omit<CobrosVista, "lectura">): string {
   if (historia.length === 0) return "Todavía no hay cobros.";
   const desde = nombreMesAnio(historia[0].mes);
   const hasta = nombreMesAnio(historia[historia.length - 1].mes);
-  const pct = c.cumplimiento === null ? "" : `, el ${c.cumplimiento} % de lo que tocaba cobrar`;
+  const pct =
+    c.cumplimiento === null
+      ? ""
+      : `, el ${c.cumplimiento} % de lo que tocaba cobrar`;
   return [
     `Cobros mensuales de ${desde} a ${hasta}: ${montoCorto(c.cobrado)} en total${pct}.`,
     `En los próximos ${MESES_PROYECCION} meses vienen ${montoCorto(c.viene)} si todos pagan a tiempo, de los que ${montoCorto(c.vieneIntereses)} son intereses.`,
   ].join(" ");
 }
 
-function lecturaCartera(tramos: readonly TramoVista[], enLaCalle: number): string {
+function lecturaCartera(
+  tramos: readonly TramoVista[],
+  enLaCalle: number,
+): string {
   const con = tramos.filter((t) => t.creditos > 0);
   if (con.length === 0) return "No hay créditos activos.";
   return `Cartera de ${montoCorto(enLaCalle)} por días de atraso: ${con
-    .map((t) => `${t.label.toLowerCase()}, ${montoCorto(t.saldo)} en ${t.creditos} ${t.creditos === 1 ? "crédito" : "créditos"}`)
+    .map(
+      (t) =>
+        `${t.label.toLowerCase()}, ${montoCorto(t.saldo)} en ${t.creditos} ${t.creditos === 1 ? "crédito" : "créditos"}`,
+    )
     .join("; ")}.`;
 }
 
@@ -548,7 +636,9 @@ export function parseRango(valor: string | string[] | undefined): RangoResumen {
 }
 
 /** Entry point for the page: authenticates, demands `casa_negocio.ver`, loads. */
-export async function obtenerVistaResumen(rango: RangoResumen): Promise<VistaResumen> {
+export async function obtenerVistaResumen(
+  rango: RangoResumen,
+): Promise<VistaResumen> {
   const actor = await requireCapacidad("VER");
   const { prisma } = await import("@/lib/prisma");
   return cargarVistaResumen(prisma, actor, rango);
@@ -579,10 +669,23 @@ export async function cargarVistaResumen(
   const creditoVisible = CREDITO_DEL_MODULO;
   const eventoVisible = EVENTO_DEL_MODULO;
 
-  const [mesModulo, cobros, programadas, pendientes, movimientos, cuentas, castigos, asientos] = await Promise.all([
+  const [
+    mesModulo,
+    cobros,
+    programadas,
+    pendientes,
+    movimientos,
+    cuentas,
+    castigos,
+    asientos,
+  ] = await Promise.all([
     cargarCasaNegocioMes(db, lector, mesActual, ahora),
     db.eventoFinanciero.findMany({
-      where: { ...eventoVisible, estado: { in: [...ESTADOS_COBRADOS] }, fechaPago: { gte: inicioVentana, lt: finActual } },
+      where: {
+        ...eventoVisible,
+        estado: { in: [...ESTADOS_COBRADOS] },
+        fechaPago: { gte: inicioVentana, lt: finActual },
+      },
       select: {
         tipo: true,
         fechaPago: true,
@@ -600,38 +703,82 @@ export async function cargarVistaResumen(
         estado: { not: "CANCELADO_POR_ABONO" },
         fechaProgramada: { gte: inicioVentana, lt: finActual },
       },
-      select: { fechaProgramada: true, capitalProgramado: true, interesProgramado: true },
+      select: {
+        fechaProgramada: true,
+        capitalProgramado: true,
+        interesProgramado: true,
+      },
     }),
     db.eventoFinanciero.findMany({
       where: {
-        AND: [eventoVisible, { credito: { cnCastigos: { none: { revertidoEn: null } } } }],
+        AND: [
+          eventoVisible,
+          { credito: { cnCastigos: { none: { revertidoEn: null } } } },
+        ],
         estado: { in: [...ESTADOS_PENDIENTES] },
         fechaProgramada: { gte: finActual, lt: finProyeccion },
       },
-      select: { fechaProgramada: true, capitalProgramado: true, interesProgramado: true, capitalPagado: true, interesPagado: true },
+      select: {
+        fechaProgramada: true,
+        capitalProgramado: true,
+        interesProgramado: true,
+        capitalPagado: true,
+        interesPagado: true,
+      },
     }),
     db.cnMovimiento.findMany({
-      where: { eliminadoEn: null, fecha: { gte: inicioVentana, lt: finActual } },
-      select: { fecha: true, tipo: true, monto: true, cuentaOrigenId: true, cuentaDestinoId: true, categoriaId: true },
+      where: {
+        eliminadoEn: null,
+        fecha: { gte: inicioVentana, lt: finActual },
+      },
+      select: {
+        fecha: true,
+        tipo: true,
+        monto: true,
+        cuentaOrigenId: true,
+        cuentaDestinoId: true,
+        categoriaId: true,
+      },
     }),
-    db.cnCuenta.findMany({ select: { id: true, tipo: true, saldoInicial: true, fechaSaldoInicial: true } }),
+    db.cnCuenta.findMany({
+      select: {
+        id: true,
+        tipo: true,
+        saldoInicial: true,
+        fechaSaldoInicial: true,
+      },
+    }),
     db.cnCastigoCredito.findMany({
-      where: { revertidoEn: null, credito: creditoVisible, fecha: { gte: inicioVentana, lt: finActual } },
+      where: {
+        revertidoEn: null,
+        credito: creditoVisible,
+        fecha: { gte: inicioVentana, lt: finActual },
+      },
       select: { fecha: true, monto: true },
     }),
     cargarAsientos(db),
   ]);
 
-  const tipoCuenta = new Map<string, TipoCuenta>(cuentas.map((c) => [c.id, c.tipo]));
+  const tipoCuenta = new Map<string, TipoCuenta>(
+    cuentas.map((c) => [c.id, c.tipo]),
+  );
   const ahorros = cuentas.filter((c) => c.tipo === "AHORRO");
   const ahorroFinMes: Record<Mes, number | null> = {};
   for (const mes of ventana(mesActual, nHistoria)) {
     const { inicio, fin } = rangoMes(mes);
-    const abiertas = ahorros.filter((c) => c.fechaSaldoInicial.getTime() < fin.getTime());
+    const abiertas = ahorros.filter(
+      (c) => c.fechaSaldoInicial.getTime() < fin.getTime(),
+    );
     ahorroFinMes[mes] =
       abiertas.length === 0
         ? null
-        : aPesos(abiertas.reduce((s, c) => s + aCentavos(resumirSaldo(c, asientos, inicio, fin).saldoFin), 0));
+        : aPesos(
+            abiertas.reduce(
+              (s, c) =>
+                s + aCentavos(resumirSaldo(c, asientos, inicio, fin).saldoFin),
+              0,
+            ),
+          );
   }
 
   return construirVistaResumen({
@@ -648,8 +795,12 @@ export async function cargarVistaResumen(
       categoriaId: m.categoriaId,
       tipo: m.tipo,
       monto: m.monto,
-      tipoOrigen: m.cuentaOrigenId ? (tipoCuenta.get(m.cuentaOrigenId) ?? null) : null,
-      tipoDestino: m.cuentaDestinoId ? (tipoCuenta.get(m.cuentaDestinoId) ?? null) : null,
+      tipoOrigen: m.cuentaOrigenId
+        ? (tipoCuenta.get(m.cuentaOrigenId) ?? null)
+        : null,
+      tipoDestino: m.cuentaDestinoId
+        ? (tipoCuenta.get(m.cuentaDestinoId) ?? null)
+        : null,
     })),
     castigos: castigos.map((c) => ({ mes: mesClave(c.fecha), monto: c.monto })),
     ahorroFinMes,

@@ -40,7 +40,12 @@ import type { ModuleHeaderProps } from "@/components/casa-negocio/header/module-
 import type { CasaNegocioTab } from "@/components/casa-negocio/header/tabs";
 
 import { obtenerCasaNegocioMes } from "./queries";
-import { aplanarConsulta, construirEncabezado, resolverMes, type ConsultaPagina } from "./vista-encabezado";
+import {
+  aplanarConsulta,
+  construirEncabezado,
+  resolverMes,
+  type ConsultaPagina,
+} from "./vista-encabezado";
 import { evaluarMes, type MesEvaluado } from "./vista-mes";
 
 export { hrefPestana } from "./vista-encabezado";
@@ -71,7 +76,9 @@ const cargarMes = cache(async (mesPedido: string | undefined) => {
 });
 
 /** The active month of a tab, its data and the engine's results. */
-export async function cargarVistaMes(searchParams: PaginaModuloProps["searchParams"]): Promise<VistaMes> {
+export async function cargarVistaMes(
+  searchParams: PaginaModuloProps["searchParams"],
+): Promise<VistaMes> {
   const consulta = aplanarConsulta(await searchParams);
   const { datos, evaluado } = await cargarMes(consulta.mes);
   const capacidades = new Set(datos.usuario.capacidades);
@@ -82,13 +89,30 @@ export async function cargarVistaMes(searchParams: PaginaModuloProps["searchPara
     calculo: evaluado.calculo,
     avisos: evaluado.avisos,
     evaluado,
-    puede: { anotar: capacidades.has("ANOTAR"), contar: capacidades.has("CONTAR"), configurar: capacidades.has("CONFIGURAR") },
+    puede: {
+      anotar: capacidades.has("ANOTAR"),
+      contar: capacidades.has("CONTAR"),
+      configurar: capacidades.has("CONFIGURAR"),
+    },
     consulta,
   };
 }
 
 /** The common header of a tab, with «Anotar» wired to its Server Action. */
-export function encabezadoModulo(vista: VistaMes, tab: CasaNegocioTab): ModuleHeaderProps {
-  const header = construirEncabezado({ datos: vista.datos, evaluado: vista.evaluado, tab, consulta: vista.consulta });
-  return header.quickEntry ? { ...header, quickEntry: { ...header.quickEntry, action: anotarMovimientoAction } } : header;
+export function encabezadoModulo(
+  vista: VistaMes,
+  tab: CasaNegocioTab,
+): ModuleHeaderProps {
+  const header = construirEncabezado({
+    datos: vista.datos,
+    evaluado: vista.evaluado,
+    tab,
+    consulta: vista.consulta,
+  });
+  return header.quickEntry
+    ? {
+        ...header,
+        quickEntry: { ...header.quickEntry, action: anotarMovimientoAction },
+      }
+    : header;
 }

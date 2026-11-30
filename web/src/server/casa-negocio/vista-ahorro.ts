@@ -31,10 +31,20 @@ import {
   type CierreMesInput,
 } from "@/features/casa-negocio/domain";
 import { fechaClave, mesClave, parseMes } from "@/features/casa-negocio/mes";
-import type { CasaNegocioMes, CuentaMes, FechaDia, Mes } from "@/features/casa-negocio/types";
+import type {
+  CasaNegocioMes,
+  CuentaMes,
+  FechaDia,
+  Mes,
+} from "@/features/casa-negocio/types";
 import { entityId, moneyInput, parseInput } from "@/server/validation/input";
 
-import { configAvisosSolo, estadoAvisosNeutro, nivelVista, type AvisoVista } from "./vista-arqueo";
+import {
+  configAvisosSolo,
+  estadoAvisosNeutro,
+  nivelVista,
+  type AvisoVista,
+} from "./vista-arqueo";
 
 // ---------------------------------------------------------------------------
 // Cierre keys
@@ -152,12 +162,22 @@ function etiquetaMes(mes: Mes): string {
  */
 export function sobranteCasa(data: CasaNegocioMes): number {
   const suma = (tipo: string) =>
-    data.movimientos.filter((m) => m.tipo === tipo).reduce((total, m) => total + Math.round(m.monto), 0);
+    data.movimientos
+      .filter((m) => m.tipo === tipo)
+      .reduce((total, m) => total + Math.round(m.monto), 0);
   const fijosSinPagar = data.categorias
     .filter((c) => c.clase === "FIJO" && c.activa && c.venceEnMes)
-    .reduce((total, c) => total + Math.max(0, Math.round(c.monto ?? 0) - Math.round(c.gastadoMes)), 0);
+    .reduce(
+      (total, c) =>
+        total +
+        Math.max(0, Math.round(c.monto ?? 0) - Math.round(c.gastadoMes)),
+      0,
+    );
   const casa = calcularCuentasCasa({
-    ingresos: { retirosRecibidos: suma("RETIRO_CASA"), ingresosExtra: suma("INGRESO_CASA") },
+    ingresos: {
+      retirosRecibidos: suma("RETIRO_CASA"),
+      ingresosExtra: suma("INGRESO_CASA"),
+    },
     fijos: suma("GASTO_FIJO"),
     variables: suma("GASTO_VARIABLE"),
     fijosSinPagar,
@@ -171,7 +191,9 @@ export function construirVistaAhorro(
   cierres: readonly CierreAhorroRegistro[],
 ): VistaAhorro {
   const puedeConfigurar = data.usuario.capacidades.includes("CONFIGURAR");
-  const cuentaAhorro = data.cuentas.find((c) => c.id === data.configuracion.cuentaAhorroId && !c.archivada);
+  const cuentaAhorro = data.cuentas.find(
+    (c) => c.id === data.configuracion.cuentaAhorroId && !c.archivada,
+  );
   if (!cuentaAhorro) return { estado: "SIN_CUENTA", puedeConfigurar };
 
   // Balance at the end of the month looked at (today's, for the current month).
@@ -181,7 +203,8 @@ export function construirVistaAhorro(
     metaMonto && metaMonto > 0
       ? {
           monto: Math.round(metaMonto),
-          porcentaje: porcentajeEntero(Math.max(0, saldo), Math.round(metaMonto)) ?? 0,
+          porcentaje:
+            porcentajeEntero(Math.max(0, saldo), Math.round(metaMonto)) ?? 0,
           falta: Math.max(0, Math.round(metaMonto) - saldo),
         }
       : null;
@@ -192,16 +215,38 @@ export function construirVistaAhorro(
   const hechoMes = vivos.filter((c) => c.mes === data.mes);
   const hecho =
     hechoMes.length > 0
-      ? { monto: hechoMes.reduce((t, c) => t + Math.round(c.monto), 0), fecha: hechoMes[hechoMes.length - 1].fecha }
+      ? {
+          monto: hechoMes.reduce((t, c) => t + Math.round(c.monto), 0),
+          fecha: hechoMes[hechoMes.length - 1].fecha,
+        }
       : null;
   const origenes: OrigenCierre[] = data.cuentas
-    .filter((c: CuentaMes) => c.grupo === "CASA" && !c.archivada && c.tipo !== "AHORRO" && c.id !== cuentaAhorro.id)
-    .map((c) => ({ id: c.id, nombre: c.nombre, saldo: Math.round(c.saldoActual) }));
-  const origenId = [...origenes].sort((a, b) => b.saldo - a.saldo)[0]?.id ?? null;
+    .filter(
+      (c: CuentaMes) =>
+        c.grupo === "CASA" &&
+        !c.archivada &&
+        c.tipo !== "AHORRO" &&
+        c.id !== cuentaAhorro.id,
+    )
+    .map((c) => ({
+      id: c.id,
+      nombre: c.nombre,
+      saldo: Math.round(c.saldoActual),
+    }));
+  const origenId =
+    [...origenes].sort((a, b) => b.saldo - a.saldo)[0]?.id ?? null;
   const sobrante = data.mes > mesActual ? 0 : sobranteCasa(data);
   const propuesto = Math.max(0, sobrante);
   const estado: EstadoCierre =
-    data.mes > mesActual ? "FUTURO" : hecho ? "HECHO" : propuesto <= 0 ? "NADA" : origenId ? "PENDIENTE" : "SIN_ORIGEN";
+    data.mes > mesActual
+      ? "FUTURO"
+      : hecho
+        ? "HECHO"
+        : propuesto <= 0
+          ? "NADA"
+          : origenId
+            ? "PENDIENTE"
+            : "SIN_ORIGEN";
 
   const cierre: CierreVista = {
     mes: data.mes,
@@ -218,21 +263,40 @@ export function construirVistaAhorro(
   // Bars: what went into savings each month. Cierre transfers count for the
   // month they closed, not the day they were made; every other deposit by date.
   const barras: BarraAhorro[] = data.historial.map((h) => {
-    const cierresConFecha = vivos.filter((c) => c.fecha.slice(0, 7) === h.mes).reduce((t, c) => t + c.monto, 0);
-    const cierresDelMes = vivos.filter((c) => c.mes === h.mes).reduce((t, c) => t + c.monto, 0);
-    const real = Math.max(0, Math.round(h.depositosAhorro - cierresConFecha + cierresDelMes));
+    const cierresConFecha = vivos
+      .filter((c) => c.fecha.slice(0, 7) === h.mes)
+      .reduce((t, c) => t + c.monto, 0);
+    const cierresDelMes = vivos
+      .filter((c) => c.mes === h.mes)
+      .reduce((t, c) => t + c.monto, 0);
+    const real = Math.max(
+      0,
+      Math.round(h.depositosAhorro - cierresConFecha + cierresDelMes),
+    );
     const pendiente = h.mes === data.mes && estado === "PENDIENTE";
     const valor = pendiente ? real + propuesto : real;
-    return { mes: h.mes, etiqueta: etiquetaMes(h.mes), valor, texto: textoBarra(valor), pendiente };
+    return {
+      mes: h.mes,
+      etiqueta: etiquetaMes(h.mes),
+      valor,
+      texto: textoBarra(valor),
+      pendiente,
+    };
   });
 
   // Aviso 10: the month already ended and its sobrante is not in savings.
   const cierreAnterior: CierreMesInput | null =
-    data.mes < mesActual ? { mes: data.mes, sobrante, pasadoAlAhorro: hecho?.monto ?? 0 } : null;
+    data.mes < mesActual
+      ? { mes: data.mes, sobrante, pasadoAlAhorro: hecho?.monto ?? 0 }
+      : null;
   const avisos = evaluarAvisos(
     { ...estadoAvisosNeutro(data.mes, data.hoy), cierreAnterior },
     configAvisosSolo(data.configuracion.reglas, ["CIERRE_SIN_AHORRO"]),
-  ).map((a) => ({ nivel: nivelVista(a.nivel), texto: a.texto, elemento: a.elemento }));
+  ).map((a) => ({
+    nivel: nivelVista(a.nivel),
+    texto: a.texto,
+    elemento: a.elemento,
+  }));
 
   return {
     estado: "LISTO",
@@ -254,23 +318,52 @@ type MovimientosCierre = {
   cnMovimiento: {
     findMany(args: {
       where: { idempotencyKey: { startsWith: string } };
-      select: { id: true; idempotencyKey: true; fecha: true; monto: true; eliminadoEn: true };
+      select: {
+        id: true;
+        idempotencyKey: true;
+        fecha: true;
+        monto: true;
+        eliminadoEn: true;
+      };
     }): Promise<
-      { id: string; idempotencyKey: string | null; fecha: Date; monto: { toString(): string }; eliminadoEn: Date | null }[]
+      {
+        id: string;
+        idempotencyKey: string | null;
+        fecha: Date;
+        monto: { toString(): string };
+        eliminadoEn: Date | null;
+      }[]
     >;
   };
 };
 
 /** Every cierre movement whose key starts with `prefijo` (all months by default). */
-export async function leerCierresAhorro(db: MovimientosCierre, prefijo = PREFIJO_CIERRE): Promise<CierreAhorroRegistro[]> {
+export async function leerCierresAhorro(
+  db: MovimientosCierre,
+  prefijo = PREFIJO_CIERRE,
+): Promise<CierreAhorroRegistro[]> {
   const rows = await db.cnMovimiento.findMany({
     where: { idempotencyKey: { startsWith: prefijo } },
-    select: { id: true, idempotencyKey: true, fecha: true, monto: true, eliminadoEn: true },
+    select: {
+      id: true,
+      idempotencyKey: true,
+      fecha: true,
+      monto: true,
+      eliminadoEn: true,
+    },
   });
   return rows.flatMap((r) => {
     const mes = mesDeClaveCierre(r.idempotencyKey);
     if (!mes) return [];
-    return [{ movimientoId: r.id, mes, fecha: fechaClave(r.fecha), monto: Number(r.monto.toString()), anulado: r.eliminadoEn !== null }];
+    return [
+      {
+        movimientoId: r.id,
+        mes,
+        fecha: fechaClave(r.fecha),
+        monto: Number(r.monto.toString()),
+        anulado: r.eliminadoEn !== null,
+      },
+    ];
   });
 }
 
@@ -284,12 +377,17 @@ export async function obtenerCierresAhorro(): Promise<CierreAhorroRegistro[]> {
 const mesSchema = z
   .string({ error: "Falta el mes." })
   .trim()
-  .refine((v) => parseMes(v) !== null, { error: "El mes no es válido (AAAA-MM)." });
+  .refine((v) => parseMes(v) !== null, {
+    error: "El mes no es válido (AAAA-MM).",
+  });
 
 export const pasarCierreSchema = z.object({
   mes: mesSchema,
   cuentaOrigenId: entityId("la cuenta de origen"),
-  monto: moneyInput({ required: "Falta el monto.", invalid: "El monto debe ser mayor que cero." }),
+  monto: moneyInput({
+    required: "Falta el monto.",
+    invalid: "El monto debe ser mayor que cero.",
+  }),
 });
 
 export interface ResultadoCierre {
@@ -340,26 +438,65 @@ function dependencias() {
  * input, then the once-per-month check; the transfer itself is the phase-1
  * `pasarAlAhorro`, which validates the accounts, audits and enforces the key.
  */
-export async function pasarCierreAlAhorro(raw: unknown, ahora: Date = new Date()): Promise<ResultadoCierre> {
-  const { requireCapacidad, prisma, pasarAlAhorro, cargarAsientos, saldosActuales, CasaNegocioReglaError } = await dependencias();
+export async function pasarCierreAlAhorro(
+  raw: unknown,
+  ahora: Date = new Date(),
+): Promise<ResultadoCierre> {
+  const {
+    requireCapacidad,
+    prisma,
+    pasarAlAhorro,
+    cargarAsientos,
+    saldosActuales,
+    CasaNegocioReglaError,
+  } = await dependencias();
   await requireCapacidad("ANOTAR");
   const { mes, cuentaOrigenId, monto } = parseInput(pasarCierreSchema, raw);
-  if (mes > mesClave(ahora)) throw new CasaNegocioReglaError("Ese mes todavía no empieza.");
+  if (mes > mesClave(ahora))
+    throw new CasaNegocioReglaError("Ese mes todavía no empieza.");
 
-  const intentos = await leerCierresAhorro(prisma as unknown as MovimientosCierre, prefijoCierre(mes));
+  const intentos = await leerCierresAhorro(
+    prisma as unknown as MovimientosCierre,
+    prefijoCierre(mes),
+  );
   const vivo = intentos.find((c) => !c.anulado);
-  if (vivo) return { movimientoId: vivo.movimientoId, repetido: true, monto: vivo.monto };
+  if (vivo)
+    return {
+      movimientoId: vivo.movimientoId,
+      repetido: true,
+      monto: vivo.monto,
+    };
 
   // The money must be there: a cierre never leaves the household account below zero.
   const origen = await prisma.cnCuenta.findUnique({
     where: { id: cuentaOrigenId },
-    select: { id: true, nombre: true, grupo: true, saldoInicial: true, fechaSaldoInicial: true },
+    select: {
+      id: true,
+      nombre: true,
+      grupo: true,
+      saldoInicial: true,
+      fechaSaldoInicial: true,
+    },
   });
-  if (!origen) throw new CasaNegocioReglaError("La cuenta de origen no existe.", "cuentaOrigenId");
-  if (origen.grupo !== "CASA") throw new CasaNegocioReglaError("El cierre sale de una cuenta de la casa.", "cuentaOrigenId");
-  const saldo = saldosActuales([origen], await cargarAsientos(prisma, [origen.id])).get(origen.id) ?? 0;
+  if (!origen)
+    throw new CasaNegocioReglaError(
+      "La cuenta de origen no existe.",
+      "cuentaOrigenId",
+    );
+  if (origen.grupo !== "CASA")
+    throw new CasaNegocioReglaError(
+      "El cierre sale de una cuenta de la casa.",
+      "cuentaOrigenId",
+    );
+  const saldo =
+    saldosActuales([origen], await cargarAsientos(prisma, [origen.id])).get(
+      origen.id,
+    ) ?? 0;
   if (monto > saldo) {
-    throw new CasaNegocioReglaError(`${origen.nombre} no tiene ese monto; hoy tiene ${Math.round(saldo).toLocaleString("es-CO")}.`, "monto");
+    throw new CasaNegocioReglaError(
+      `${origen.nombre} no tiene ese monto; hoy tiene ${Math.round(saldo).toLocaleString("es-CO")}.`,
+      "monto",
+    );
   }
 
   const resultado = await pasarAlAhorro({
@@ -369,5 +506,9 @@ export async function pasarCierreAlAhorro(raw: unknown, ahora: Date = new Date()
     fecha: fechaClave(ahora),
     nota: `Cierre de ${nombreMes(mes)}`,
   });
-  return { movimientoId: resultado.movimientoId, repetido: resultado.repetido, monto };
+  return {
+    movimientoId: resultado.movimientoId,
+    repetido: resultado.repetido,
+    monto,
+  };
 }

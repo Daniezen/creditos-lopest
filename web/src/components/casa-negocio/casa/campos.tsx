@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 
 import { cnFormRecipes } from "@/design-system/recipes/casa-negocio-libros";
 import type { FieldErrors } from "@/server/validation/input";
@@ -18,7 +25,11 @@ import { formatearMonto, normalizarPegado } from "./formas";
 interface CampoProps {
   label: string;
   error?: string;
-  children: (props: { id: string; "aria-invalid"?: true; "aria-describedby"?: string }) => React.ReactNode;
+  children: (props: {
+    id: string;
+    "aria-invalid"?: true;
+    "aria-describedby"?: string;
+  }) => React.ReactNode;
 }
 
 /** A labelled control; the error is tied to it with `aria-describedby`. */
@@ -28,7 +39,12 @@ export function Campo({ label, error, children }: CampoProps) {
   return (
     <div className={cnFormRecipes.field}>
       <label htmlFor={id}>{label}</label>
-      {children({ id, ...(error ? { "aria-invalid": true as const, "aria-describedby": errorId } : {}) })}
+      {children({
+        id,
+        ...(error
+          ? { "aria-invalid": true as const, "aria-describedby": errorId }
+          : {}),
+      })}
       {error ? (
         <span id={errorId} className={cnFormRecipes.fieldError}>
           {error}
@@ -73,7 +89,10 @@ export function CampoMonto({
             // taken as one peso with decimals. A paste into the middle of
             // a typed value keeps the browser's insertion and the typing rule.
             const campo = e.currentTarget;
-            const todo = campo.value === "" || (campo.selectionStart === 0 && campo.selectionEnd === campo.value.length);
+            const todo =
+              campo.value === "" ||
+              (campo.selectionStart === 0 &&
+                campo.selectionEnd === campo.value.length);
             if (!todo) return;
             e.preventDefault();
             onChange(normalizarPegado(e.clipboardData.getData("text")));
@@ -87,6 +106,21 @@ export function CampoMonto({
 export interface Opcion {
   value: string;
   label: string;
+  /** Options sharing a `grupo` are drawn together under it (`<optgroup>`), in first-seen order. */
+  grupo?: string;
+}
+
+/** Options split into their `grupo`s, keeping the order each group first appears. */
+function enGrupos(
+  opciones: readonly Opcion[],
+): { grupo: string | undefined; opciones: Opcion[] }[] {
+  const grupos: { grupo: string | undefined; opciones: Opcion[] }[] = [];
+  for (const o of opciones) {
+    const g = grupos.find((x) => x.grupo === o.grupo);
+    if (g) g.opciones.push(o);
+    else grupos.push({ grupo: o.grupo, opciones: [o] });
+  }
+  return grupos;
 }
 
 export function CampoSelect({
@@ -112,13 +146,29 @@ export function CampoSelect({
   return (
     <Campo label={label} error={error}>
       {(props) => (
-        <select {...props} name={name} className={cnFormRecipes.control} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+        <select
+          {...props}
+          name={name}
+          className={cnFormRecipes.control}
+          value={value}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.value)}
+        >
           {vacio !== undefined ? <option value="">{vacio}</option> : null}
-          {opciones.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
+          {enGrupos(opciones).map(({ grupo, opciones: del }) => {
+            const items = del.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ));
+            return grupo ? (
+              <optgroup key={grupo} label={grupo}>
+                {items}
+              </optgroup>
+            ) : (
+              items
+            );
+          })}
         </select>
       )}
     </Campo>
@@ -222,7 +272,12 @@ export interface EstadoEnvio {
   serie: number;
 }
 
-const SIN_ESTADO: EstadoEnvio = { mensaje: null, ok: false, campos: {}, serie: 0 };
+const SIN_ESTADO: EstadoEnvio = {
+  mensaje: null,
+  ok: false,
+  campos: {},
+  serie: 0,
+};
 
 /**
  * Focuses the first control the server marked (`aria-invalid="true"`, set
@@ -230,7 +285,9 @@ const SIN_ESTADO: EstadoEnvio = { mensaje: null, ok: false, campos: {}, serie: 0
  * person reads the form. Returns whether one was found. Typed against the
  * two DOM methods it needs so tests can pass a stand-in.
  */
-export function enfocarPrimerError(raiz: Pick<ParentNode, "querySelector"> | null): boolean {
+export function enfocarPrimerError(
+  raiz: Pick<ParentNode, "querySelector"> | null,
+): boolean {
   const campo = raiz?.querySelector<HTMLElement>('[aria-invalid="true"]');
   if (!campo) return false;
   campo.focus();
@@ -258,11 +315,15 @@ export function useEnvio<T>() {
   // The typed values are untouched (only a success clears the form).
   useEffect(() => {
     if (estado.serie === 0 || estado.ok) return;
-    if (Object.values(estado.campos).some(Boolean)) enfocarPrimerError(formRef.current);
+    if (Object.values(estado.campos).some(Boolean))
+      enfocarPrimerError(formRef.current);
   }, [estado]);
 
   const enviar = useCallback(
-    (accion: (operationKey: string) => Promise<ResultadoAccion<T>>, alExito?: (datos: T) => void) => {
+    (
+      accion: (operationKey: string) => Promise<ResultadoAccion<T>>,
+      alExito?: (datos: T) => void,
+    ) => {
       if (enVuelo.current) return;
       enVuelo.current = true;
       if (!clave.current) clave.current = nuevaClave();
@@ -272,13 +333,28 @@ export function useEnvio<T>() {
           const r = await accion(operationKey);
           if (r.ok) {
             clave.current = "";
-            setEstado((e) => ({ mensaje: r.mensaje, ok: true, campos: {}, serie: e.serie + 1 }));
+            setEstado((e) => ({
+              mensaje: r.mensaje,
+              ok: true,
+              campos: {},
+              serie: e.serie + 1,
+            }));
             alExito?.(r.datos);
           } else {
-            setEstado((e) => ({ mensaje: r.mensaje, ok: false, campos: r.campos, serie: e.serie + 1 }));
+            setEstado((e) => ({
+              mensaje: r.mensaje,
+              ok: false,
+              campos: r.campos,
+              serie: e.serie + 1,
+            }));
           }
         } catch {
-          setEstado((e) => ({ mensaje: "No se pudo conectar. Inténtalo de nuevo.", ok: false, campos: {}, serie: e.serie + 1 }));
+          setEstado((e) => ({
+            mensaje: "No se pudo conectar. Inténtalo de nuevo.",
+            ok: false,
+            campos: {},
+            serie: e.serie + 1,
+          }));
         } finally {
           enVuelo.current = false;
         }
@@ -288,10 +364,19 @@ export function useEnvio<T>() {
   );
 
   const limpiarCampo = useCallback((campo: string) => {
-    setEstado((e) => (e.campos[campo] ? { ...e, campos: { ...e.campos, [campo]: "" } } : e));
+    setEstado((e) =>
+      e.campos[campo] ? { ...e, campos: { ...e.campos, [campo]: "" } } : e,
+    );
   }, []);
 
-  return { pendiente, estado, enviar, limpiarCampo, formRef, reiniciar: () => setEstado(SIN_ESTADO) };
+  return {
+    pendiente,
+    estado,
+    enviar,
+    limpiarCampo,
+    formRef,
+    reiniciar: () => setEstado(SIN_ESTADO),
+  };
 }
 
 /**
@@ -305,10 +390,16 @@ export function EstadoLinea({ estado }: { estado: EstadoEnvio }) {
   const error = !estado.ok && estado.mensaje ? estado.mensaje : "";
   return (
     <>
-      <span role="status" className={estado.ok ? cnFormRecipes.status : "sr-only"}>
+      <span
+        role="status"
+        className={estado.ok ? cnFormRecipes.status : "sr-only"}
+      >
         {estado.ok ? (estado.mensaje ?? "") : ""}
       </span>
-      <span role="alert" className={error ? cnFormRecipes.statusError : "sr-only"}>
+      <span
+        role="alert"
+        className={error ? cnFormRecipes.statusError : "sr-only"}
+      >
         {error ? <span className="sr-only">Error: </span> : null}
         {error}
       </span>

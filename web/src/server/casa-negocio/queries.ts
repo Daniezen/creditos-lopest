@@ -19,7 +19,14 @@
 import type { CnCapacidad, Prisma, PrismaClient } from "@prisma/client";
 
 import { calcularSaldoCapitalActual } from "@/features/creditos/current-capital-balance";
-import { fechaClave, mesClave, parseMes, rangoMes, sumarMeses, diasEntre } from "@/features/casa-negocio/mes";
+import {
+  fechaClave,
+  mesClave,
+  parseMes,
+  rangoMes,
+  sumarMeses,
+  diasEntre,
+} from "@/features/casa-negocio/mes";
 import { CAPACIDADES, CODIGOS_AVISO } from "@/features/casa-negocio/schemas";
 import type {
   ArqueoRegistro,
@@ -40,8 +47,13 @@ import type {
 import type { CurrentUserScope } from "@/server/auth/scope";
 
 import { CREDITO_DEL_MODULO, EVENTO_DEL_MODULO } from "./alcance";
-import { TRAMOS, categoriaDelMes, construirHistorial, tramoDe } from "./agregados";
-import { requireCapacidad } from "./capacidades";
+import {
+  TRAMOS,
+  categoriaDelMes,
+  construirHistorial,
+  tramoDe,
+} from "./agregados";
+import { esAdministrador, requireCapacidad } from "./capacidades";
 import { aCentavos, aPesos, sumar } from "./dinero";
 import { CasaNegocioReglaError } from "./errors";
 import { cargarAsientos, desgloseCobro, resumirSaldo } from "./saldos";
@@ -77,14 +89,19 @@ interface CreditoRef {
 }
 
 function duenoDe(credito: CreditoRef, lector: CurrentUserScope): DuenoCredito {
-  return { dueno: credito.ownerUser, esPropio: credito.ownerUserId === lector.id };
+  return {
+    dueno: credito.ownerUser,
+    esPropio: credito.ownerUserId === lector.id,
+  };
 }
 
 /**
  * Entry point for Server Components: authenticates, demands
  * `casa_negocio.ver` and loads the month. `mes` is `YYYY-MM`.
  */
-export async function obtenerCasaNegocioMes(mes: string): Promise<CasaNegocioMes> {
+export async function obtenerCasaNegocioMes(
+  mes: string,
+): Promise<CasaNegocioMes> {
   const actor = await requireCapacidad("VER");
   const { prisma } = await import("@/lib/prisma");
   return cargarCasaNegocioMes(prisma, actor, mes);
@@ -101,24 +118,36 @@ export async function cargarCasaNegocioMes(
   mes: string,
   ahora: Date = new Date(),
 ): Promise<CasaNegocioMes> {
-  if (!parseMes(mes)) throw new CasaNegocioReglaError("El mes no es válido (AAAA-MM).");
+  if (!parseMes(mes))
+    throw new CasaNegocioReglaError("El mes no es válido (AAAA-MM).");
 
   const hoy = fechaClave(ahora);
   const { inicio, fin } = rangoMes(mes);
   const inicioHistorial = rangoMes(sumarMeses(mes, -11)).inicio;
   const finProyeccion = rangoMes(sumarMeses(mes, MESES_PROYECCION - 1)).fin;
 
-  const cuentasRows = await db.cnCuenta.findMany({ orderBy: [{ grupo: "asc" }, { orden: "asc" }, { nombre: "asc" }] });
+  const cuentasRows = await db.cnCuenta.findMany({
+    orderBy: [{ grupo: "asc" }, { orden: "asc" }, { nombre: "asc" }],
+  });
 
   // Automatic movements become assignable from the first business account's
   // opening date (spec: what came before 1-dic stays "sin cuenta").
-  const aperturasNegocio = cuentasRows.filter((c) => c.grupo === "NEGOCIO").map((c) => c.fechaSaldoInicial.getTime());
-  const inicioNegocio = aperturasNegocio.length > 0 ? new Date(Math.min(...aperturasNegocio)) : null;
+  const aperturasNegocio = cuentasRows
+    .filter((c) => c.grupo === "NEGOCIO")
+    .map((c) => c.fechaSaldoInicial.getTime());
+  const inicioNegocio =
+    aperturasNegocio.length > 0
+      ? new Date(Math.min(...aperturasNegocio))
+      : null;
   const aperturas = cuentasRows.map((c) => c.fechaSaldoInicial.getTime());
-  const inicioModulo = aperturas.length > 0 ? fechaClave(new Date(Math.min(...aperturas))) : null;
+  const inicioModulo =
+    aperturas.length > 0 ? fechaClave(new Date(Math.min(...aperturas))) : null;
   const inicioAutomaticos =
-    inicioNegocio && inicioNegocio.getTime() < inicioHistorial.getTime() ? inicioNegocio : inicioHistorial;
-  const esAsignable = (fecha: Date) => inicioNegocio !== null && fecha.getTime() >= inicioNegocio.getTime();
+    inicioNegocio && inicioNegocio.getTime() < inicioHistorial.getTime()
+      ? inicioNegocio
+      : inicioHistorial;
+  const esAsignable = (fecha: Date) =>
+    inicioNegocio !== null && fecha.getTime() >= inicioNegocio.getTime();
 
   // Module-wide loan scope, not the owner scope of Créditos (see alcance.ts).
   const creditoVisible = CREDITO_DEL_MODULO;
@@ -147,7 +176,11 @@ export async function cargarCasaNegocioMes(
       orderBy: [{ fecha: "asc" }, { creadoEn: "asc" }],
     }),
     db.eventoFinanciero.findMany({
-      where: { ...eventoVisible, estado: "PAGADO", fechaPago: { gte: inicioAutomaticos } },
+      where: {
+        ...eventoVisible,
+        estado: "PAGADO",
+        fechaPago: { gte: inicioAutomaticos },
+      },
       orderBy: [{ fechaPago: "asc" }, { creadoEn: "asc" }],
       select: {
         id: true,
@@ -170,12 +203,17 @@ export async function cargarCasaNegocioMes(
         ...CREDITO_REF,
         monto: true,
         fechaPrestamo: true,
-        cnAsignacionDesembolso: { select: { cuentaId: true, actualizadoEn: true } },
+        cnAsignacionDesembolso: {
+          select: { cuentaId: true, actualizadoEn: true },
+        },
       },
     }),
     db.eventoFinanciero.findMany({
       where: {
-        AND: [eventoVisible, { credito: { cnCastigos: { none: { revertidoEn: null } } } }],
+        AND: [
+          eventoVisible,
+          { credito: { cnCastigos: { none: { revertidoEn: null } } } },
+        ],
         tipo: "CUOTA_PROGRAMADA",
         estado: { in: [...ESTADOS_POR_COBRAR] },
         fechaProgramada: { lt: finProyeccion },
@@ -201,7 +239,13 @@ export async function cargarCasaNegocioMes(
         estado: { not: "CANCELADO_POR_ABONO" },
         fechaProgramada: { gte: inicio, lt: fin },
       },
-      select: { estado: true, valorProgramado: true, capitalProgramado: true, interesProgramado: true, montoPagado: true },
+      select: {
+        estado: true,
+        valorProgramado: true,
+        capitalProgramado: true,
+        interesProgramado: true,
+        montoPagado: true,
+      },
     }),
     db.credito.findMany({
       where: { ...creditoVisible, estado: "ACTIVO" },
@@ -226,13 +270,19 @@ export async function cargarCasaNegocioMes(
         },
       },
     }),
-    db.cnCategoriaGasto.findMany({ orderBy: [{ clase: "asc" }, { orden: "asc" }, { nombre: "asc" }] }),
+    db.cnCategoriaGasto.findMany({
+      orderBy: [{ clase: "asc" }, { orden: "asc" }, { nombre: "asc" }],
+    }),
     db.cnCastigoCredito.findMany({
       where: { revertidoEn: null, credito: creditoVisible },
       orderBy: { fecha: "asc" },
       include: { credito: { select: CREDITO_REF } },
     }),
-    db.cnArqueo.findMany({ orderBy: { fecha: "desc" }, take: ARQUEOS_RECIENTES, include: { detalles: true } }),
+    db.cnArqueo.findMany({
+      orderBy: { fecha: "desc" },
+      take: ARQUEOS_RECIENTES,
+      include: { detalles: true },
+    }),
     db.$queryRaw<{ cuentaId: string; fecha: Date }[]>`
       SELECT d."cuentaId", MAX(a."fecha") AS "fecha"
         FROM "cn_arqueo_detalles" d
@@ -244,7 +294,12 @@ export async function cargarCasaNegocioMes(
       ? db.user.findMany({
           where: { activo: true },
           orderBy: { nombre: "asc" },
-          select: { id: true, nombre: true, cnPermisos: { select: { capacidad: true } } },
+          select: {
+            id: true,
+            nombre: true,
+            cnPermisos: { select: { capacidad: true } },
+            roles: { select: { role: { select: { code: true } } } },
+          },
         })
       : Promise.resolve(null),
   ]);
@@ -254,14 +309,18 @@ export async function cargarCasaNegocioMes(
   for (const m of movimientosRows) idsPersonas.add(m.accionPor);
   for (const a of arqueosRows) idsPersonas.add(a.accionPor);
   const personas = new Map<string, PersonaRef>(
-    (await db.user.findMany({ where: { id: { in: [...idsPersonas] } }, select: { id: true, nombre: true } })).map((u) => [
-      u.id,
-      u,
-    ]),
+    (
+      await db.user.findMany({
+        where: { id: { in: [...idsPersonas] } },
+        select: { id: true, nombre: true },
+      })
+    ).map((u) => [u.id, u]),
   );
 
   // --- Accounts --------------------------------------------------------------
-  const ultimoArqueoPorCuenta = new Map(ultimosArqueos.map((r) => [r.cuentaId, r.fecha]));
+  const ultimoArqueoPorCuenta = new Map(
+    ultimosArqueos.map((r) => [r.cuentaId, r.fecha]),
+  );
   const cuentas: CuentaMes[] = cuentasRows.map((c) => {
     const resumen = resumirSaldo(c, asientos, inicio, fin);
     return {
@@ -285,9 +344,12 @@ export async function cargarCasaNegocioMes(
   const tipoCuenta = new Map(cuentasRows.map((c) => [c.id, c.tipo]));
 
   // --- Manual movements ------------------------------------------------------
-  const enMes = (fecha: Date) => fecha.getTime() >= inicio.getTime() && fecha.getTime() < fin.getTime();
+  const enMes = (fecha: Date) =>
+    fecha.getTime() >= inicio.getTime() && fecha.getTime() < fin.getTime();
   const movimientosMesRows = movimientosRows.filter((m) => enMes(m.fecha));
-  const aMovimiento = (m: (typeof movimientosRows)[number]): MovimientoManual => ({
+  const aMovimiento = (
+    m: (typeof movimientosRows)[number],
+  ): MovimientoManual => ({
     id: m.id,
     tipo: m.tipo,
     fecha: fechaClave(m.fecha),
@@ -333,7 +395,8 @@ export async function cargarCasaNegocioMes(
       fecha: fechaClave(c.fechaPrestamo),
       monto: aPesos(aCentavos(c.monto)),
       cuentaId: c.cnAsignacionDesembolso?.cuentaId ?? null,
-      asignacionVersion: c.cnAsignacionDesembolso?.actualizadoEn.toISOString() ?? null,
+      asignacionVersion:
+        c.cnAsignacionDesembolso?.actualizadoEn.toISOString() ?? null,
       asignable: esAsignable(c.fechaPrestamo),
     };
     return { desembolso, fecha: c.fechaPrestamo };
@@ -343,7 +406,10 @@ export async function cargarCasaNegocioMes(
   const pendientes = pendientesRows.map((e) => {
     const fechaProgramada = fechaClave(e.fechaProgramada);
     const vencida = fechaProgramada < hoy;
-    const pendiente = Math.max(0, aCentavos(e.valorProgramado) - aCentavos(e.montoPagado));
+    const pendiente = Math.max(
+      0,
+      aCentavos(e.valorProgramado) - aCentavos(e.montoPagado),
+    );
     const cuota: CuotaPorCobrar = {
       eventoFinancieroId: e.id,
       creditoId: e.credito.id,
@@ -357,33 +423,46 @@ export async function cargarCasaNegocioMes(
       capital: aPesos(aCentavos(e.capitalProgramado)),
       interes: aPesos(aCentavos(e.interesProgramado)),
       // Same rule as analytics: the larger of the stored counter and the calendar.
-      diasAtraso: vencida ? Math.max(e.diasAtraso, diasEntre(fechaProgramada, hoy)) : 0,
+      diasAtraso: vencida
+        ? Math.max(e.diasAtraso, diasEntre(fechaProgramada, hoy))
+        : 0,
       vencida,
     };
     return { cuota, fecha: e.fechaProgramada };
   });
-  const cuotasPorCobrar = pendientes.filter((p) => p.fecha.getTime() < fin.getTime()).map((p) => p.cuota);
+  const cuotasPorCobrar = pendientes
+    .filter((p) => p.fecha.getTime() < fin.getTime())
+    .map((p) => p.cuota);
 
   // Projection by due month. `capital`/`interes` are the scheduled split;
   // `total` is what is still owed (they differ only on partially paid cuotas).
-  const proyeccion: ProyeccionMes[] = Array.from({ length: MESES_PROYECCION }, (_, i) => {
-    const clave = sumarMeses(mes, i);
-    const delMes = pendientes.filter((p) => mesClave(p.fecha) === clave).map((p) => p.cuota);
-    return {
-      mes: clave,
-      capital: sumar(delMes.map((c) => c.capital)),
-      interes: sumar(delMes.map((c) => c.interes)),
-      total: sumar(delMes.map((c) => c.pendiente)),
-      cuotas: delMes.length,
-    };
-  });
+  const proyeccion: ProyeccionMes[] = Array.from(
+    { length: MESES_PROYECCION },
+    (_, i) => {
+      const clave = sumarMeses(mes, i);
+      const delMes = pendientes
+        .filter((p) => mesClave(p.fecha) === clave)
+        .map((p) => p.cuota);
+      return {
+        mes: clave,
+        capital: sumar(delMes.map((c) => c.capital)),
+        interes: sumar(delMes.map((c) => c.interes)),
+        total: sumar(delMes.map((c) => c.pendiente)),
+        cuotas: delMes.length,
+      };
+    },
+  );
 
   const tocabaCobrar = {
     cuotas: programadosMesRows.length,
     pagadas: programadosMesRows.filter((e) => e.estado === "PAGADO").length,
     programado: sumar(programadosMesRows.map((e) => e.valorProgramado)),
-    capitalProgramado: sumar(programadosMesRows.map((e) => e.capitalProgramado)),
-    interesProgramado: sumar(programadosMesRows.map((e) => e.interesProgramado)),
+    capitalProgramado: sumar(
+      programadosMesRows.map((e) => e.capitalProgramado),
+    ),
+    interesProgramado: sumar(
+      programadosMesRows.map((e) => e.interesProgramado),
+    ),
     cobradoDeLoProgramado: sumar(programadosMesRows.map((e) => e.montoPagado)),
   };
 
@@ -393,13 +472,23 @@ export async function cargarCasaNegocioMes(
     let vencido = 0;
     let ultimoPago: Date | null = null;
     for (const e of c.eventos) {
-      if (e.estado === "PAGADO" && e.fechaPago && (!ultimoPago || e.fechaPago > ultimoPago)) ultimoPago = e.fechaPago;
-      const porCobrar = (ESTADOS_POR_COBRAR as readonly string[]).includes(e.estado);
+      if (
+        e.estado === "PAGADO" &&
+        e.fechaPago &&
+        (!ultimoPago || e.fechaPago > ultimoPago)
+      )
+        ultimoPago = e.fechaPago;
+      const porCobrar = (ESTADOS_POR_COBRAR as readonly string[]).includes(
+        e.estado,
+      );
       if (e.tipo !== "CUOTA_PROGRAMADA" || !porCobrar) continue;
       const fp = fechaClave(e.fechaProgramada);
       if (fp >= hoy) continue;
       diasAtraso = Math.max(diasAtraso, e.diasAtraso, diasEntre(fp, hoy));
-      vencido += Math.max(0, aCentavos(e.valorProgramado) - aCentavos(e.montoPagado));
+      vencido += Math.max(
+        0,
+        aCentavos(e.valorProgramado) - aCentavos(e.montoPagado),
+      );
     }
     return {
       creditoId: c.id,
@@ -411,7 +500,10 @@ export async function cargarCasaNegocioMes(
       tramo: tramoDe(diasAtraso),
       montoVencido: aPesos(vencido),
       ultimoPago: ultimoPago ? fechaClave(ultimoPago) : null,
-      diasSinPago: Math.max(0, diasEntre(fechaClave(ultimoPago ?? c.fechaPrestamo), hoy)),
+      diasSinPago: Math.max(
+        0,
+        diasEntre(fechaClave(ultimoPago ?? c.fechaPrestamo), hoy),
+      ),
       castigado: c.cnCastigos.length > 0,
     };
   });
@@ -428,7 +520,10 @@ export async function cargarCasaNegocioMes(
 
   // --- Household categories --------------------------------------------------
   /** Categories with the figures of `mesCat`, from that month's movement rows. */
-  const categoriasDe = (mesCat: string, rows: readonly (typeof movimientosRows)[number][]): CategoriaMes[] => {
+  const categoriasDe = (
+    mesCat: string,
+    rows: readonly (typeof movimientosRows)[number][],
+  ): CategoriaMes[] => {
     const montosPorCategoria = new Map<string, Prisma.Decimal[]>();
     for (const m of rows) {
       if (!m.categoriaId) continue;
@@ -437,17 +532,17 @@ export async function cargarCasaNegocioMes(
       montosPorCategoria.set(m.categoriaId, lista);
     }
     return categoriasRows.map((c) => ({
-    id: c.id,
-    nombre: c.nombre,
-    clase: c.clase,
-    monto: c.monto === null ? null : aPesos(aCentavos(c.monto)),
-    periodicidad: c.periodicidad,
-    mesAnual: c.mesAnual,
-    diaPago: c.diaPago,
-    activa: c.activa,
-    orden: c.orden,
-    ...categoriaDelMes(c, mesCat, hoy, montosPorCategoria.get(c.id) ?? []),
-    version: c.actualizadoEn.toISOString(),
+      id: c.id,
+      nombre: c.nombre,
+      clase: c.clase,
+      monto: c.monto === null ? null : aPesos(aCentavos(c.monto)),
+      periodicidad: c.periodicidad,
+      mesAnual: c.mesAnual,
+      diaPago: c.diaPago,
+      activa: c.activa,
+      orden: c.orden,
+      ...categoriaDelMes(c, mesCat, hoy, montosPorCategoria.get(c.id) ?? []),
+      version: c.actualizadoEn.toISOString(),
     }));
   };
   const categorias = categoriasDe(mes, movimientosMesRows);
@@ -463,31 +558,56 @@ export async function cargarCasaNegocioMes(
   if (mes === mesClave(ahora)) {
     const anterior = sumarMeses(mes, -1);
     const rango = rangoMes(anterior);
-    const filasAnterior = movimientosRows.filter((m) => m.fecha >= rango.inicio && m.fecha < rango.fin);
+    const filasAnterior = movimientosRows.filter(
+      (m) => m.fecha >= rango.inicio && m.fecha < rango.fin,
+    );
     cierreAnterior = {
       mes: anterior,
-      sobrante: alCierreCasa(anterior, hoy, { movimientos: filasAnterior.map(aMovimiento), categorias: categoriasDe(anterior, filasAnterior) }),
-      pasadoAlAhorro: sumar(movimientosRows.filter((m) => mesDeClaveCierre(m.idempotencyKey) === anterior).map((m) => m.monto)),
+      sobrante: alCierreCasa(anterior, hoy, {
+        movimientos: filasAnterior.map(aMovimiento),
+        categorias: categoriasDe(anterior, filasAnterior),
+      }),
+      pasadoAlAhorro: sumar(
+        movimientosRows
+          .filter((m) => mesDeClaveCierre(m.idempotencyKey) === anterior)
+          .map((m) => m.monto),
+      ),
     };
   }
 
   // --- History ---------------------------------------------------------------
-  const enHistorial = (fecha: Date) => fecha.getTime() >= inicioHistorial.getTime() && fecha.getTime() < fin.getTime();
+  const enHistorial = (fecha: Date) =>
+    fecha.getTime() >= inicioHistorial.getTime() &&
+    fecha.getTime() < fin.getTime();
   const historial = construirHistorial(mes, {
     cobros: cobrosTodos
       .filter((c) => enHistorial(c.fecha))
-      .map(({ cobro, fecha }) => ({ mes: mesClave(fecha), capital: cobro.capital, interes: cobro.interes, total: cobro.total })),
+      .map(({ cobro, fecha }) => ({
+        mes: mesClave(fecha),
+        capital: cobro.capital,
+        interes: cobro.interes,
+        total: cobro.total,
+      })),
     desembolsos: desembolsosTodos
       .filter((d) => enHistorial(d.fecha))
-      .map(({ desembolso, fecha }) => ({ mes: mesClave(fecha), monto: desembolso.monto })),
+      .map(({ desembolso, fecha }) => ({
+        mes: mesClave(fecha),
+        monto: desembolso.monto,
+      })),
     movimientos: movimientosRows.map((m) => ({
       mes: mesClave(m.fecha),
       tipo: m.tipo,
       monto: m.monto,
-      tipoOrigen: m.cuentaOrigenId ? (tipoCuenta.get(m.cuentaOrigenId) ?? null) : null,
-      tipoDestino: m.cuentaDestinoId ? (tipoCuenta.get(m.cuentaDestinoId) ?? null) : null,
+      tipoOrigen: m.cuentaOrigenId
+        ? (tipoCuenta.get(m.cuentaOrigenId) ?? null)
+        : null,
+      tipoDestino: m.cuentaDestinoId
+        ? (tipoCuenta.get(m.cuentaDestinoId) ?? null)
+        : null,
     })),
-    castigos: castigosRows.filter((c) => enHistorial(c.fecha)).map((c) => ({ mes: mesClave(c.fecha), monto: c.monto })),
+    castigos: castigosRows
+      .filter((c) => enHistorial(c.fecha))
+      .map((c) => ({ mes: mesClave(c.fecha), monto: c.monto })),
   });
 
   // --- Arqueos, settings, permissions -----------------------------------------
@@ -506,22 +626,34 @@ export async function cargarCasaNegocioMes(
 
   if (!configRow) {
     // The migration inserts it; its absence means the migration did not run.
-    throw new Error("Falta la configuración de Casa y Negocio: aplica la migración 20261126120000_casa_negocio_v1.");
+    throw new Error(
+      "Falta la configuración de Casa y Negocio: aplica la migración 20261126120000_casa_negocio_v1.",
+    );
   }
-  const dinero = (value: Prisma.Decimal | null) => (value === null ? null : aPesos(aCentavos(value)));
-  const ordenAviso = (codigo: (typeof CODIGOS_AVISO)[number]) => CODIGOS_AVISO.indexOf(codigo);
+  const dinero = (value: Prisma.Decimal | null) =>
+    value === null ? null : aPesos(aCentavos(value));
+  const ordenAviso = (codigo: (typeof CODIGOS_AVISO)[number]) =>
+    CODIGOS_AVISO.indexOf(codigo);
 
   return {
     mes,
     hoy,
     inicioModulo,
-    usuario: { id: lector.id, nombre: lector.nombre, capacidades: CAPACIDADES.filter((c) => lector.capacidades.has(c)) },
+    usuario: {
+      id: lector.id,
+      nombre: lector.nombre,
+      capacidades: CAPACIDADES.filter((c) => lector.capacidades.has(c)),
+    },
     cuentas,
     movimientos,
     cobros: cobrosTodos.filter((c) => enMes(c.fecha)).map((c) => c.cobro),
-    desembolsos: desembolsosTodos.filter((d) => enMes(d.fecha)).map((d) => d.desembolso),
+    desembolsos: desembolsosTodos
+      .filter((d) => enMes(d.fecha))
+      .map((d) => d.desembolso),
     sinCuenta: {
-      cobros: cobrosTodos.filter((c) => c.cobro.asignable && c.cobro.cuentaId === null).map((c) => c.cobro),
+      cobros: cobrosTodos
+        .filter((c) => c.cobro.asignable && c.cobro.cuentaId === null)
+        .map((c) => c.cobro),
       desembolsos: desembolsosTodos
         .filter((d) => d.desembolso.asignable && d.desembolso.cuentaId === null)
         .map((d) => d.desembolso),
@@ -556,13 +688,22 @@ export async function cargarCasaNegocioMes(
       version: configRow.actualizadoEn.toISOString(),
       reglas: [...reglasRows]
         .sort((a, b) => ordenAviso(a.codigo) - ordenAviso(b.codigo))
-        .map((r) => ({ codigo: r.codigo, activa: r.activa, umbral: r.umbral, version: r.actualizadoEn.toISOString() })),
+        .map((r) => ({
+          codigo: r.codigo,
+          activa: r.activa,
+          umbral: r.umbral,
+          version: r.actualizadoEn.toISOString(),
+        })),
     },
     permisos: personasRows
       ? personasRows.map((p) => ({
           userId: p.id,
           nombre: p.nombre,
-          capacidades: CAPACIDADES.filter((c) => p.cnPermisos.some((x) => x.capacidad === c)),
+          capacidades: esAdministrador(p.roles.map((x) => x.role.code))
+            ? [...CAPACIDADES]
+            : CAPACIDADES.filter((c) =>
+                p.cnPermisos.some((x) => x.capacidad === c),
+              ),
         }))
       : null,
   };

@@ -40,9 +40,11 @@ describe("Casa", () => {
     expect(html.indexOf('type="submit"')).toBeGreaterThan(campos[3]);
   });
 
-  it("offers the unpaid fijos as chips and pre-fills the first", () => {
-    expect(html).toContain("Sin pagar:");
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Seguros Bolo · \$ 170\.000/);
+  it("lists the unpaid fijos first in the select and pre-fills the first", () => {
+    expect(html).not.toContain("Sin pagar:");
+    expect(html).toContain('<optgroup label="Sin pagar este mes">');
+    expect(html).toMatch(/Seguros Bolo · (vencido, )?falta \$ 170\.000/);
+    expect(html).toMatch(/fijos? sin pagar este mes/);
     expect(html).toContain('value="170.000"');
   });
 
