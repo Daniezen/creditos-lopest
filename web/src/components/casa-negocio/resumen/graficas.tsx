@@ -3,7 +3,10 @@
 import { useCallback } from "react";
 
 import { Chart, type ChartTheme } from "@/design-system";
-import type { CobrosVista, GananciaVista } from "@/server/casa-negocio/vista-resumen";
+import type {
+  CobrosVista,
+  GananciaVista,
+} from "@/server/casa-negocio/vista-resumen";
 
 import { opcionCobros, opcionGanancia } from "./opciones";
 
@@ -13,8 +16,17 @@ import { opcionCobros, opcionGanancia } from "./opciones";
  * latest month, and carries a spoken label; the full text reading and the
  * data table live next to it in the server-rendered section.
  */
-export function GraficaGanancia({ vista, label }: { vista: GananciaVista; label: string }) {
-  const option = useCallback((theme: ChartTheme) => opcionGanancia(vista, theme), [vista]);
+export function GraficaGanancia({
+  vista,
+  label,
+}: {
+  vista: GananciaVista;
+  label: string;
+}) {
+  const option = useCallback(
+    (theme: ChartTheme) => opcionGanancia(vista, theme),
+    [vista],
+  );
   return (
     <Chart
       option={option}
@@ -26,8 +38,17 @@ export function GraficaGanancia({ vista, label }: { vista: GananciaVista; label:
   );
 }
 
-export function GraficaCobros({ vista, label }: { vista: CobrosVista; label: string }) {
-  const option = useCallback((theme: ChartTheme) => opcionCobros(vista, theme), [vista]);
+export function GraficaCobros({
+  vista,
+  label,
+}: {
+  vista: CobrosVista;
+  label: string;
+}) {
+  const option = useCallback(
+    (theme: ChartTheme) => opcionCobros(vista, theme),
+    [vista],
+  );
   return (
     <Chart
       option={option}

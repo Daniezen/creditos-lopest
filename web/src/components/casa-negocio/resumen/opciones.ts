@@ -14,9 +14,25 @@
 import type { ChartOption, ChartTheme } from "@/design-system";
 import { cnResumenRecipes } from "@/design-system/recipes/casa-negocio";
 
-import type { CobrosVista, GananciaVista } from "@/server/casa-negocio/vista-resumen";
+import type {
+  CobrosVista,
+  GananciaVista,
+} from "@/server/casa-negocio/vista-resumen";
 
-const MESES_CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"] as const;
+const MESES_CORTOS = [
+  "Ene",
+  "Feb",
+  "Mar",
+  "Abr",
+  "May",
+  "Jun",
+  "Jul",
+  "Ago",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dic",
+] as const;
 const MINUS = "−";
 
 export function mesCorto(mes: string): string {
@@ -31,7 +47,13 @@ export function anioVisible(meses: readonly string[], i: number): string {
 /** «4,2» (millions, one decimal) for the values printed on the drawing. */
 export function millonesCorto(pesos: number): string {
   const sign = pesos < 0 ? MINUS : "";
-  return sign + (Math.abs(pesos) / 1e6).toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return (
+    sign +
+    (Math.abs(pesos) / 1e6).toLocaleString("es-CO", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    })
+  );
 }
 
 /** Axis ticks: «0», «4 M», «500 mil». */
@@ -39,7 +61,8 @@ export function ejeCorto(pesos: number): string {
   if (pesos === 0) return "0";
   const abs = Math.abs(pesos);
   const sign = pesos < 0 ? MINUS : "";
-  if (abs >= 1e6) return `${sign}${(abs / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 1 })} M`;
+  if (abs >= 1e6)
+    return `${sign}${(abs / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 1 })} M`;
   return `${sign}${Math.round(abs / 1e3).toLocaleString("es-CO")} mil`;
 }
 
@@ -50,18 +73,45 @@ export function pesosLargo(pesos: number): string {
 }
 
 function escapar(texto: string): string {
-  return texto.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  return texto.replace(
+    /[&<>"]/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!,
+  );
 }
 
 /** Tooltip body: a title and label/value rows. Text only, escaped. */
-function tooltipHtml(titulo: string, filas: readonly [string, string][], nota?: string): string {
+function tooltipHtml(
+  titulo: string,
+  filas: readonly [string, string][],
+  nota?: string,
+): string {
   const t = cnResumenRecipes;
-  const cuerpo = filas.map(([k, v]) => `<div class="${t.tooltipRow}"><span>${escapar(k)}</span><b>${escapar(v)}</b></div>`).join("");
-  const pie = nota ? `<div class="${t.tooltipNote}">${escapar(nota)}</div>` : "";
+  const cuerpo = filas
+    .map(
+      ([k, v]) =>
+        `<div class="${t.tooltipRow}"><span>${escapar(k)}</span><b>${escapar(v)}</b></div>`,
+    )
+    .join("");
+  const pie = nota
+    ? `<div class="${t.tooltipNote}">${escapar(nota)}</div>`
+    : "";
   return `<div><div class="${t.tooltipTitle}">${escapar(titulo)}</div>${cuerpo}${pie}</div>`;
 }
 
-const NOMBRES_MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const NOMBRES_MES = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+];
 function tituloMes(mes: string): string {
   const n = NOMBRES_MES[Number(mes.slice(5, 7)) - 1];
   return `${n[0].toUpperCase()}${n.slice(1)} ${mes.slice(0, 4)}`;
@@ -70,7 +120,13 @@ function tituloMes(mes: string): string {
 /** Index of the hovered month from an axis tooltip's params. */
 function indiceDe(params: unknown): number {
   const lista = Array.isArray(params) ? params : [params];
-  const p = lista.find((x): x is { dataIndex: number; seriesId?: string } => typeof x === "object" && x !== null && "dataIndex" in x && String((x as { seriesId?: string }).seriesId ?? "").startsWith("m:"));
+  const p = lista.find(
+    (x): x is { dataIndex: number; seriesId?: string } =>
+      typeof x === "object" &&
+      x !== null &&
+      "dataIndex" in x &&
+      String((x as { seriesId?: string }).seriesId ?? "").startsWith("m:"),
+  );
   return p ? p.dataIndex : -1;
 }
 
@@ -88,14 +144,23 @@ function gridBase(theme: ChartTheme, bottomExtra = 0) {
 
 /** The hidden numeric axis laid over the category bands (see header). */
 function ejeSuperpuesto(n: number) {
-  return { type: "value" as const, min: -0.5, max: n - 0.5, show: false, gridIndex: 0 };
+  return {
+    type: "value" as const,
+    min: -0.5,
+    max: n - 0.5,
+    show: false,
+    gridIndex: 0,
+  };
 }
 
 // ---------------------------------------------------------------------------
 // Ganancia y retiros
 // ---------------------------------------------------------------------------
 
-export function opcionGanancia(vista: GananciaVista, theme: ChartTheme): ChartOption {
+export function opcionGanancia(
+  vista: GananciaVista,
+  theme: ChartTheme,
+): ChartOption {
   const c = theme.casaNegocio;
   const s = theme.size;
   const meses = vista.meses.map((m) => m.mes);
@@ -108,10 +173,18 @@ export function opcionGanancia(vista: GananciaVista, theme: ChartTheme): ChartOp
       formatter: (params: unknown) => {
         const m = vista.meses[indiceDe(params)];
         if (!m) return "";
-        const filas: [string, string][] = [["Ganancia neta", pesosLargo(m.ganancia)]];
-        if (m.retiros !== null) filas.push(["A la casa", pesosLargo(m.retiros)]);
-        if (m.reinvertido !== null) filas.push(["Reinvertido", pesosLargo(m.reinvertido)]);
-        const nota = !m.anotado ? "Antes de Casa y Negocio: solo intereses, sin retiros anotados" : m.capitalBajo ? "El capital bajó" : undefined;
+        const filas: [string, string][] = [
+          ["Ganancia neta", pesosLargo(m.ganancia)],
+        ];
+        if (m.retiros !== null)
+          filas.push(["A la casa", pesosLargo(m.retiros)]);
+        if (m.reinvertido !== null)
+          filas.push(["Reinvertido", pesosLargo(m.reinvertido)]);
+        const nota = !m.anotado
+          ? "Antes de Casa y Negocio: solo intereses, sin retiros anotados"
+          : m.capitalBajo
+            ? "El capital bajó"
+            : undefined;
         return tooltipHtml(tituloMes(m.mes), filas, nota);
       },
     },
@@ -123,18 +196,30 @@ export function opcionGanancia(vista: GananciaVista, theme: ChartTheme): ChartOp
           interval: 0,
           formatter: (mes: string) => {
             const m = vista.meses[meses.indexOf(mes)];
-            const sub = m?.retiros === null ? "casa —" : `casa ${millonesCorto(m?.retiros ?? 0)}`;
+            const sub =
+              m?.retiros === null
+                ? "casa —"
+                : `casa ${millonesCorto(m?.retiros ?? 0)}`;
             return `{mes|${mesCorto(mes)}}\n{sub|${sub}}`;
           },
           rich: {
-            mes: { color: c.text, fontWeight: s.axisWeight, fontSize: s.tooltipFont, lineHeight: s.tooltipFont * 1.5 },
+            mes: {
+              color: c.text,
+              fontWeight: s.axisWeight,
+              fontSize: s.tooltipFont,
+              lineHeight: s.tooltipFont * 1.5,
+            },
             sub: { color: c.axisText, fontSize: s.axisFont },
           },
         },
       },
       ejeSuperpuesto(n),
     ],
-    yAxis: { type: "value", axisLabel: { formatter: (v: number) => ejeCorto(v) }, splitNumber: 3 },
+    yAxis: {
+      type: "value",
+      axisLabel: { formatter: (v: number) => ejeCorto(v) },
+      splitNumber: 3,
+    },
     series: [
       {
         id: "m:retiros",
@@ -142,7 +227,10 @@ export function opcionGanancia(vista: GananciaVista, theme: ChartTheme): ChartOp
         type: "bar",
         data: vista.meses.map((m) => m.retiros ?? 0),
         barMaxWidth: s.barMax,
-        itemStyle: { color: c.casa, borderRadius: [s.barRadius, s.barRadius, 0, 0] },
+        itemStyle: {
+          color: c.casa,
+          borderRadius: [s.barRadius, s.barRadius, 0, 0],
+        },
         z: 2,
       },
       {
@@ -153,7 +241,11 @@ export function opcionGanancia(vista: GananciaVista, theme: ChartTheme): ChartOp
         symbol: "circle",
         symbolSize: s.symbol,
         lineStyle: { color: c.negocio, width: s.lineStroke, join: "round" },
-        itemStyle: { color: c.surface, borderColor: c.negocio, borderWidth: s.markStroke },
+        itemStyle: {
+          color: c.surface,
+          borderColor: c.negocio,
+          borderWidth: s.markStroke,
+        },
         label: {
           show: true,
           position: "top",
@@ -176,7 +268,9 @@ export function opcionGanancia(vista: GananciaVista, theme: ChartTheme): ChartOp
         markArea: {
           silent: true,
           itemStyle: { color: c.alert },
-          data: vista.meses.flatMap((m, i) => (m.capitalBajo ? [[{ xAxis: i - 0.5 }, { xAxis: i + 0.5 }]] : [])) as never,
+          data: vista.meses.flatMap((m, i) =>
+            m.capitalBajo ? [[{ xAxis: i - 0.5 }, { xAxis: i + 0.5 }]] : [],
+          ) as never,
         },
         z: 0,
       },
@@ -189,15 +283,23 @@ export function opcionGanancia(vista: GananciaVista, theme: ChartTheme): ChartOp
 // ---------------------------------------------------------------------------
 
 /** A short dashed horizontal tick, stretched to the symbol size. */
-const TICK_DASHED = "path://M0,0h5v1h-5zM8,0h5v1h-5zM16,0h5v1h-5zM24,0h5v1h-5zM32,0h5v1h-5z";
+const TICK_DASHED =
+  "path://M0,0h5v1h-5zM8,0h5v1h-5zM16,0h5v1h-5zM24,0h5v1h-5zM32,0h5v1h-5z";
 
-export function opcionCobros(vista: CobrosVista, theme: ChartTheme): ChartOption {
+export function opcionCobros(
+  vista: CobrosVista,
+  theme: ChartTheme,
+): ChartOption {
   const c = theme.casaNegocio;
   const s = theme.size;
   const meses = vista.meses.map((m) => m.mes);
   const n = meses.length;
   const hoy = vista.indiceHoy - 0.5;
-  const futuro = { borderColor: c.projected, borderWidth: s.axisStroke, borderType: "dashed" as const };
+  const futuro = {
+    borderColor: c.projected,
+    borderWidth: s.axisStroke,
+    borderType: "dashed" as const,
+  };
 
   return {
     grid: gridBase(theme),
@@ -211,8 +313,13 @@ export function opcionCobros(vista: CobrosVista, theme: ChartTheme): ChartOption
           ["Capital", pesosLargo(m.capital)],
           [m.proyectado ? "Viene" : "Cobrado", pesosLargo(m.total)],
         ];
-        if (m.esperado !== null) filas.push(["Tocaba cobrar", pesosLargo(m.esperado)]);
-        const nota = m.proyectado ? "Si todos pagan a tiempo" : m.cumplimiento !== null ? `${m.cumplimiento} % de lo que tocaba` : undefined;
+        if (m.esperado !== null)
+          filas.push(["Tocaba cobrar", pesosLargo(m.esperado)]);
+        const nota = m.proyectado
+          ? "Si todos pagan a tiempo"
+          : m.cumplimiento !== null
+            ? `${m.cumplimiento} % de lo que tocaba`
+            : undefined;
         return tooltipHtml(tituloMes(m.mes), filas, nota);
       },
     },
@@ -228,15 +335,29 @@ export function opcionCobros(vista: CobrosVista, theme: ChartTheme): ChartOption
             return `{${estilo}|${mesCorto(mes)}}\n{anio|${anioVisible(meses, i) || " "}}`;
           },
           rich: {
-            mes: { color: c.text, fontWeight: s.axisWeight, fontSize: s.tooltipFont, lineHeight: s.tooltipFont * 1.5 },
-            fut: { color: c.axisText, fontWeight: s.axisWeight, fontSize: s.tooltipFont, lineHeight: s.tooltipFont * 1.5 },
+            mes: {
+              color: c.text,
+              fontWeight: s.axisWeight,
+              fontSize: s.tooltipFont,
+              lineHeight: s.tooltipFont * 1.5,
+            },
+            fut: {
+              color: c.axisText,
+              fontWeight: s.axisWeight,
+              fontSize: s.tooltipFont,
+              lineHeight: s.tooltipFont * 1.5,
+            },
             anio: { color: c.projected, fontSize: s.axisFont },
           },
         },
       },
       ejeSuperpuesto(n),
     ],
-    yAxis: { type: "value", axisLabel: { formatter: (v: number) => ejeCorto(v) }, splitNumber: 3 },
+    yAxis: {
+      type: "value",
+      axisLabel: { formatter: (v: number) => ejeCorto(v) },
+      splitNumber: 3,
+    },
     series: [
       {
         id: "m:capital",
@@ -247,8 +368,15 @@ export function opcionCobros(vista: CobrosVista, theme: ChartTheme): ChartOption
         data: vista.meses.map((m) => ({
           value: m.capital,
           itemStyle: m.proyectado
-            ? { color: c.projectedCapital, ...futuro, borderRadius: [0, 0, s.barRadius, s.barRadius] }
-            : { color: c.negocioSoft, borderRadius: [0, 0, s.barRadius, s.barRadius] },
+            ? {
+                color: c.projectedCapital,
+                ...futuro,
+                borderRadius: [0, 0, s.barRadius, s.barRadius],
+              }
+            : {
+                color: c.negocioSoft,
+                borderRadius: [0, 0, s.barRadius, s.barRadius],
+              },
         })),
         z: 2,
       },
@@ -261,8 +389,15 @@ export function opcionCobros(vista: CobrosVista, theme: ChartTheme): ChartOption
         data: vista.meses.map((m) => ({
           value: m.interes,
           itemStyle: m.proyectado
-            ? { color: c.projectedInteres, ...futuro, borderRadius: [s.barRadius, s.barRadius, 0, 0] }
-            : { color: c.negocio, borderRadius: [s.barRadius, s.barRadius, 0, 0] },
+            ? {
+                color: c.projectedInteres,
+                ...futuro,
+                borderRadius: [s.barRadius, s.barRadius, 0, 0],
+              }
+            : {
+                color: c.negocio,
+                borderRadius: [s.barRadius, s.barRadius, 0, 0],
+              },
         })),
         z: 2,
       },
@@ -292,7 +427,10 @@ export function opcionCobros(vista: CobrosVista, theme: ChartTheme): ChartOption
           position: "top",
           color: c.text,
           fontSize: s.labelFont,
-          formatter: (p: { dataIndex: number }) => (vista.meses[p.dataIndex]?.total ? millonesCorto(vista.meses[p.dataIndex].total) : ""),
+          formatter: (p: { dataIndex: number }) =>
+            vista.meses[p.dataIndex]?.total
+              ? millonesCorto(vista.meses[p.dataIndex].total)
+              : "",
         },
         z: 5,
       },
@@ -307,13 +445,24 @@ export function opcionCobros(vista: CobrosVista, theme: ChartTheme): ChartOption
         tooltip: { show: false },
         markArea:
           vista.indiceHoy < n
-            ? { silent: true, itemStyle: { color: c.futureGround }, data: [[{ xAxis: hoy }, { xAxis: n - 0.5 }]] as never }
+            ? {
+                silent: true,
+                itemStyle: { color: c.futureGround },
+                data: [[{ xAxis: hoy }, { xAxis: n - 0.5 }]] as never,
+              }
             : undefined,
         markLine: {
           silent: true,
           symbol: "none",
           lineStyle: { color: c.today, width: s.markStroke, type: "solid" },
-          label: { show: true, position: "end", formatter: "HOY", color: c.today, fontWeight: s.labelWeight, fontSize: s.labelFont },
+          label: {
+            show: true,
+            position: "end",
+            formatter: "HOY",
+            color: c.today,
+            fontWeight: s.labelWeight,
+            fontSize: s.labelFont,
+          },
           data: [{ xAxis: hoy }],
         },
         z: 0,

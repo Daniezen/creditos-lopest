@@ -529,6 +529,21 @@ export const cnResumenRecipes = {
   tramoSegment: "h-4 min-w-1 flex-shrink basis-0",
   tramoList: "m-0 flex list-none flex-col p-0",
   tramoRow: "flex items-center gap-3 py-1",
+  /** A bucket row with loans opens its detail: the whole row is the button. */
+  tramoButton: `-mx-2 flex w-[calc(100%+var(--spacing)*4)] items-center gap-3 rounded-[var(--ds-radius-md)] border-0 bg-transparent px-2 py-1 text-left text-[var(--cn-color-text)] cursor-pointer hover:bg-[var(--cn-color-well)] ${focus}`,
+  tramoMore: "size-4 flex-none text-[var(--cn-color-text-secondary)]",
+  detalleHead: "flex items-start justify-between gap-3",
+  detalleClose: `inline-flex size-10 flex-none items-center justify-center rounded-full border-0 bg-[var(--cn-color-well)] text-[var(--cn-color-text)] cursor-pointer ${focus}`,
+  detalleSort: "inline-flex rounded-full bg-[var(--cn-color-track)] p-0.75",
+  detalleSortOption: `inline-flex min-h-10 items-center rounded-full border-0 bg-transparent px-3.5 text-[length:var(--text-cn-eyebrow)] font-[var(--font-weight-semibold)] text-[var(--cn-color-text-secondary)] cursor-pointer aria-pressed:bg-[var(--cn-color-surface)] aria-pressed:text-[var(--cn-color-text)] ${focus}`,
+  detalleList: "m-0 flex list-none flex-col p-0",
+  detalleItem: `grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 border-t border-[var(--cn-color-border-soft)] px-1 py-2.5 text-[var(--cn-color-text)] no-underline hover:bg-[var(--cn-color-well)] ${focus}`,
+  detalleCliente: "truncate text-sm font-[var(--font-weight-semibold)]",
+  detalleSub:
+    "truncate text-[length:var(--text-cn-eyebrow)] text-[var(--cn-color-text-secondary)]",
+  detalleSaldo: "text-right text-[length:var(--text-cn-input)] tabular-nums",
+  detalleVencido:
+    "text-right text-[length:var(--text-cn-eyebrow)] tabular-nums text-[var(--cn-color-problem)]",
   tramoSwatch: "size-2.5 flex-none rounded-[var(--ds-radius-chip)]",
   tramoLabel: "flex-1 text-sm",
   tramoCount:

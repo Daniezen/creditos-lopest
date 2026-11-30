@@ -354,4 +354,29 @@ describe("cartera", () => {
     expect(vista.cartera.lectura).toContain("más de 90 días, $ 8,4 M en 3 créditos");
     expect(vista.cartera.lectura).not.toContain("31 a 60");
   });
+
+  it("cada tramo trae sus créditos, de mayor saldo a menor, sin los castigados", () => {
+    const credito = (id: string, tramo: TramoCartera["tramo"], saldoCapital: number, castigado = false) => ({
+      creditoId: id,
+      creditoCodigo: `LP-${id}`,
+      clienteNombre: `Cliente ${id}`,
+      dueno: { id: "p", nombre: "Germán" },
+      esPropio: false,
+      saldoCapital,
+      diasAtraso: 10,
+      tramo,
+      montoVencido: 50_000,
+      ultimoPago: "2026-11-01",
+      diasSinPago: 29,
+      castigado,
+    });
+    const vista = construirVistaResumen(
+      datos({
+        tramos: [{ tramo: "1_30", creditos: 2, saldoCapital: 3_000_000, montoVencido: 100_000 }],
+        creditos: [credito("a", "1_30", 1_000_000), credito("b", "1_30", 2_000_000), credito("c", "1_30", 9_000_000, true), credito("d", "AL_DIA", 5_000_000)],
+      }),
+    );
+    expect(vista.cartera.tramos[0].detalle.map((c) => c.codigo)).toEqual(["LP-b", "LP-a"]);
+    expect(vista.cartera.tramos[0].detalle[0]).toMatchObject({ cliente: "Cliente b", dueno: "Germán", vencido: 50_000, diasAtraso: 10 });
+  });
 });

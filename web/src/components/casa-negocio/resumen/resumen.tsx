@@ -13,6 +13,7 @@ import {
 import { formatMillions } from "../shared/format";
 import { Notice } from "../shared/notice";
 import { GraficaCobros, GraficaGanancia } from "./graficas";
+import { TramoFila } from "./tramo-detalle";
 import { mesCorto, millonesCorto, pesosLargo } from "./opciones";
 
 /**
@@ -241,7 +242,8 @@ function SeccionCartera({ vista }: { vista: VistaResumen["cartera"] }) {
         </h2>
         <p className={r.kpiSub}>
           Lo que está en la calle, repartido por cuántos días lleva sin pagarse
-          la cuota más vieja de cada crédito.
+          la cuota más vieja de cada crédito. Toca un tramo para ver sus
+          créditos.
         </p>
         {conSaldo.length === 0 ? (
           <p className={r.empty}>No hay créditos activos.</p>
@@ -259,19 +261,11 @@ function SeccionCartera({ vista }: { vista: VistaResumen["cartera"] }) {
             </div>
             <ul className={r.tramoList}>
               {vista.tramos.map((t) => (
-                <li key={t.tramo} className={r.tramoRow}>
-                  <span
-                    aria-hidden="true"
-                    className={`${r.tramoSwatch} ${r.swatch[TRAMO_SWATCH[t.tramo]]}`}
-                  />
-                  <span className={r.tramoLabel}>{t.label}</span>
-                  <span className={r.tramoCount}>
-                    {plural(t.creditos, "crédito", "créditos")}
-                  </span>
-                  <span className={r.tramoValue}>
-                    {formatMillions(t.saldo)}
-                  </span>
-                </li>
+                <TramoFila
+                  key={t.tramo}
+                  tramo={t}
+                  swatch={r.swatch[TRAMO_SWATCH[t.tramo]]}
+                />
               ))}
             </ul>
             <div className={r.tramoTotal}>

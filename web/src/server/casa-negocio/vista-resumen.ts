@@ -59,6 +59,7 @@ import type {
   TipoCuenta,
   TramoAtraso,
   TramoCartera,
+  CreditoCartera,
 } from "@/features/casa-negocio/types";
 
 import {
@@ -141,6 +142,23 @@ export interface TramoVista {
   label: string;
   creditos: number;
   saldo: number;
+  /**
+   * The loans of the bucket, biggest balance first: the detail that opens
+   * from its row (what Reportes' «Control de riesgo» listed).
+   */
+  detalle: CreditoTramoVista[];
+}
+
+export interface CreditoTramoVista {
+  creditoId: string;
+  codigo: string;
+  cliente: string;
+  dueno: string | null;
+  saldo: number;
+  /** Still owed on overdue cuotas. */
+  vencido: number;
+  diasAtraso: number;
+  ultimoPago: FechaDia | null;
 }
 
 export interface CarteraVista {
@@ -234,6 +252,8 @@ export interface DatosResumen {
   /** Savings balance at the end of each month, null where no savings account existed yet. */
   ahorroFinMes: Readonly<Record<Mes, number | null>>;
   tramos: readonly TramoCartera[];
+  /** Every loan of the portfolio (`CarteraResumen.creditos`), for each bucket's detail. */
+  creditos?: readonly CreditoCartera[];
 }
 
 // ---------------------------------------------------------------------------
@@ -468,6 +488,19 @@ export function construirVistaResumen(datos: DatosResumen): VistaResumen {
     label: TRAMO_LABEL[t.tramo],
     creditos: t.creditos,
     saldo: t.saldoCapital,
+    detalle: (datos.creditos ?? [])
+      .filter((c) => !c.castigado && c.tramo === t.tramo)
+      .map((c) => ({
+        creditoId: c.creditoId,
+        codigo: c.creditoCodigo,
+        cliente: c.clienteNombre,
+        dueno: c.dueno?.nombre ?? null,
+        saldo: c.saldoCapital,
+        vencido: c.montoVencido,
+        diasAtraso: c.diasAtraso,
+        ultimoPago: c.ultimoPago,
+      }))
+      .sort((a, b) => b.saldo - a.saldo || b.diasAtraso - a.diasAtraso),
   }));
   const enLaCalle = aPesos(tramos.reduce((s, t) => s + aCentavos(t.saldo), 0));
   const creditos = tramos.reduce((s, t) => s + t.creditos, 0);
@@ -805,6 +838,7 @@ export async function cargarVistaResumen(
     castigos: castigos.map((c) => ({ mes: mesClave(c.fecha), monto: c.monto })),
     ahorroFinMes,
     tramos: mesModulo.cartera.tramos,
+    creditos: mesModulo.cartera.creditos,
     // The month read already carries every category (active or not) as stored.
     categorias: mesModulo.categorias.map((c) => ({
       id: c.id,
