@@ -4,9 +4,19 @@
  * capability toggling rule. No React, no server imports, so Vitest covers it
  * and the client components stay thin.
  */
-import type { Capacidad, ClaseGasto, CodigoAviso, GrupoCuenta, Periodicidad, TipoCuenta } from "@/features/casa-negocio/types";
+import type {
+  Capacidad,
+  ClaseGasto,
+  CodigoAviso,
+  GrupoCuenta,
+  Periodicidad,
+  TipoCuenta,
+} from "@/features/casa-negocio/types";
 
-export const GRUPO_LABEL: Record<GrupoCuenta, string> = { NEGOCIO: "Negocio", CASA: "Casa" };
+export const GRUPO_LABEL: Record<GrupoCuenta, string> = {
+  NEGOCIO: "Negocio",
+  CASA: "Casa",
+};
 
 export const TIPO_LABEL: Record<TipoCuenta, string> = {
   EFECTIVO: "efectivo",
@@ -63,7 +73,10 @@ export interface GastoTexto {
  *   fijo sin día           «Falta día de pago» (anual: «Cada año · marzo · falta día de pago»)
  *   variable               «Tope mensual»
  */
-export function subtituloGasto(g: GastoTexto): { texto: string; faltaDia: boolean } {
+export function subtituloGasto(g: GastoTexto): {
+  texto: string;
+  faltaDia: boolean;
+} {
   let texto: string;
   let faltaDia = false;
   if (g.clase === "VARIABLE") {
@@ -103,16 +116,37 @@ export interface AvisoTexto {
 
 /** The ten rules of spec §5 in their order, worded as the canvas. */
 export const AVISOS: Record<CodigoAviso, AvisoTexto> = {
-  FIJO_VENCIDO_SIN_PAGAR: { nivel: "problema", antes: "Un gasto fijo pasa su fecha sin pagar", despues: null, donde: "Tablero · Casa" },
-  SOBRE_CERCA_DEL_TOPE: { nivel: "atencion", antes: "Un sobre llega al", despues: "% de su tope", donde: "Casa · Tablero" },
+  FIJO_VENCIDO_SIN_PAGAR: {
+    nivel: "problema",
+    antes: "Un gasto fijo pasa su fecha sin pagar",
+    despues: null,
+    donde: "Tablero · Casa",
+  },
+  SOBRE_CERCA_DEL_TOPE: {
+    nivel: "atencion",
+    antes: "Un sobre llega al",
+    despues: "% de su tope",
+    donde: "Casa · Tablero",
+  },
   SOBRES_CIERRE_NEGATIVO: {
     nivel: "atencion",
-    antes: "Si se gasta lo que queda en los sobres, el mes cerraría en negativo",
+    antes:
+      "Si se gasta lo que queda en los sobres, el mes cerraría en negativo",
     despues: null,
     donde: "Tablero",
   },
-  CUENTA_SIN_CONTAR: { nivel: "atencion", antes: "Una cuenta lleva más de", despues: "días sin contar", donde: "Arqueo · Tablero" },
-  ARQUEO_NO_CUADRA: { nivel: "problema", antes: "Un arqueo no cuadra", despues: null, donde: "Arqueo · Tablero" },
+  CUENTA_SIN_CONTAR: {
+    nivel: "atencion",
+    antes: "Una cuenta lleva más de",
+    despues: "días sin contar",
+    donde: "Arqueo · Tablero",
+  },
+  ARQUEO_NO_CUADRA: {
+    nivel: "problema",
+    antes: "Un arqueo no cuadra",
+    despues: null,
+    donde: "Arqueo · Tablero",
+  },
   RETIRO_SUPERA_GANANCIA: {
     nivel: "problema",
     antes: "En un mes se lleva a la casa más de lo que ganó el negocio",
@@ -121,9 +155,24 @@ export const AVISOS: Record<CodigoAviso, AvisoTexto> = {
   },
   // The canvas says «Un préstamo … · Nuevo crédito»; Créditos is out of this
   // unit, so the rule is the spec's: any movement, warned where it is noted.
-  MOVIMIENTO_DEJA_SIN_SALDO: { nivel: "problema", antes: "Un movimiento dejaría una cuenta sin saldo", despues: null, donde: "Anotar" },
-  CREDITO_SIN_PAGOS: { nivel: "atencion", antes: "Un crédito lleva más de", despues: "días sin pagos", donde: "Tablero · Resumen" },
-  GASTO_ANUAL_PROXIMO: { nivel: "atencion", antes: "Un gasto anual vence en menos de", despues: "días", donde: "Tablero · Casa" },
+  MOVIMIENTO_DEJA_SIN_SALDO: {
+    nivel: "problema",
+    antes: "Un movimiento dejaría una cuenta sin saldo",
+    despues: null,
+    donde: "Anotar",
+  },
+  CREDITO_SIN_PAGOS: {
+    nivel: "atencion",
+    antes: "Un crédito lleva más de",
+    despues: "días sin pagos",
+    donde: "Tablero · Resumen",
+  },
+  GASTO_ANUAL_PROXIMO: {
+    nivel: "atencion",
+    antes: "Un gasto anual vence en menos de",
+    despues: "días",
+    donde: "Tablero · Casa",
+  },
   CIERRE_SOBRANTE_SIN_AHORRO: {
     nivel: "atencion",
     antes: "Pasó el cierre y lo que sobró no está en el ahorro",
@@ -132,19 +181,27 @@ export const AVISOS: Record<CodigoAviso, AvisoTexto> = {
   },
 };
 
-export const NIVEL_LABEL: Record<NivelAviso, string> = { atencion: "Atención", problema: "Problema" };
+export const NIVEL_LABEL: Record<NivelAviso, string> = {
+  atencion: "Atención",
+  problema: "Problema",
+};
 
 /** Full sentence of a rule with its threshold, for accessible names. */
 export function textoAviso(codigo: CodigoAviso, umbral: number | null): string {
   const a = AVISOS[codigo];
-  return a.despues === null ? a.antes : `${a.antes} ${umbral ?? "N"} ${a.despues}`;
+  return a.despues === null
+    ? a.antes
+    : `${a.antes} ${umbral ?? "N"} ${a.despues}`;
 }
 
 // ---------------------------------------------------------------------------
 // Who can what
 // ---------------------------------------------------------------------------
 
-export const CAPACIDADES_COLUMNAS: ReadonlyArray<{ capacidad: Capacidad; label: string }> = [
+export const CAPACIDADES_COLUMNAS: ReadonlyArray<{
+  capacidad: Capacidad;
+  label: string;
+}> = [
   { capacidad: "VER", label: "Ver" },
   { capacidad: "ANOTAR", label: "Anotar" },
   { capacidad: "CONTAR", label: "Contar" },
@@ -158,7 +215,10 @@ const ORDEN: readonly Capacidad[] = ["VER", "ANOTAR", "CONTAR", "CONFIGURAR"];
  * capability implies VER): turning anything on turns VER on; turning VER off
  * takes everything away, since without seeing the module nothing else works.
  */
-export function alternarCapacidad(actuales: readonly Capacidad[], capacidad: Capacidad): Capacidad[] {
+export function alternarCapacidad(
+  actuales: readonly Capacidad[],
+  capacidad: Capacidad,
+): Capacidad[] {
   const set = new Set(actuales);
   if (set.has(capacidad)) {
     if (capacidad === "VER") return [];
@@ -176,14 +236,21 @@ export function alternarCapacidad(actuales: readonly Capacidad[], capacidad: Cap
  * this only to explain why before the round trip.
  */
 export function quitariaUltimoConfigurador(
-  personas: ReadonlyArray<{ userId: string; activo: boolean; capacidades: readonly Capacidad[] }>,
+  personas: ReadonlyArray<{
+    userId: string;
+    activo: boolean;
+    capacidades: readonly Capacidad[];
+  }>,
   userId: string,
   siguientes: readonly Capacidad[],
 ): boolean {
   if (siguientes.includes("CONFIGURAR")) return false;
   const persona = personas.find((p) => p.userId === userId);
   if (!persona?.capacidades.includes("CONFIGURAR")) return false;
-  return !personas.some((p) => p.userId !== userId && p.activo && p.capacidades.includes("CONFIGURAR"));
+  return !personas.some(
+    (p) =>
+      p.userId !== userId && p.activo && p.capacidades.includes("CONFIGURAR"),
+  );
 }
 
 export const ULTIMO_CONFIGURADOR =

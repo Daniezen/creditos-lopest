@@ -1,4 +1,8 @@
-import { cnHeaderRecipes, cnPaperRecipes, cnStateRecipes } from "@/design-system/recipes/casa-negocio";
+import {
+  cnHeaderRecipes,
+  cnPaperRecipes,
+  cnStateRecipes,
+} from "@/design-system/recipes/casa-negocio";
 
 import { ModuleState } from "./module-state";
 
@@ -16,7 +20,10 @@ export function NoAccess() {
         <div className={cnStateRecipes.headerSpacer} />
       </header>
       <div className={cnPaperRecipes.sheet}>
-        <ModuleState title="No tienes acceso a Casa y Negocio" text="Pide a quien administra el módulo que te dé permiso para verlo." />
+        <ModuleState
+          title="No tienes acceso a Casa y Negocio"
+          text="Pide a quien administra el módulo que te dé permiso para verlo."
+        />
       </div>
     </>
   );

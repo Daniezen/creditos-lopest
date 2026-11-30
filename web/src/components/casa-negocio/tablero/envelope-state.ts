@@ -7,7 +7,11 @@ export type EnvelopeState = "ok" | "cerca" | "pasado";
 
 export const DEFAULT_NEAR_SHARE = 0.9;
 
-export function envelopeState(spent: number, cap: number, nearShare = DEFAULT_NEAR_SHARE): EnvelopeState {
+export function envelopeState(
+  spent: number,
+  cap: number,
+  nearShare = DEFAULT_NEAR_SHARE,
+): EnvelopeState {
   if (cap <= 0) return spent > 0 ? "pasado" : "ok";
   const used = spent / cap;
   if (used > 1) return "pasado";

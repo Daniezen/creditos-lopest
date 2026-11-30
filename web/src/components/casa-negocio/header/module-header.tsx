@@ -45,17 +45,35 @@ export interface ModuleHeaderProps {
    * The month is before the module started: the tab shows this instead of
    * its content (`ModulePage`), so nothing can be read half-empty or written.
    */
-  antesDelInicio?: { titulo: string; texto?: string; accion: { label: string; href: string } };
+  antesDelInicio?: {
+    titulo: string;
+    texto?: string;
+    accion: { label: string; href: string };
+  };
 }
 
 const PLUS_GLYPH = "M12 5v14M5 12h14";
 /** The canvas' padlock: a rounded body (rect 5,11 14×10 r2) and its shackle. */
-const LOCK_GLYPH = "M8 11V7a4 4 0 0 1 8 0v4M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z";
+const LOCK_GLYPH =
+  "M8 11V7a4 4 0 0 1 8 0v4M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z";
 
-function MonthArrow({ href, label, glyph }: { href: string | null; label: string; glyph: string }) {
+function MonthArrow({
+  href,
+  label,
+  glyph,
+}: {
+  href: string | null;
+  label: string;
+  glyph: string;
+}) {
   if (!href) {
     return (
-      <span role="link" aria-disabled="true" aria-label={label} className={cnHeaderRecipes.monthNav}>
+      <span
+        role="link"
+        aria-disabled="true"
+        aria-label={label}
+        className={cnHeaderRecipes.monthNav}
+      >
         <span aria-hidden="true">{glyph}</span>
       </span>
     );
@@ -82,10 +100,20 @@ function MonthArrow({ href, label, glyph }: { href: string | null; label: string
  * it; Escape or «Cerrar» close it and focus returns to what opened it. A
  * successful save is announced in a polite live region.
  */
-export function ModuleHeader({ active, month, line, readOnly, quickEntry, summary, tabQuery }: ModuleHeaderProps) {
+export function ModuleHeader({
+  active,
+  month,
+  line,
+  readOnly,
+  quickEntry,
+  summary,
+  tabQuery,
+}: ModuleHeaderProps) {
   const user = useModuleUser();
   // A prefilled header («Pagar» in a detail window) arrives with the panel open.
-  const [prefill, setPrefill] = useState<QuickEntryPrefill | null>(quickEntry?.prefill ?? null);
+  const [prefill, setPrefill] = useState<QuickEntryPrefill | null>(
+    quickEntry?.prefill ?? null,
+  );
   const [panelKey, setPanelKey] = useState(0);
   const [open, setOpen] = useState(prefill !== null);
   const panelRef = useRef<HTMLElement>(null);
@@ -108,7 +136,11 @@ export function ModuleHeader({ active, month, line, readOnly, quickEntry, summar
 
   // Opening scrolls the panel into view (it may be far above on a long tab).
   useEffect(() => {
-    if (open) panelRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (open)
+      panelRef.current?.scrollIntoView({
+        block: "nearest",
+        behavior: "smooth",
+      });
   }, [open]);
 
   const canAnnotate = !readOnly && quickEntry !== null;
@@ -119,11 +151,22 @@ export function ModuleHeader({ active, month, line, readOnly, quickEntry, summar
   useEffect(() => {
     if (!canAnnotate) return;
     function onClick(event: MouseEvent) {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
       const link = (event.target as Element | null)?.closest?.("a[href]");
       if (!(link instanceof HTMLAnchorElement)) return;
       const url = new URL(link.href, window.location.href);
-      if (url.origin !== window.location.origin || url.pathname !== window.location.pathname) return;
+      if (
+        url.origin !== window.location.origin ||
+        url.pathname !== window.location.pathname
+      )
+        return;
       const next = prefillFromParams((name) => url.searchParams.get(name));
       if (!next) return;
       event.preventDefault();
@@ -165,7 +208,9 @@ export function ModuleHeader({ active, month, line, readOnly, quickEntry, summar
     returnFocus: () => {
       const opener = openerRef.current;
       if (opener?.isConnected && opener.offsetParent !== null) return opener;
-      return annotateRef.current?.offsetParent ? annotateRef.current : fabRef.current;
+      return annotateRef.current?.offsetParent
+        ? annotateRef.current
+        : fabRef.current;
     },
   });
 
@@ -180,7 +225,9 @@ export function ModuleHeader({ active, month, line, readOnly, quickEntry, summar
       <div className={cnHeaderRecipes.top}>
         <div className={cnHeaderRecipes.titleBlock}>
           <div className={cnHeaderRecipes.eyebrowRow}>
-            <div className={cnHeaderRecipes.eyebrow}>{MODULOS_CN[moduloDe(active)].nombre}</div>
+            <div className={cnHeaderRecipes.eyebrow}>
+              {MODULOS_CN[moduloDe(active)].nombre}
+            </div>
             {user ? (
               <span className={cnHeaderRecipes.mobileOnly}>
                 <UserAvatar user={user} size="small" />
@@ -189,15 +236,20 @@ export function ModuleHeader({ active, month, line, readOnly, quickEntry, summar
           </div>
           <div className={cnHeaderRecipes.titleRow}>
             <h1 className={cnHeaderRecipes.title}>
-              {month.title} <span className={cnHeaderRecipes.titleYear}>{month.year}</span>
+              {month.title}{" "}
+              <span className={cnHeaderRecipes.titleYear}>{month.year}</span>
             </h1>
             <MonthArrow href={month.prevHref} label="Mes anterior" glyph="‹" />
             <MonthArrow href={month.nextHref} label="Mes siguiente" glyph="›" />
           </div>
           {summary ? (
             <div className={cnHeaderRecipes.summary}>
-              <div className={cnHeaderRecipes.summaryTotal}>{summary.total}</div>
-              <div className={cnHeaderRecipes.summaryDetail}>{summary.detail}</div>
+              <div className={cnHeaderRecipes.summaryTotal}>
+                {summary.total}
+              </div>
+              <div className={cnHeaderRecipes.summaryDetail}>
+                {summary.detail}
+              </div>
             </div>
           ) : null}
         </div>
@@ -208,16 +260,27 @@ export function ModuleHeader({ active, month, line, readOnly, quickEntry, summar
             Solo lectura
           </div>
         ) : canAnnotate ? (
-          <div className={[cnHeaderRecipes.actions, cnHeaderRecipes.desktopOnly].join(" ")}>
+          <div
+            className={[
+              cnHeaderRecipes.actions,
+              cnHeaderRecipes.desktopOnly,
+            ].join(" ")}
+          >
             <button
               ref={annotateRef}
               type="button"
               aria-expanded={open}
               aria-controls={open ? "cn-anotar" : undefined}
-              onClick={(event) => (open ? close() : openFrom(event.currentTarget))}
+              onClick={(event) =>
+                open ? close() : openFrom(event.currentTarget)
+              }
               className={cnHeaderRecipes.annotate}
             >
-              <Glyph path={PLUS_GLYPH} className="size-4.25" strokeWidth={2.4} />
+              <Glyph
+                path={PLUS_GLYPH}
+                className="size-4.25"
+                strokeWidth={2.4}
+              />
               Anotar
             </button>
           </div>
@@ -226,8 +289,21 @@ export function ModuleHeader({ active, month, line, readOnly, quickEntry, summar
 
       {open && canAnnotate ? (
         <>
-          <button type="button" tabIndex={-1} aria-label="Cerrar Anotar" className={cnHeaderRecipes.sheetBackdrop} onClick={close} />
-          <QuickEntryPanel key={panelKey} ref={panelRef} {...quickEntry!} prefill={prefill} onClose={close} onSaved={saved} />
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Cerrar Anotar"
+            className={cnHeaderRecipes.sheetBackdrop}
+            onClick={close}
+          />
+          <QuickEntryPanel
+            key={panelKey}
+            ref={panelRef}
+            {...quickEntry!}
+            prefill={prefill}
+            onClose={close}
+            onSaved={saved}
+          />
         </>
       ) : null}
       <p role="status" aria-live="polite" className="sr-only">
@@ -244,7 +320,11 @@ export function ModuleHeader({ active, month, line, readOnly, quickEntry, summar
           aria-expanded={open}
           aria-controls={open ? "cn-anotar" : undefined}
           ref={fabRef}
-          onClick={(event) => (open ? panelRef.current?.querySelector<HTMLElement>("button")?.focus() : openFrom(event.currentTarget))}
+          onClick={(event) =>
+            open
+              ? panelRef.current?.querySelector<HTMLElement>("button")?.focus()
+              : openFrom(event.currentTarget)
+          }
           className={cnHeaderRecipes.fab}
         >
           <span aria-hidden="true">+</span>

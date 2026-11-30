@@ -20,7 +20,9 @@ import type {
 } from "@/features/casa-negocio/types";
 
 import {
+  abiertasHoy,
   cuentasDeGrupo,
+  seAnotaDesde,
   diaBogotaDeInstante,
   editableDe,
   fechaPorDefecto,
@@ -98,6 +100,8 @@ export interface VistaNegocio {
   hoy: string;
   nombreMes: string;
   puedeAnotar: boolean;
+  /** The module's first day while today is before it: nothing can be written yet. */
+  seAnotaDesde: string | null;
   puedeConfigurar: boolean;
   sinCuentas: boolean;
   ecuacion: {
@@ -312,7 +316,12 @@ export function construirVistaNegocio(datos: CasaNegocioMes): VistaNegocio {
     mes: datos.mes,
     hoy: datos.hoy,
     nombreMes: nombreDelMes(datos.mes),
-    puedeAnotar: datos.usuario.capacidades.includes("ANOTAR"),
+    // Before the module starts every date would be refused (the calendar
+    // would offer none: «desde» is after «hoy»), so no form is offered.
+    puedeAnotar:
+      datos.usuario.capacidades.includes("ANOTAR") &&
+      seAnotaDesde(datos) === null,
+    seAnotaDesde: seAnotaDesde(datos),
     puedeConfigurar: datos.usuario.capacidades.includes("CONFIGURAR"),
     sinCuentas: cuentasNegocio.length === 0,
     ecuacion: {
@@ -325,8 +334,8 @@ export function construirVistaNegocio(datos: CasaNegocioMes): VistaNegocio {
     },
     filtros,
     formulario: {
-      cuentasNegocio,
-      cuentasCasa: cuentasDeGrupo(datos, "CASA"),
+      cuentasNegocio: abiertasHoy(cuentasNegocio, datos.hoy),
+      cuentasCasa: abiertasHoy(cuentasDeGrupo(datos, "CASA"), datos.hoy),
       fechaPorDefecto: fechaPorDefecto(datos.mes, datos.hoy),
       avisoSinSaldo: config.CUENTA_SIN_SALDO?.activa ?? true,
     },

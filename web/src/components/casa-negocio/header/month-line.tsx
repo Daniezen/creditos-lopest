@@ -1,13 +1,25 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import Link from "next/link";
 
 import { cnLineRecipes } from "@/design-system/recipes/casa-negocio";
 
 import { useFocusTrap } from "../shared/focus-trap";
 import type { MonthLineData } from "../types";
-import { DEFAULT_TRACK_PX, layoutMonthLine, markDateLabel, percentCss } from "./month-line-layout";
+import {
+  DEFAULT_TRACK_PX,
+  layoutMonthLine,
+  markDateLabel,
+  percentCss,
+} from "./month-line-layout";
 
 interface MonthLineProps {
   line: MonthLineData;
@@ -48,7 +60,10 @@ export function MonthLine({ line, readOnly }: MonthLineProps) {
     return () => observer.disconnect();
   }, []);
 
-  const layout = useMemo(() => layoutMonthLine(line, { trackWidthPx: trackWidth }), [line, trackWidth]);
+  const layout = useMemo(
+    () => layoutMonthLine(line, { trackWidthPx: trackWidth }),
+    [line, trackWidth],
+  );
   const open = layout.marks.find((mark) => mark.id === openId) ?? null;
 
   // Focus moves into the open window, Tab stays in it, Escape closes it and
@@ -57,7 +72,8 @@ export function MonthLine({ line, readOnly }: MonthLineProps) {
   useFocusTrap(popRef, {
     active: open !== null,
     onEscape: () => setOpenId(null),
-    returnFocus: () => (lastOpenRef.current ? markRefs.current.get(lastOpenRef.current) : null),
+    returnFocus: () =>
+      lastOpenRef.current ? markRefs.current.get(lastOpenRef.current) : null,
   });
 
   // A press outside the window and its mark closes it, without moving focus.
@@ -66,29 +82,53 @@ export function MonthLine({ line, readOnly }: MonthLineProps) {
     const markId = openId;
     function onPointerDown(event: PointerEvent) {
       const target = event.target as Node;
-      if (popRef.current?.contains(target) || markRefs.current.get(markId)?.contains(target)) return;
+      if (
+        popRef.current?.contains(target) ||
+        markRefs.current.get(markId)?.contains(target)
+      )
+        return;
       setOpenId(null);
     }
     window.addEventListener("pointerdown", onPointerDown);
     return () => window.removeEventListener("pointerdown", onPointerDown);
   }, [openId]);
 
-  const trackStyle = { "--cn-line-extra-rows": layout.extraRows } as CSSProperties;
+  const trackStyle = {
+    "--cn-line-extra-rows": layout.extraRows,
+  } as CSSProperties;
 
   return (
     <div className={cnLineRecipes.wrap}>
-      <div ref={trackRef} role="group" aria-label={line.summary} className={cnLineRecipes.track} style={trackStyle}>
+      <div
+        ref={trackRef}
+        role="group"
+        aria-label={line.summary}
+        className={cnLineRecipes.track}
+        style={trackStyle}
+      >
         <div className={cnLineRecipes.rail} aria-hidden="true" />
-        <div className={cnLineRecipes.fill} style={{ width: percentCss(layout.fillPct) }} aria-hidden="true" />
+        <div
+          className={cnLineRecipes.fill}
+          style={{ width: percentCss(layout.fillPct) }}
+          aria-hidden="true"
+        />
 
         {layout.ticks.map((tick) => (
-          <span key={tick.day} aria-hidden="true" className={cnLineRecipes.tick} style={{ left: percentCss(tick.leftPct) }}>
+          <span
+            key={tick.day}
+            aria-hidden="true"
+            className={cnLineRecipes.tick}
+            style={{ left: percentCss(tick.leftPct) }}
+          >
             {tick.day}
           </span>
         ))}
 
         {layout.todayPct !== null ? (
-          <div className={cnLineRecipes.hoy} style={{ left: percentCss(layout.todayPct) }}>
+          <div
+            className={cnLineRecipes.hoy}
+            style={{ left: percentCss(layout.todayPct) }}
+          >
             <span className={cnLineRecipes.hoyLabel}>HOY</span>
             <span className={cnLineRecipes.hoyBar} aria-hidden="true" />
           </div>
@@ -119,8 +159,17 @@ export function MonthLine({ line, readOnly }: MonthLineProps) {
               className={cnLineRecipes.mark}
               style={style}
             >
-              <span aria-hidden="true" className={cnLineRecipes.dot[mark.kind]} />
-              <span aria-hidden="true" className={[cnLineRecipes.markLabel, cnLineRecipes.labelTone[mark.kind]].join(" ")}>
+              <span
+                aria-hidden="true"
+                className={cnLineRecipes.dot[mark.kind]}
+              />
+              <span
+                aria-hidden="true"
+                className={[
+                  cnLineRecipes.markLabel,
+                  cnLineRecipes.labelTone[mark.kind],
+                ].join(" ")}
+              >
                 {mark.label}
               </span>
             </button>
@@ -134,10 +183,14 @@ export function MonthLine({ line, readOnly }: MonthLineProps) {
             role="dialog"
             aria-label={open.title}
             className={cnLineRecipes.popover}
-            style={{ "--cn-pop-left": percentCss(open.leftPct) } as CSSProperties}
+            style={
+              { "--cn-pop-left": percentCss(open.leftPct) } as CSSProperties
+            }
           >
             <div className={cnLineRecipes.popHead}>
-              <span className={cnLineRecipes.popDate}>{markDateLabel(open.day, line.today, line.monthName)}</span>
+              <span className={cnLineRecipes.popDate}>
+                {markDateLabel(open.day, line.today, line.monthName)}
+              </span>
               <button
                 type="button"
                 aria-label="Cerrar"

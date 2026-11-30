@@ -133,6 +133,26 @@ export interface CuentaOpcion {
   desde: string;
 }
 
+/** The module's first day while today is still before it, else null. */
+export function seAnotaDesde(
+  datos: Pick<CasaNegocioMes, "hoy" | "inicioModulo">,
+): string | null {
+  return datos.inicioModulo !== null && datos.hoy < datos.inicioModulo
+    ? datos.inicioModulo
+    : null;
+}
+
+/**
+ * Accounts a form may offer today: an account opened after today takes no
+ * movement yet (its calendar would have no allowed day).
+ */
+export function abiertasHoy(
+  cuentas: CuentaOpcion[],
+  hoy: string,
+): CuentaOpcion[] {
+  return cuentas.filter((c) => c.desde <= hoy);
+}
+
 export function cuentasDeGrupo(
   datos: CasaNegocioMes,
   grupo: CuentaMes["grupo"],
@@ -258,6 +278,8 @@ export interface VistaCasa {
   hoy: string;
   nombreMes: string;
   puedeAnotar: boolean;
+  /** The module's first day while today is before it: nothing can be written yet. */
+  seAnotaDesde: string | null;
   /** No active household account: the form cannot be used. */
   sinCuentas: boolean;
   puedeConfigurar: boolean;
@@ -482,7 +504,12 @@ export function construirVistaCasa(datos: CasaNegocioMes): VistaCasa {
     mes: datos.mes,
     hoy: datos.hoy,
     nombreMes: nombreDelMes(datos.mes),
-    puedeAnotar: datos.usuario.capacidades.includes("ANOTAR"),
+    // Before the module starts every date would be refused (the calendar
+    // would offer none: «desde» is after «hoy»), so no form is offered.
+    puedeAnotar:
+      datos.usuario.capacidades.includes("ANOTAR") &&
+      seAnotaDesde(datos) === null,
+    seAnotaDesde: seAnotaDesde(datos),
     sinCuentas: cuentas.length === 0,
     puedeConfigurar: datos.usuario.capacidades.includes("CONFIGURAR"),
     ecuacion: {
@@ -492,7 +519,7 @@ export function construirVistaCasa(datos: CasaNegocioMes): VistaCasa {
       hoy: calculado.casa.hoy,
     },
     formulario: {
-      cuentas,
+      cuentas: abiertasHoy(cuentas, datos.hoy),
       fijos: opcionesFijos,
       sobres: opcionesSobres,
       pendientes,

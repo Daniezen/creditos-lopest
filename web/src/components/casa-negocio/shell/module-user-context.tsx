@@ -11,8 +11,18 @@ import type { ModuleUser } from "@/components/app-shell/user-avatar";
  */
 const ModuleUserContext = createContext<ModuleUser | null>(null);
 
-export function ModuleUserProvider({ user, children }: { user: ModuleUser; children: React.ReactNode }) {
-  return <ModuleUserContext.Provider value={user}>{children}</ModuleUserContext.Provider>;
+export function ModuleUserProvider({
+  user,
+  children,
+}: {
+  user: ModuleUser;
+  children: React.ReactNode;
+}) {
+  return (
+    <ModuleUserContext.Provider value={user}>
+      {children}
+    </ModuleUserContext.Provider>
+  );
 }
 
 export function useModuleUser(): ModuleUser | null {

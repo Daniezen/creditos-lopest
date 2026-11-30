@@ -1,6 +1,11 @@
 import { Fragment } from "react";
 
-import { cnHeaderRecipes, cnPaperRecipes, cnSkeletonRecipes as k, cnTableroRecipes } from "@/design-system/recipes/casa-negocio";
+import {
+  cnHeaderRecipes,
+  cnPaperRecipes,
+  cnSkeletonRecipes as k,
+  cnTableroRecipes,
+} from "@/design-system/recipes/casa-negocio";
 
 import { MODULOS_CN, type ModuloCN } from "../header/tabs";
 

@@ -1,13 +1,26 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import Link from "next/link";
 
 import { cnTableroRecipes as r } from "@/design-system/recipes/casa-negocio";
 
 import { useFocusTrap } from "../shared/focus-trap";
 import type { CalendarEventKind, MonthCalendarData } from "../types";
-import { calendarCells, calendarDayLabel, neighbourDay, WEEKDAY_NAMES, WEEKDAYS } from "./calendar-grid";
+import {
+  calendarCells,
+  calendarDayLabel,
+  neighbourDay,
+  WEEKDAY_NAMES,
+  WEEKDAYS,
+} from "./calendar-grid";
 
 export interface MonthCalendarProps {
   data: MonthCalendarData;
@@ -17,7 +30,12 @@ export interface MonthCalendarProps {
 }
 
 /** Ahorro is the square one; everything else is a round dot. */
-const SQUARE: Record<CalendarEventKind, boolean> = { cobro: false, casa: false, falta: false, ahorro: true };
+const SQUARE: Record<CalendarEventKind, boolean> = {
+  cobro: false,
+  casa: false,
+  falta: false,
+  ahorro: true,
+};
 const MAX_DOTS = 3;
 
 /**
@@ -30,16 +48,25 @@ const MAX_DOTS = 3;
  * focus returns to the day. Arrow keys move between the days that have
  * something, and each day's name says what its dots mean in words.
  */
-export function MonthCalendar({ data, readOnly, defaultOpenDay = null }: MonthCalendarProps) {
+export function MonthCalendar({
+  data,
+  readOnly,
+  defaultOpenDay = null,
+}: MonthCalendarProps) {
   const { year, month, today, days, monthName, monthTitle } = data;
   const cells = calendarCells(year, month);
-  const [openDay, setOpenDay] = useState<number | null>(defaultOpenDay && days[defaultOpenDay]?.length ? defaultOpenDay : null);
-  const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
+  const [openDay, setOpenDay] = useState<number | null>(
+    defaultOpenDay && days[defaultOpenDay]?.length ? defaultOpenDay : null,
+  );
+  const [position, setPosition] = useState<{
+    left: number;
+    top: number;
+  } | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const dayRefs = useRef(new Map<number, HTMLButtonElement>());
   const popId = useId();
-  const events = openDay ? days[openDay] ?? [] : [];
+  const events = openDay ? (days[openDay] ?? []) : [];
 
   // Place the window under the open day, measured from the real cell so it is exact at any width.
   useLayoutEffect(() => {
@@ -50,8 +77,14 @@ export function MonthCalendar({ data, readOnly, defaultOpenDay = null }: MonthCa
     if (!cell || !grid || !pop) return;
     const gap = Number.parseFloat(getComputedStyle(grid).rowGap) || 0;
     const center = cell.offsetLeft + cell.offsetWidth / 2;
-    const left = Math.min(Math.max(center - pop.offsetWidth / 2, 0), grid.clientWidth - pop.offsetWidth);
-    setPosition({ left: Math.max(left, 0), top: cell.offsetTop + cell.offsetHeight + gap });
+    const left = Math.min(
+      Math.max(center - pop.offsetWidth / 2, 0),
+      grid.clientWidth - pop.offsetWidth,
+    );
+    setPosition({
+      left: Math.max(left, 0),
+      top: cell.offsetTop + cell.offsetHeight + gap,
+    });
   }, [openDay]);
 
   // Focus moves into the open window, Tab stays in it, Escape closes it and
@@ -62,7 +95,8 @@ export function MonthCalendar({ data, readOnly, defaultOpenDay = null }: MonthCa
   useFocusTrap(popRef, {
     active: userOpened && openDay !== null && events.length > 0,
     onEscape: () => setOpenDay(null),
-    returnFocus: () => (lastOpenRef.current ? dayRefs.current.get(lastOpenRef.current) : null),
+    returnFocus: () =>
+      lastOpenRef.current ? dayRefs.current.get(lastOpenRef.current) : null,
   });
 
   // A press outside the window and its day closes it, without moving focus.
@@ -71,7 +105,11 @@ export function MonthCalendar({ data, readOnly, defaultOpenDay = null }: MonthCa
     const day = openDay;
     function onPointerDown(event: PointerEvent) {
       const target = event.target as Node;
-      if (popRef.current?.contains(target) || dayRefs.current.get(day)?.contains(target)) return;
+      if (
+        popRef.current?.contains(target) ||
+        dayRefs.current.get(day)?.contains(target)
+      )
+        return;
       setOpenDay(null);
     }
     window.addEventListener("pointerdown", onPointerDown);
@@ -79,7 +117,9 @@ export function MonthCalendar({ data, readOnly, defaultOpenDay = null }: MonthCa
   }, [openDay]);
 
   // Arrow keys walk the days that have something; Tab still reaches each of them.
-  const enabledDays = cells.filter((day): day is number => day !== null && (days[day]?.length ?? 0) > 0);
+  const enabledDays = cells.filter(
+    (day): day is number => day !== null && (days[day]?.length ?? 0) > 0,
+  );
   function onGridKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const current = Number((event.target as HTMLElement).dataset.day);
     if (!current) return;
@@ -89,10 +129,14 @@ export function MonthCalendar({ data, readOnly, defaultOpenDay = null }: MonthCa
     dayRefs.current.get(next)?.focus();
   }
 
-  const dateLabel = (day: number) => (day === today ? `Hoy, ${day} de ${monthName}` : `${day} de ${monthName}`);
+  const dateLabel = (day: number) =>
+    day === today ? `Hoy, ${day} de ${monthName}` : `${day} de ${monthName}`;
 
   return (
-    <section aria-labelledby="cn-cal" className={[r.card, r.calendar].join(" ")}>
+    <section
+      aria-labelledby="cn-cal"
+      className={[r.card, r.calendar].join(" ")}
+    >
       <div className={r.calendarHead}>
         <h2 id="cn-cal" className={r.sectionTitle}>
           {monthTitle}
@@ -107,13 +151,18 @@ export function MonthCalendar({ data, readOnly, defaultOpenDay = null }: MonthCa
 
       <div ref={gridRef} className={r.calendarGrid} onKeyDown={onGridKeyDown}>
         {WEEKDAYS.map((letter, index) => (
-          <abbr key={WEEKDAY_NAMES[index]} title={WEEKDAY_NAMES[index]} className={`${r.weekday} no-underline`}>
+          <abbr
+            key={WEEKDAY_NAMES[index]}
+            title={WEEKDAY_NAMES[index]}
+            className={`${r.weekday} no-underline`}
+          >
             {letter}
           </abbr>
         ))}
 
         {cells.map((day, index) => {
-          if (day === null) return <span key={`blank-${index}`} aria-hidden="true" />;
+          if (day === null)
+            return <span key={`blank-${index}`} aria-hidden="true" />;
           const dayEvents = days[day] ?? [];
           const isToday = day === today;
           const isPast = today !== null && day < today;
@@ -141,9 +190,19 @@ export function MonthCalendar({ data, readOnly, defaultOpenDay = null }: MonthCa
                 setUserOpened(true);
                 setOpenDay(expanded ? null : day);
               }}
-              className={[r.cell, isToday ? r.cellToday : isPast ? r.cellPast : ""].join(" ")}
+              className={[
+                r.cell,
+                isToday ? r.cellToday : isPast ? r.cellPast : "",
+              ].join(" ")}
             >
-              <span className={[r.cellNumber, isToday ? r.cellNumberToday : ""].join(" ")}>{day}</span>
+              <span
+                className={[
+                  r.cellNumber,
+                  isToday ? r.cellNumberToday : "",
+                ].join(" ")}
+              >
+                {day}
+              </span>
               <span aria-hidden="true" className={r.cellDots}>
                 {dayEvents.slice(0, MAX_DOTS).map((event, dotIndex) => (
                   <span
@@ -166,7 +225,11 @@ export function MonthCalendar({ data, readOnly, defaultOpenDay = null }: MonthCa
             role="dialog"
             aria-label={dateLabel(openDay)}
             className={r.dayPopover}
-            style={position ? { left: position.left, top: position.top } : { visibility: "hidden" }}
+            style={
+              position
+                ? { left: position.left, top: position.top }
+                : { visibility: "hidden" }
+            }
           >
             <div className={r.dayPopHead}>
               <span className={r.dayPopDate}>{dateLabel(openDay)}</span>
@@ -181,7 +244,13 @@ export function MonthCalendar({ data, readOnly, defaultOpenDay = null }: MonthCa
             </div>
             {events.map((event, index) => (
               <div key={index} className={r.dayPopItem}>
-                <span aria-hidden="true" className={[SQUARE[event.kind] ? r.dayPopSquare : r.dayPopDot, r.eventDotOnInk[event.kind]].join(" ")} />
+                <span
+                  aria-hidden="true"
+                  className={[
+                    SQUARE[event.kind] ? r.dayPopSquare : r.dayPopDot,
+                    r.eventDotOnInk[event.kind],
+                  ].join(" ")}
+                />
                 <span className={r.dayPopText}>{event.text}</span>
                 {event.action && !readOnly ? (
                   <Link href={event.action.href} className={r.dayPopAction}>

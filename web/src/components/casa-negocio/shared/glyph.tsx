@@ -15,9 +15,20 @@ interface GlyphProps {
   strokeWidth?: number;
 }
 
-export function Glyph({ path, fallback: Fallback, className = "size-5", strokeWidth = 1.8 }: GlyphProps) {
+export function Glyph({
+  path,
+  fallback: Fallback,
+  className = "size-5",
+  strokeWidth = 1.8,
+}: GlyphProps) {
   if (!path) {
-    return Fallback ? <Fallback aria-hidden="true" className={className} strokeWidth={strokeWidth} /> : null;
+    return Fallback ? (
+      <Fallback
+        aria-hidden="true"
+        className={className}
+        strokeWidth={strokeWidth}
+      />
+    ) : null;
   }
   return (
     <svg

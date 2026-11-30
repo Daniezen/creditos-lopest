@@ -3,7 +3,6 @@ import Link from "next/link";
 import { cnAhorroRecipes } from "@/design-system/recipes/casa-negocio-ahorro-arqueo";
 import { pesos } from "@/features/casa-negocio/domain";
 
-
 /**
  * SVG geometry of the canvas ring (viewBox units, not visual tokens): a
  * circle of radius 48 in a 120 box, stroke 13. The dash is the share of the
@@ -34,13 +33,26 @@ export function GoalRing({
   puedeConfigurar: boolean;
 }) {
   const porcentaje = meta?.porcentaje ?? 0;
-  const label = meta ? `${porcentaje} por ciento de la meta de ahorro` : "Sin meta de ahorro";
+  const label = meta
+    ? `${porcentaje} por ciento de la meta de ahorro`
+    : "Sin meta de ahorro";
 
   return (
     <section aria-labelledby="ahorro-meta" className={cnAhorroRecipes.goal}>
       <div className={cnAhorroRecipes.ring}>
-        <svg viewBox={`0 0 ${BOX} ${BOX}`} className={cnAhorroRecipes.ringSvg} role="img" aria-label={label}>
-          <circle cx={BOX / 2} cy={BOX / 2} r={RADIUS} strokeWidth={STROKE} className={cnAhorroRecipes.ringTrack} />
+        <svg
+          viewBox={`0 0 ${BOX} ${BOX}`}
+          className={cnAhorroRecipes.ringSvg}
+          role="img"
+          aria-label={label}
+        >
+          <circle
+            cx={BOX / 2}
+            cy={BOX / 2}
+            r={RADIUS}
+            strokeWidth={STROKE}
+            className={cnAhorroRecipes.ringTrack}
+          />
           {meta && porcentaje > 0 ? (
             <circle
               cx={BOX / 2}
@@ -54,8 +66,12 @@ export function GoalRing({
           ) : null}
         </svg>
         <div className={cnAhorroRecipes.ringCenter} aria-hidden="true">
-          <span className={cnAhorroRecipes.ringFigure}>{meta ? `${porcentaje} %` : "—"}</span>
-          <span className={cnAhorroRecipes.ringCaption}>{meta ? "de la meta" : "sin meta"}</span>
+          <span className={cnAhorroRecipes.ringFigure}>
+            {meta ? `${porcentaje} %` : "—"}
+          </span>
+          <span className={cnAhorroRecipes.ringCaption}>
+            {meta ? "de la meta" : "sin meta"}
+          </span>
         </div>
       </div>
       <div className={cnAhorroRecipes.goalText}>
@@ -65,8 +81,12 @@ export function GoalRing({
         <div className={cnAhorroRecipes.goalBalance}>{pesos(cuenta.saldo)}</div>
         {meta ? (
           <>
-            <div className={cnAhorroRecipes.goalDetail}>Meta {pesos(meta.monto)}</div>
-            <div className={cnAhorroRecipes.goalDetail}>{meta.falta > 0 ? `Faltan ${pesos(meta.falta)}` : "Meta cumplida"}</div>
+            <div className={cnAhorroRecipes.goalDetail}>
+              Meta {pesos(meta.monto)}
+            </div>
+            <div className={cnAhorroRecipes.goalDetail}>
+              {meta.falta > 0 ? `Faltan ${pesos(meta.falta)}` : "Meta cumplida"}
+            </div>
           </>
         ) : puedeConfigurar ? (
           <Link href="/casa/configuracion" className={cnAhorroRecipes.goalLink}>

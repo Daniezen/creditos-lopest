@@ -25,7 +25,10 @@ export function useAccion() {
           resultado = await accion();
         } catch {
           // Network failure or a server crash outside the action's own catch.
-          resultado = { ok: false, error: "No hubo conexión con el servidor. Inténtalo de nuevo." };
+          resultado = {
+            ok: false,
+            error: "No hubo conexión con el servidor. Inténtalo de nuevo.",
+          };
         }
         if (resultado.ok) alTerminar?.();
         else {

@@ -28,7 +28,11 @@ export interface FormaMovimiento {
   /** Household category the kind needs. */
   categoria: { clase: "FIJO" | "VARIABLE"; label: string } | null;
   /** Free text: «Nota», or «De dónde» for household income. */
-  nota: { label: string; placeholder: string; sugerencias?: readonly string[] } | null;
+  nota: {
+    label: string;
+    placeholder: string;
+    sugerencias?: readonly string[];
+  } | null;
   /** Kind that moves money out of `origen` (alert 7 applies). */
   sale: boolean;
 }
@@ -52,7 +56,11 @@ export const FORMAS: Record<TipoMovimiento, FormaMovimiento> = {
     origen: null,
     destino: { grupo: "CASA", label: "Recibido en" },
     categoria: null,
-    nota: { label: "De dónde", placeholder: "Arriendo recibido, regalo…", sugerencias: ["Arriendo recibido", "Regalo", "Otro"] },
+    nota: {
+      label: "De dónde",
+      placeholder: "Arriendo recibido, regalo…",
+      sugerencias: ["Arriendo recibido", "Regalo", "Otro"],
+    },
     sale: false,
   },
   GASTO_NEGOCIO: {

@@ -7,14 +7,37 @@
  * `devuelto` is what the movement being edited already took from that same
  * account: the balance shown in the form already includes it.
  */
-import { REGLAS_AVISO, evaluarAvisos, type ConfigAvisos } from "@/features/casa-negocio/domain";
+import {
+  REGLAS_AVISO,
+  evaluarAvisos,
+  type ConfigAvisos,
+} from "@/features/casa-negocio/domain";
 
 const SOLO_SIN_SALDO: ConfigAvisos = Object.fromEntries(
-  REGLAS_AVISO.map((r) => [r.id, { activa: r.id === "CUENTA_SIN_SALDO", umbral: r.umbral }]),
+  REGLAS_AVISO.map((r) => [
+    r.id,
+    { activa: r.id === "CUENTA_SIN_SALDO", umbral: r.umbral },
+  ]),
 );
 
-const CASA_NEUTRA = { entro: 0, fijos: 0, variables: 0, hoy: 0, fijosSinPagar: 0, alCierre: 0, quedaEnSobres: 0, siSeGastanSobres: 0 };
-const NEGOCIO_NEUTRO = { intereses: 0, gastos: 0, perdidos: 0, ganancia: 0, retirosCasa: 0, reinvertido: 0 };
+const CASA_NEUTRA = {
+  entro: 0,
+  fijos: 0,
+  variables: 0,
+  hoy: 0,
+  fijosSinPagar: 0,
+  alCierre: 0,
+  quedaEnSobres: 0,
+  siSeGastanSobres: 0,
+};
+const NEGOCIO_NEUTRO = {
+  intereses: 0,
+  gastos: 0,
+  perdidos: 0,
+  ganancia: 0,
+  retirosCasa: 0,
+  reinvertido: 0,
+};
 
 export function avisoSinSaldo(
   cuenta: { id: string; nombre: string; saldoActual: number } | undefined,
@@ -32,7 +55,12 @@ export function avisoSinSaldo(
       cuentas: [],
       negocio: NEGOCIO_NEUTRO,
       salidasPropuestas: [
-        { cuentaId: cuenta.id, nombreCuenta: cuenta.nombre, saldoActual: Math.round(cuenta.saldoActual + devuelto), monto: Math.round(monto) },
+        {
+          cuentaId: cuenta.id,
+          nombreCuenta: cuenta.nombre,
+          saldoActual: Math.round(cuenta.saldoActual + devuelto),
+          monto: Math.round(monto),
+        },
       ],
       creditos: [],
       gastosFijos: [],

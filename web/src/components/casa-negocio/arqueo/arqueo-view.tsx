@@ -3,8 +3,17 @@
 import { useId, useMemo, useState, useTransition } from "react";
 
 import { cnArqueoRecipes } from "@/design-system/recipes/casa-negocio-ahorro-arqueo";
-import { arquear, type ArqueoCuenta, type ResultadoArqueo } from "@/features/casa-negocio/domain";
-import { diaCorto, leerContado, type ResultadoAccion, type VistaArqueo } from "@/server/casa-negocio/vista-arqueo";
+import {
+  arquear,
+  type ArqueoCuenta,
+  type ResultadoArqueo,
+} from "@/features/casa-negocio/domain";
+import {
+  diaCorto,
+  leerContado,
+  type ResultadoAccion,
+  type VistaArqueo,
+} from "@/server/casa-negocio/vista-arqueo";
 
 import { EstadoTab } from "../ahorro/estado";
 import { Notice } from "../shared/notice";
@@ -43,14 +52,25 @@ function nuevaClave(): string {
  * The operation key is generated once per arqueo being typed and renewed
  * after a successful save, so a double click saves one arqueo.
  */
-export function ArqueoView({ vista, guardar }: { vista: VistaArqueo; guardar?: GuardarArqueo }) {
+export function ArqueoView({
+  vista,
+  guardar,
+}: {
+  vista: VistaArqueo;
+  guardar?: GuardarArqueo;
+}) {
   const [contado, setContado] = useState<Record<string, string>>({});
   const [clave, setClave] = useState(nuevaClave);
-  const [resultado, setResultado] = useState<ResultadoAccion<unknown> | null>(null);
+  const [resultado, setResultado] = useState<ResultadoAccion<unknown> | null>(
+    null,
+  );
   const [pendiente, startTransition] = useTransition();
   const mensajeId = useId();
 
-  const cuentas = useMemo(() => vista.grupos.flatMap((g) => g.cuentas), [vista.grupos]);
+  const cuentas = useMemo(
+    () => vista.grupos.flatMap((g) => g.cuentas),
+    [vista.grupos],
+  );
   const global = useMemo(
     () =>
       arquear(
@@ -64,20 +84,31 @@ export function ArqueoView({ vista, guardar }: { vista: VistaArqueo; guardar?: G
       ),
     [cuentas, contado],
   );
-  const porCuenta = new Map<string, ArqueoCuenta>(global.cuentas.map((c) => [c.cuentaId, c]));
+  const porCuenta = new Map<string, ArqueoCuenta>(
+    global.cuentas.map((c) => [c.cuentaId, c]),
+  );
 
   if (vista.totalCuentas === 0) {
     return (
       <EstadoTab
         titulo="No hay cuentas para contar"
-        texto={vista.puedeConfigurar ? "Crea las cuentas del negocio y de la casa en Configuración." : "Quien configura el módulo debe crear las cuentas."}
-        accion={vista.puedeConfigurar ? { label: "Ir a Configuración", href: vista.hrefConfiguracion } : undefined}
+        texto={
+          vista.puedeConfigurar
+            ? "Crea las cuentas del negocio y de la casa en Configuración."
+            : "Quien configura el módulo debe crear las cuentas."
+        }
+        accion={
+          vista.puedeConfigurar
+            ? { label: "Ir a Configuración", href: vista.hrefConfiguracion }
+            : undefined
+        }
       />
     );
   }
 
   const contadas = global.cuentas.filter((c) => c.resultado !== "POR_CONTAR");
-  const puedeGuardar = vista.puedeContar && Boolean(guardar) && contadas.length > 0 && !pendiente;
+  const puedeGuardar =
+    vista.puedeContar && Boolean(guardar) && contadas.length > 0 && !pendiente;
 
   const onGuardar = () => {
     if (!guardar || contadas.length === 0) return;
@@ -85,7 +116,10 @@ export function ArqueoView({ vista, guardar }: { vista: VistaArqueo; guardar?: G
     startTransition(async () => {
       const r = await guardar({
         operationKey: clave,
-        conteos: contadas.map((c) => ({ cuentaId: c.cuentaId, contado: String(c.contado) })),
+        conteos: contadas.map((c) => ({
+          cuentaId: c.cuentaId,
+          contado: String(c.contado),
+        })),
       });
       setResultado(r);
       if (r.ok) {
@@ -100,15 +134,25 @@ export function ArqueoView({ vista, guardar }: { vista: VistaArqueo; guardar?: G
       {/* Live tally only for whoever counts: a viewer would read a false «0 de 5 cuadran». */}
       {vista.puedeContar ? (
         <div className={cnArqueoRecipes.summary}>
-          <div className={cnArqueoRecipes.summaryFigure} role="status" aria-live="polite" aria-atomic="true">
+          <div
+            className={cnArqueoRecipes.summaryFigure}
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
             <span className={cnArqueoRecipes.summaryCount}>
               {global.cuadran} de {global.total}
             </span>
-            <span className={cnArqueoRecipes.summaryLabel}>{global.cuadran === 1 ? "cuadra" : "cuadran"}</span>
+            <span className={cnArqueoRecipes.summaryLabel}>
+              {global.cuadran === 1 ? "cuadra" : "cuadran"}
+            </span>
           </div>
           <div className={cnArqueoRecipes.dots} aria-hidden="true">
             {global.cuentas.map((c) => (
-              <span key={c.cuentaId} className={`${cnArqueoRecipes.dot} ${cnArqueoRecipes.dotTone[c.resultado]}`} />
+              <span
+                key={c.cuentaId}
+                className={`${cnArqueoRecipes.dot} ${cnArqueoRecipes.dotTone[c.resultado]}`}
+              />
             ))}
           </div>
         </div>
@@ -126,8 +170,17 @@ export function ArqueoView({ vista, guardar }: { vista: VistaArqueo; guardar?: G
 
       <div className={cnArqueoRecipes.groups}>
         {vista.grupos.map((g) => (
-          <div key={g.grupo} className={g.grupo === "NEGOCIO" ? cnArqueoRecipes.groupNegocio : cnArqueoRecipes.groupCasa}>
-            <h2 className={`${cnArqueoRecipes.groupLabel} ${cnArqueoRecipes.groupTone[g.grupo]}`}>
+          <div
+            key={g.grupo}
+            className={
+              g.grupo === "NEGOCIO"
+                ? cnArqueoRecipes.groupNegocio
+                : cnArqueoRecipes.groupCasa
+            }
+          >
+            <h2
+              className={`${cnArqueoRecipes.groupLabel} ${cnArqueoRecipes.groupTone[g.grupo]}`}
+            >
               <span
                 aria-hidden="true"
                 className={`${cnArqueoRecipes.groupSwatch} ${cnArqueoRecipes.groupSwatchTone[g.grupo]}`}
@@ -142,17 +195,29 @@ export function ArqueoView({ vista, guardar }: { vista: VistaArqueo; guardar?: G
                 const resultadoId = `resultado-${c.cuentaId}`;
                 const escrito = contado[c.cuentaId] ?? "";
                 // Something typed that is not an amount: say so instead of «Por contar».
-                const ilegible = escrito.trim() !== "" && leerContado(escrito) === null;
+                const ilegible =
+                  escrito.trim() !== "" && leerContado(escrito) === null;
                 return (
-                  <section key={c.cuentaId} aria-label={c.nombre} className={`${cnArqueoRecipes.card} ${cnArqueoRecipes.cardTone[estado]}`}>
+                  <section
+                    key={c.cuentaId}
+                    aria-label={c.nombre}
+                    className={`${cnArqueoRecipes.card} ${cnArqueoRecipes.cardTone[estado]}`}
+                  >
                     <span className={cnArqueoRecipes.cardName}>{c.nombre}</span>
                     <div>
-                      <div className={cnArqueoRecipes.cardLabel}>Lopest dice</div>
-                      <div className={cnArqueoRecipes.cardSystem}>{c.saldoTexto}</div>
+                      <div className={cnArqueoRecipes.cardLabel}>
+                        Lopest dice
+                      </div>
+                      <div className={cnArqueoRecipes.cardSystem}>
+                        {c.saldoTexto}
+                      </div>
                     </div>
                     {vista.puedeContar ? (
                       <>
-                        <label htmlFor={inputId} className={cnArqueoRecipes.field}>
+                        <label
+                          htmlFor={inputId}
+                          className={cnArqueoRecipes.field}
+                        >
                           Contaste
                           <input
                             id={inputId}
@@ -161,25 +226,46 @@ export function ArqueoView({ vista, guardar }: { vista: VistaArqueo; guardar?: G
                             autoComplete="off"
                             placeholder="$ 0"
                             value={escrito}
-                            onChange={(e) => setContado((prev) => ({ ...prev, [c.cuentaId]: e.target.value }))}
+                            onChange={(e) =>
+                              setContado((prev) => ({
+                                ...prev,
+                                [c.cuentaId]: e.target.value,
+                              }))
+                            }
                             disabled={pendiente}
                             aria-invalid={ilegible || undefined}
                             aria-describedby={resultadoId}
                             className={cnArqueoRecipes.input}
                           />
                         </label>
-                        <div id={resultadoId} className={cnArqueoRecipes.result}>
-                          <span className={`${cnArqueoRecipes.resultIcon} ${cnArqueoRecipes.resultIconTone[estado]}`} aria-hidden="true">
-                            <Glyph path={GLYPH[estado]} className={cnArqueoRecipes.resultGlyph} strokeWidth={3} />
+                        <div
+                          id={resultadoId}
+                          className={cnArqueoRecipes.result}
+                        >
+                          <span
+                            className={`${cnArqueoRecipes.resultIcon} ${cnArqueoRecipes.resultIconTone[estado]}`}
+                            aria-hidden="true"
+                          >
+                            <Glyph
+                              path={GLYPH[estado]}
+                              className={cnArqueoRecipes.resultGlyph}
+                              strokeWidth={3}
+                            />
                           </span>
-                          <span className={`${cnArqueoRecipes.resultText} ${cnArqueoRecipes.resultTextTone[estado]}`}>
-                            {ilegible ? "No se entiende el número" : (r?.texto ?? "Por contar")}
+                          <span
+                            className={`${cnArqueoRecipes.resultText} ${cnArqueoRecipes.resultTextTone[estado]}`}
+                          >
+                            {ilegible
+                              ? "No se entiende el número"
+                              : (r?.texto ?? "Por contar")}
                           </span>
                         </div>
                       </>
                     ) : null}
                     <span className={cnArqueoRecipes.lastCount}>
-                      {c.ultimoConteo ? `Contada el ${diaCorto(c.ultimoConteo)}` : "Nunca contada"}
+                      {c.ultimoConteo
+                        ? `Contada el ${diaCorto(c.ultimoConteo)}`
+                        : "Nunca contada"}
                     </span>
                   </section>
                 );
@@ -191,18 +277,26 @@ export function ArqueoView({ vista, guardar }: { vista: VistaArqueo; guardar?: G
 
       <div className={cnArqueoRecipes.footer}>
         {vista.historial.length > 0 ? (
-          <ul className={cnArqueoRecipes.history} aria-label="Arqueos anteriores">
+          <ul
+            className={cnArqueoRecipes.history}
+            aria-label="Arqueos anteriores"
+          >
             <li className={cnArqueoRecipes.historyLabel} aria-hidden="true">
               Antes:
             </li>
             {vista.historial.map((h) => (
-              <li key={h.id} className={`${cnArqueoRecipes.historyChip} ${cnArqueoRecipes.historyTone[h.tono]}`}>
+              <li
+                key={h.id}
+                className={`${cnArqueoRecipes.historyChip} ${cnArqueoRecipes.historyTone[h.tono]}`}
+              >
                 {h.texto}
               </li>
             ))}
           </ul>
         ) : (
-          <p className={cnArqueoRecipes.history}>Todavía no hay arqueos guardados.</p>
+          <p className={cnArqueoRecipes.history}>
+            Todavía no hay arqueos guardados.
+          </p>
         )}
         {vista.puedeContar ? (
           <div className={cnArqueoRecipes.saveRow}>
@@ -217,7 +311,15 @@ export function ArqueoView({ vista, guardar }: { vista: VistaArqueo; guardar?: G
             </button>
             <div aria-live="polite">
               {resultado ? (
-                <p id={mensajeId} role={resultado.ok ? "status" : "alert"} className={resultado.ok ? cnArqueoRecipes.saveMessage : cnArqueoRecipes.saveError}>
+                <p
+                  id={mensajeId}
+                  role={resultado.ok ? "status" : "alert"}
+                  className={
+                    resultado.ok
+                      ? cnArqueoRecipes.saveMessage
+                      : cnArqueoRecipes.saveError
+                  }
+                >
                   {resultado.mensaje}
                 </p>
               ) : null}

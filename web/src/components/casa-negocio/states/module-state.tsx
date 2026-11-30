@@ -19,7 +19,13 @@ export interface ModuleStateProps {
  * access, or a failed load. Server component unless its children need the
  * client (the retry button of `error.tsx`).
  */
-export function ModuleState({ title, text, action, role = "status", children }: ModuleStateProps) {
+export function ModuleState({
+  title,
+  text,
+  action,
+  role = "status",
+  children,
+}: ModuleStateProps) {
   return (
     <section role={role} aria-label={title} className={cnStateRecipes.card}>
       <h2 className={cnStateRecipes.title}>{title}</h2>

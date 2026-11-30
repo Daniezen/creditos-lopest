@@ -33,15 +33,25 @@ export interface TabDef {
   identity?: CnIdentity;
 }
 
-const tab = (id: CasaNegocioTab, label: string, identity?: CnIdentity): TabDef => ({ id, label, href: `/${id}`, identity });
+const tab = (
+  id: CasaNegocioTab,
+  label: string,
+  identity?: CnIdentity,
+): TabDef => ({ id, label, href: `/${id}`, identity });
 
-export const MODULOS_CN: Record<ModuloCN, { nombre: string; href: string; grupos: readonly (readonly TabDef[])[] }> = {
+export const MODULOS_CN: Record<
+  ModuloCN,
+  { nombre: string; href: string; grupos: readonly (readonly TabDef[])[] }
+> = {
   negocio: {
     nombre: "Negocio",
     href: "/negocio",
     grupos: [
       [tab("negocio", "Tablero"), tab("negocio/resumen", "Resumen")],
-      [tab("negocio/movimientos", "Movimientos", "negocio"), tab("negocio/arqueo", "Arqueo")],
+      [
+        tab("negocio/movimientos", "Movimientos", "negocio"),
+        tab("negocio/arqueo", "Arqueo"),
+      ],
       [tab("negocio/configuracion", "Configuración")],
     ],
   },
@@ -50,7 +60,11 @@ export const MODULOS_CN: Record<ModuloCN, { nombre: string; href: string; grupos
     href: "/casa",
     grupos: [
       [tab("casa", "Tablero")],
-      [tab("casa/movimientos", "Movimientos", "casa"), tab("casa/ahorro", "Ahorro", "ahorro"), tab("casa/arqueo", "Arqueo")],
+      [
+        tab("casa/movimientos", "Movimientos", "casa"),
+        tab("casa/ahorro", "Ahorro", "ahorro"),
+        tab("casa/arqueo", "Arqueo"),
+      ],
       [tab("casa/configuracion", "Configuración")],
     ],
   },
@@ -67,7 +81,13 @@ export function gruposDe(tab: CasaNegocioTab): readonly (readonly TabDef[])[] {
 }
 
 /** Every tab of both modules. */
-export const CASA_NEGOCIO_TABS: readonly TabDef[] = [...MODULOS_CN.negocio.grupos.flat(), ...MODULOS_CN.casa.grupos.flat()];
+export const CASA_NEGOCIO_TABS: readonly TabDef[] = [
+  ...MODULOS_CN.negocio.grupos.flat(),
+  ...MODULOS_CN.casa.grupos.flat(),
+];
 
 /** The account group (`CnGrupo`) a module owns. */
-export const GRUPO_DE_MODULO = { negocio: "NEGOCIO", casa: "CASA" } as const satisfies Record<ModuloCN, "NEGOCIO" | "CASA">;
+export const GRUPO_DE_MODULO = {
+  negocio: "NEGOCIO",
+  casa: "CASA",
+} as const satisfies Record<ModuloCN, "NEGOCIO" | "CASA">;

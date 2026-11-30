@@ -19,8 +19,14 @@ export function compactTerms(row: EquationRow): EquationTerm[] {
     const fixed = terms.find((t) => t.label === "Fijos");
     const variable = terms.find((t) => t.label === "Variables");
     if (fixed && variable) {
-      const merged: EquationTerm = { op: "−", label: "Gastado", amount: fixed.amount + variable.amount };
-      terms = terms.flatMap((t) => (t === fixed ? [merged] : t === variable ? [] : [t]));
+      const merged: EquationTerm = {
+        op: "−",
+        label: "Gastado",
+        amount: fixed.amount + variable.amount,
+      };
+      terms = terms.flatMap((t) =>
+        t === fixed ? [merged] : t === variable ? [] : [t],
+      );
     }
   }
   return terms.filter((t, index) => index === 0 || t.result || t.amount !== 0);

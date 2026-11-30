@@ -4,15 +4,9 @@ import { useId, useState } from "react";
 
 import { cambiarInicioAction } from "@/app/(casa-negocio)/_acciones/configuracion";
 import { cnConfigRecipes as r } from "@/design-system/recipes/casa-negocio-configuracion";
-import { NOMBRES_MES } from "@/features/casa-negocio/domain/dates";
 
+import { fechaLarga } from "../shared/format";
 import { useAccion } from "./use-accion";
-
-/** «1 de diciembre de 2026». */
-export function fechaLarga(dia: string): string {
-  const [y, m, d] = dia.split("-").map(Number);
-  return `${d} de ${NOMBRES_MES[m - 1]} de ${y}`;
-}
 
 /**
  * «Casa y Negocio empieza el…» (top of both Configuraciones). Before that day
@@ -22,7 +16,13 @@ export function fechaLarga(dia: string): string {
  * Saved on change of the date (the server refuses a later date once anything
  * is written before it).
  */
-export function Inicio({ inicio, puedeConfigurar }: { inicio: string | null; puedeConfigurar: boolean }) {
+export function Inicio({
+  inicio,
+  puedeConfigurar,
+}: {
+  inicio: string | null;
+  puedeConfigurar: boolean;
+}) {
   const [valor, setValor] = useState(inicio ?? "");
   const [base, setBase] = useState(inicio);
   const accion = useAccion();
@@ -52,7 +52,8 @@ export function Inicio({ inicio, puedeConfigurar }: { inicio: string | null; pue
               onChange={(e) => {
                 const nueva = e.target.value;
                 setValor(nueva);
-                if (nueva && nueva !== inicio) accion.ejecutar(() => cambiarInicioAction({ fecha: nueva }));
+                if (nueva && nueva !== inicio)
+                  accion.ejecutar(() => cambiarInicioAction({ fecha: nueva }));
               }}
             />
             {accion.error ? (
@@ -63,13 +64,15 @@ export function Inicio({ inicio, puedeConfigurar }: { inicio: string | null; pue
           </label>
         ) : (
           <span className={r.metaLabel}>
-            Casa y Negocio empieza el<span className={r.metaValue}>{fechaLarga(inicio)}</span>
+            Casa y Negocio empieza el
+            <span className={r.metaValue}>{fechaLarga(inicio)}</span>
           </span>
         )}
       </div>
       <p className={r.hint}>
-        Antes de ese día no se anota nada y las pestañas solo lo avisan. Los saldos iniciales de las cuentas son los de ese día; si
-        lo adelantas (por ejemplo al 1 de noviembre), revisa esos saldos.
+        Antes de ese día no se anota nada y las pestañas solo lo avisan. Los
+        saldos iniciales de las cuentas son los de ese día; si lo adelantas (por
+        ejemplo al 1 de noviembre), revisa esos saldos.
       </p>
     </section>
   );

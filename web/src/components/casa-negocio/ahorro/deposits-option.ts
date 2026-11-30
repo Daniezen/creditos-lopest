@@ -9,7 +9,10 @@ import type { BarraAhorro } from "@/server/casa-negocio/vista-ahorro";
  * an outline (soft gold fill, gold edge). No y axis: the labels carry the
  * numbers, as in the canvas. Colors and sizes come from the resolved theme.
  */
-export function buildDepositsOption(barras: readonly BarraAhorro[], theme: ChartTheme): ChartOption {
+export function buildDepositsOption(
+  barras: readonly BarraAhorro[],
+  theme: ChartTheme,
+): ChartOption {
   const c = theme.casaNegocio;
   const { size } = theme;
   const r = size.barRadius;
@@ -44,9 +47,23 @@ export function buildDepositsOption(barras: readonly BarraAhorro[], theme: Chart
         data: barras.map((b) => ({
           value: b.valor,
           itemStyle: b.pendiente
-            ? { color: c.ahorroSoft, borderColor: c.ahorro, borderWidth: size.outlineStroke, borderRadius: [r * 2, r * 2, r, r] }
-            : { color: b.valor > 0 ? c.ahorro : c.empty, borderRadius: [r * 2, r * 2, r, r] },
-          label: { show: true, position: "top", color: c.axisText, fontSize: size.labelFont, formatter: () => b.texto },
+            ? {
+                color: c.ahorroSoft,
+                borderColor: c.ahorro,
+                borderWidth: size.outlineStroke,
+                borderRadius: [r * 2, r * 2, r, r],
+              }
+            : {
+                color: b.valor > 0 ? c.ahorro : c.empty,
+                borderRadius: [r * 2, r * 2, r, r],
+              },
+          label: {
+            show: true,
+            position: "top",
+            color: c.axisText,
+            fontSize: size.labelFont,
+            formatter: () => b.texto,
+          },
         })),
       },
     ],

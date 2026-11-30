@@ -24,7 +24,9 @@ export function Avisos({
   /** The module's rules only; a rule shared by both modules is the same switch in both. */
   codigos?: readonly AvisoConfig["codigo"][];
 }) {
-  const avisos = codigos ? todos.filter((a) => codigos.includes(a.codigo)) : todos;
+  const avisos = codigos
+    ? todos.filter((a) => codigos.includes(a.codigo))
+    : todos;
   return (
     <section aria-labelledby="cn-config-avisos" className={r.section}>
       <h2 id="cn-config-avisos" className={r.sectionTitle}>
@@ -39,7 +41,13 @@ export function Avisos({
   );
 }
 
-function Regla({ aviso, puedeConfigurar }: { aviso: AvisoConfig; puedeConfigurar: boolean }) {
+function Regla({
+  aviso,
+  puedeConfigurar,
+}: {
+  aviso: AvisoConfig;
+  puedeConfigurar: boolean;
+}) {
   const def = AVISOS[aviso.codigo];
   const accion = useAccion();
   const [activa, setActivaOptimista] = useOptimistic(aviso.activa);
@@ -78,10 +86,15 @@ function Regla({ aviso, puedeConfigurar }: { aviso: AvisoConfig; puedeConfigurar
       >
         <span aria-hidden="true" className={r.switchKnob} />
       </button>
-      <span className={`${r.severity} ${r.severityTone[def.nivel]}`} title={NIVEL_LABEL[def.nivel]}>
+      <span
+        className={`${r.severity} ${r.severityTone[def.nivel]}`}
+        title={NIVEL_LABEL[def.nivel]}
+      >
         <span className="sr-only">{NIVEL_LABEL[def.nivel]}</span>
       </span>
-      <span className={`${r.ruleText} ${activa ? r.ruleTextOn : r.ruleTextOff}`}>
+      <span
+        className={`${r.ruleText} ${activa ? r.ruleTextOn : r.ruleTextOff}`}
+      >
         {def.antes}
         {def.despues !== null ? (
           <>
@@ -94,7 +107,8 @@ function Regla({ aviso, puedeConfigurar }: { aviso: AvisoConfig; puedeConfigurar
                 aria-invalid={accion.error ? true : undefined}
                 onChange={(e) => setUmbral(e.target.value)}
                 onBlur={() => {
-                  if (umbral.trim() !== inicial) guardar({ umbral: umbral.trim() });
+                  if (umbral.trim() !== inicial)
+                    guardar({ umbral: umbral.trim() });
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") e.currentTarget.blur();

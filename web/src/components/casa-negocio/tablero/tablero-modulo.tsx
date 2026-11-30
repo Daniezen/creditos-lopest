@@ -2,7 +2,11 @@ import { ModulePage } from "@/components/casa-negocio/module-page";
 import { ModuleState } from "@/components/casa-negocio/states/module-state";
 import { Tablero } from "@/components/casa-negocio/tablero/tablero";
 import type { ModuloCN } from "@/components/casa-negocio/header/tabs";
-import { cargarVistaMes, encabezadoModulo, type PaginaModuloProps } from "@/server/casa-negocio/pagina";
+import {
+  cargarVistaMes,
+  encabezadoModulo,
+  type PaginaModuloProps,
+} from "@/server/casa-negocio/pagina";
 import { construirTablero } from "@/server/casa-negocio/vista-tablero";
 
 const QUE_CREAR: Record<ModuloCN, string> = {
@@ -18,7 +22,10 @@ const QUE_CREAR: Record<ModuloCN, string> = {
  * show yet, so it points to its Configuración; a month before the start
  * shows only where it starts.
  */
-export async function TableroModulo({ searchParams, modulo }: PaginaModuloProps & { modulo: ModuloCN }) {
+export async function TableroModulo({
+  searchParams,
+  modulo,
+}: PaginaModuloProps & { modulo: ModuloCN }) {
   const vista = await cargarVistaMes(searchParams);
   const header = encabezadoModulo(vista, modulo);
   const tablero = construirTablero(vista.datos, vista.evaluado, modulo);
@@ -28,8 +35,16 @@ export async function TableroModulo({ searchParams, modulo }: PaginaModuloProps 
       <ModulePage header={header}>
         <ModuleState
           title="Todavía no hay cuentas"
-          text={tablero.puedeConfigurar ? QUE_CREAR[modulo] : "Quien configura el módulo debe crear las cuentas para empezar."}
-          action={tablero.puedeConfigurar ? { label: "Ir a Configuración", href: tablero.hrefConfiguracion } : undefined}
+          text={
+            tablero.puedeConfigurar
+              ? QUE_CREAR[modulo]
+              : "Quien configura el módulo debe crear las cuentas para empezar."
+          }
+          action={
+            tablero.puedeConfigurar
+              ? { label: "Ir a Configuración", href: tablero.hrefConfiguracion }
+              : undefined
+          }
         />
       </ModulePage>
     );

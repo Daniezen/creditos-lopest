@@ -19,7 +19,8 @@ export function OnTheStreet({ data }: { data: StreetData }) {
       <div>
         <div className={r.streetAmount}>{formatMoney(data.amount)}</div>
         <div className={r.streetCount}>
-          {data.activeCredits} {data.activeCredits === 1 ? "crédito activo" : "créditos activos"}
+          {data.activeCredits}{" "}
+          {data.activeCredits === 1 ? "crédito activo" : "créditos activos"}
         </div>
       </div>
       {data.stale ? (

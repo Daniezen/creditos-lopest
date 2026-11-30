@@ -70,21 +70,35 @@ interface LayoutOptions {
 }
 
 /** Orders marks by day, keeping the given order within a day; the close always last. */
-function ordered(marks: readonly MonthMark[], daysInMonth: number): MonthMark[] {
+function ordered(
+  marks: readonly MonthMark[],
+  daysInMonth: number,
+): MonthMark[] {
   return marks
-    .map((mark, index) => ({ mark: mark.kind === "cierre" ? { ...mark, day: daysInMonth } : mark, index }))
+    .map((mark, index) => ({
+      mark: mark.kind === "cierre" ? { ...mark, day: daysInMonth } : mark,
+      index,
+    }))
     .sort((a, b) => {
       const closeA = a.mark.kind === "cierre" ? 1 : 0;
       const closeB = b.mark.kind === "cierre" ? 1 : 0;
       return closeA - closeB || a.mark.day - b.mark.day || a.index - b.index;
     })
-    .map(({ mark }) => ({ ...mark, day: Math.min(Math.max(mark.day, 1), daysInMonth) }));
+    .map(({ mark }) => ({
+      ...mark,
+      day: Math.min(Math.max(mark.day, 1), daysInMonth),
+    }));
 }
 
 export function layoutMonthMarks(
   marks: readonly MonthMark[],
   daysInMonth: number,
-  { trackWidthPx = DEFAULT_TRACK_PX, charPx = LABEL_CHAR_PX, gapPx = LABEL_GAP_PX, nudgePx = NUDGE_PX }: LayoutOptions = {},
+  {
+    trackWidthPx = DEFAULT_TRACK_PX,
+    charPx = LABEL_CHAR_PX,
+    gapPx = LABEL_GAP_PX,
+    nudgePx = NUDGE_PX,
+  }: LayoutOptions = {},
 ): { marks: PlacedMark[]; rows: number } {
   const rowsEnd: number[] = [];
   const perDay = new Map<number, number>();
@@ -116,10 +130,15 @@ export function layoutMonthMarks(
  */
 export function dayTicks(daysInMonth: number, today: number | null): number[] {
   const base = [1, 5, 10, 15, 20, 25].filter((day) => day <= daysInMonth - 3);
-  return [...base, daysInMonth].filter((day) => today === null || Math.abs(day - today) > 1);
+  return [...base, daysInMonth].filter(
+    (day) => today === null || Math.abs(day - today) > 1,
+  );
 }
 
-export function layoutMonthLine(line: MonthLineData, options: LayoutOptions = {}): MonthLineLayout {
+export function layoutMonthLine(
+  line: MonthLineData,
+  options: LayoutOptions = {},
+): MonthLineLayout {
   const { daysInMonth, today, period } = line;
   const { marks, rows } = layoutMonthMarks(line.marks, daysInMonth, options);
   const todayPct = today === null ? null : dayPercent(today, daysInMonth);
@@ -130,11 +149,18 @@ export function layoutMonthLine(line: MonthLineData, options: LayoutOptions = {}
     extraRows: Math.max(0, rows - BASE_LABEL_ROWS),
     fillPct,
     todayPct,
-    ticks: dayTicks(daysInMonth, today).map((day) => ({ day, leftPct: dayPercent(day, daysInMonth) })),
+    ticks: dayTicks(daysInMonth, today).map((day) => ({
+      day,
+      leftPct: dayPercent(day, daysInMonth),
+    })),
   };
 }
 
 /** Date line of the detail window: «Hoy» for today, «16 de noviembre» otherwise. */
-export function markDateLabel(day: number, today: number | null, monthName: string): string {
+export function markDateLabel(
+  day: number,
+  today: number | null,
+  monthName: string,
+): string {
   return day === today ? "Hoy" : `${day} de ${monthName}`;
 }

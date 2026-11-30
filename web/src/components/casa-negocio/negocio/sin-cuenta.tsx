@@ -1,13 +1,23 @@
-import { cnCardRecipes, cnNegocioRecipes } from "@/design-system/recipes/casa-negocio-libros";
+import {
+  cnCardRecipes,
+  cnNegocioRecipes,
+} from "@/design-system/recipes/casa-negocio-libros";
 import type { CuentaOpcion } from "@/server/casa-negocio/vista-casa";
-import type { PendienteAsignar, VistaNegocio } from "@/server/casa-negocio/vista-negocio";
+import type {
+  PendienteAsignar,
+  VistaNegocio,
+} from "@/server/casa-negocio/vista-negocio";
 
 import { formatMoney } from "../shared/format";
 import { SelectorCuenta } from "./selector-cuenta";
 
 function fechaCorta(fecha: string): string {
   const [y, m, d] = fecha.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("es-CO", { day: "numeric", month: "short", timeZone: "UTC" });
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("es-CO", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
 }
 
 /**
@@ -36,13 +46,17 @@ export function SinCuenta({
             <div className={cnNegocioRecipes.pendingBody}>
               <div className={cnNegocioRecipes.moveName}>
                 {p.tipo}
-                {p.dueno ? <span className={cnNegocioRecipes.owner}>{p.dueno}</span> : null}
+                {p.dueno ? (
+                  <span className={cnNegocioRecipes.owner}>{p.dueno}</span>
+                ) : null}
               </div>
               <div className={cnNegocioRecipes.moveSub}>
                 {fechaCorta(p.fecha)} · {p.detalle}
               </div>
             </div>
-            <span className={`${cnNegocioRecipes.pendingAmount} ${p.signo > 0 ? cnNegocioRecipes.effectIn : cnNegocioRecipes.effectOut}`}>
+            <span
+              className={`${cnNegocioRecipes.pendingAmount} ${p.signo > 0 ? cnNegocioRecipes.effectIn : cnNegocioRecipes.effectOut}`}
+            >
               {p.signo > 0 ? "+" : ""}
               {formatMoney(p.signo * p.monto)}
             </span>

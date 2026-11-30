@@ -50,8 +50,14 @@ export function MetaInline({
     accion.ejecutar(() =>
       editarConfiguracionAction({
         version: configuracion.version,
-        metaAsignacionCasa: campo === "metaAsignacionCasa" ? valor : montoEntrada(configuracion.metaAsignacionCasa),
-        metaAhorro: campo === "metaAhorro" ? valor : montoEntrada(configuracion.metaAhorro),
+        metaAsignacionCasa:
+          campo === "metaAsignacionCasa"
+            ? valor
+            : montoEntrada(configuracion.metaAsignacionCasa),
+        metaAhorro:
+          campo === "metaAhorro"
+            ? valor
+            : montoEntrada(configuracion.metaAhorro),
         cuentaAhorroId: configuracion.cuentaAhorroId ?? "",
       }),
     );

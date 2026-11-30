@@ -38,7 +38,11 @@ export function SelectorCuenta({
 }) {
   const id = useId();
   const posibles = cuentas.filter((c) => c.desde <= fecha);
-  const [cuentaId, setCuentaId] = useState(posibles.some((c) => c.id === sugerida) ? sugerida! : (posibles[0]?.id ?? ""));
+  const [cuentaId, setCuentaId] = useState(
+    posibles.some((c) => c.id === sugerida)
+      ? sugerida!
+      : (posibles[0]?.id ?? ""),
+  );
   const { pendiente, estado, enviar } = useEnvio<unknown>();
   const raiz = useRef<HTMLDivElement>(null);
 
@@ -46,12 +50,17 @@ export function SelectorCuenta({
   // select and is tied to it, so a screen reader reads it on focus.
   const error = !estado.ok && estado.mensaje ? estado.mensaje : "";
 
-  if (posibles.length === 0) return <span className={cnNegocioRecipes.assignLabel}>Sin cuenta</span>;
+  if (posibles.length === 0)
+    return <span className={cnNegocioRecipes.assignLabel}>Sin cuenta</span>;
 
   function siguienteSelector(): HTMLSelectElement | null {
     // The book renders a table and phone cards; only the visible copy counts.
-    const visibles = Array.from(document.querySelectorAll<HTMLSelectElement>(`select[${MARCA}]`)).filter((s) => s.offsetParent !== null);
-    const propio = raiz.current?.querySelector<HTMLSelectElement>(`select[${MARCA}]`) ?? null;
+    const visibles = Array.from(
+      document.querySelectorAll<HTMLSelectElement>(`select[${MARCA}]`),
+    ).filter((s) => s.offsetParent !== null);
+    const propio =
+      raiz.current?.querySelector<HTMLSelectElement>(`select[${MARCA}]`) ??
+      null;
     const i = propio ? visibles.indexOf(propio) : -1;
     return visibles.slice(i + 1).find((s) => !s.disabled) ?? null;
   }
@@ -98,11 +107,21 @@ export function SelectorCuenta({
           </option>
         ))}
       </select>
-      <button type="button" className={cnNegocioRecipes.assignSave} disabled={pendiente} aria-busy={pendiente} onClick={guardar}>
+      <button
+        type="button"
+        className={cnNegocioRecipes.assignSave}
+        disabled={pendiente}
+        aria-busy={pendiente}
+        onClick={guardar}
+      >
         {pendiente ? "Guardando…" : "Guardar"}
       </button>
       {error ? (
-        <span id={`${id}-error`} role="alert" className={cnNegocioRecipes.assignError}>
+        <span
+          id={`${id}-error`}
+          role="alert"
+          className={cnNegocioRecipes.assignError}
+        >
           {error}
         </span>
       ) : null}

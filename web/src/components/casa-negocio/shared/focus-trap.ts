@@ -28,7 +28,11 @@ export const FOCUSABLE =
  * trap with `count` elements. Pure, so the wrap-around is unit tested.
  * `current` of -1 means the focus is outside the list (enter at an end).
  */
-export function trapIndex(count: number, current: number, backwards: boolean): number {
+export function trapIndex(
+  count: number,
+  current: number,
+  backwards: boolean,
+): number {
   if (count <= 0) return -1;
   if (current < 0) return backwards ? count - 1 : 0;
   return backwards ? (current - 1 + count) % count : (current + 1) % count;
@@ -49,7 +53,10 @@ interface FocusTrapOptions {
   returnFocus?: () => HTMLElement | null | undefined;
 }
 
-export function useFocusTrap(containerRef: RefObject<HTMLElement | null>, options: FocusTrapOptions): void {
+export function useFocusTrap(
+  containerRef: RefObject<HTMLElement | null>,
+  options: FocusTrapOptions,
+): void {
   // Latest callbacks without re-running the effect (which would refocus on every render).
   const latest = useRef(options);
   useLayoutEffect(() => {
@@ -61,7 +68,8 @@ export function useFocusTrap(containerRef: RefObject<HTMLElement | null>, option
     const container = containerRef.current;
     if (!container) return;
 
-    const focusables = () => Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE));
+    const focusables = () =>
+      Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE));
     const first = latest.current.initialFocus?.(container) ?? focusables()[0];
     first?.focus({ preventScroll: true });
 
@@ -91,7 +99,8 @@ export function useFocusTrap(containerRef: RefObject<HTMLElement | null>, option
       document.removeEventListener("keydown", onKeyDown, true);
       stack.splice(stack.indexOf(token), 1);
       const active = document.activeElement;
-      const lost = !active || active === document.body || container.contains(active);
+      const lost =
+        !active || active === document.body || container.contains(active);
       if (lost) latest.current.returnFocus?.()?.focus({ preventScroll: true });
     };
   }, [options.active, containerRef]);

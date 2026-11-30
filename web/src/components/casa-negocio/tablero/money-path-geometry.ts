@@ -48,12 +48,23 @@ export interface PathStep {
 /** Captions appear on parts of at least this share of what entered (the canvas' 0,8 M of 16 M). */
 export const LABEL_SHARE = 0.05;
 
-export function moneyPathSteps({ entered, left, house }: MoneyPathData): PathStep[] {
+export function moneyPathSteps({
+  entered,
+  left,
+  house,
+}: MoneyPathData): PathStep[] {
   const contributions = entered.contributions ?? 0;
   const fromBefore = entered.fromBefore ?? 0;
-  const base = entered.interest + entered.capitalReturned + contributions + fromBefore;
+  const base =
+    entered.interest + entered.capitalReturned + contributions + fromBefore;
   const share = (amount: number) => (base > 0 ? Math.max(amount, 0) / base : 0);
-  const part = (key: string, label: string, amount: number, swatch: PathSwatch, tone: PathTone = "ink"): PathPart => ({
+  const part = (
+    key: string,
+    label: string,
+    amount: number,
+    swatch: PathSwatch,
+    tone: PathTone = "ink",
+  ): PathPart => ({
     key,
     label,
     amount,
@@ -68,7 +79,10 @@ export function moneyPathSteps({ entered, left, house }: MoneyPathData): PathSte
   const overspent = house.surplus < 0 ? -house.surplus : 0;
   const offsetPct = share(beforeHouse) * 100;
   // What the house used: what it received, or more when it overspent.
-  const widthPct = Math.min(share(house.fixed + house.variable + Math.max(house.surplus, 0)) * 100, 100 - offsetPct);
+  const widthPct = Math.min(
+    share(house.fixed + house.variable + Math.max(house.surplus, 0)) * 100,
+    100 - offsetPct,
+  );
 
   return [
     {
@@ -79,7 +93,12 @@ export function moneyPathSteps({ entered, left, house }: MoneyPathData): PathSte
       widthPct: 100,
       parts: nonZero([
         part("intereses", "Intereses", entered.interest, "ink"),
-        part("capital", "Capital que devolvieron", entered.capitalReturned, "ink-soft"),
+        part(
+          "capital",
+          "Capital que devolvieron",
+          entered.capitalReturned,
+          "ink-soft",
+        ),
         part("aportes", "Aportes", contributions, "ink-faint"),
         part("habia", "De lo que había", fromBefore, "track"),
       ]),
@@ -89,7 +108,10 @@ export function moneyPathSteps({ entered, left, house }: MoneyPathData): PathSte
       n: 2,
       title: "Salió del negocio",
       total: left.newLoans + left.expenses + left.toHouse + left.remained,
-      note: left.expenses > 0 ? `Incluye gastos por ${formatMillions(left.expenses)}` : undefined,
+      note:
+        left.expenses > 0
+          ? `Incluye gastos por ${formatMillions(left.expenses)}`
+          : undefined,
       offsetPct: 0,
       widthPct: 100,
       parts: nonZero([
@@ -98,7 +120,10 @@ export function moneyPathSteps({ entered, left, house }: MoneyPathData): PathSte
         part("casa", "A la casa", left.toHouse, "casa", "casa"),
         part("quedo", "Quedó en las cuentas", left.remained, "track"),
       ]),
-      arrow: { atPct: share(beforeHouse + left.toHouse / 2) * 100, tone: "casa" },
+      arrow: {
+        atPct: share(beforeHouse + left.toHouse / 2) * 100,
+        tone: "casa",
+      },
     },
     {
       n: 3,

@@ -35,7 +35,9 @@ export function Editor({
   useEffect(() => {
     if (!error) return;
     const form = formRef.current;
-    const destino = form?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? form?.querySelector<HTMLElement>('[role="alert"]');
+    const destino =
+      form?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+      form?.querySelector<HTMLElement>('[role="alert"]');
     destino?.focus();
   }, [error]);
 
@@ -87,13 +89,18 @@ export function Campo({
   etiqueta: string;
   error?: string;
   ancho?: boolean;
-  children: (props: { "aria-invalid"?: true; "aria-describedby"?: string }) => React.ReactNode;
+  children: (props: {
+    "aria-invalid"?: true;
+    "aria-describedby"?: string;
+  }) => React.ReactNode;
 }) {
   const errorId = useId();
   return (
     <label className={`${r.field} ${ancho ? r.fieldWide : ""}`}>
       {etiqueta}
-      {children(error ? { "aria-invalid": true, "aria-describedby": errorId } : {})}
+      {children(
+        error ? { "aria-invalid": true, "aria-describedby": errorId } : {},
+      )}
       {error ? (
         <span id={errorId} className={r.fieldError}>
           {error}

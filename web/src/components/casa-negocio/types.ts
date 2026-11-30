@@ -31,7 +31,8 @@ export interface CnAction {
  * - `viene`: still to come (hollow).
  * - `cierre`: the month's close; always drawn on the last day.
  */
-export type MonthMarkKind = "pagado" | "vencido" | "entrada" | "viene" | "cierre";
+export type MonthMarkKind =
+  "pagado" | "vencido" | "entrada" | "viene" | "cierre";
 
 export interface MonthMark {
   /** Stable key (the source record's id). */
@@ -67,7 +68,13 @@ export interface MonthLineData {
 /* ------------------------------------------------------------------ */
 
 /** The six movement types of the quick panel (spec §3). */
-export type QuickEntryKind = "gastoCasa" | "ingresoCasa" | "gastoNegocio" | "aporte" | "retiro" | "traslado";
+export type QuickEntryKind =
+  | "gastoCasa"
+  | "ingresoCasa"
+  | "gastoNegocio"
+  | "aporte"
+  | "retiro"
+  | "traslado";
 
 export interface QuickOption {
   value: string;
@@ -107,9 +114,19 @@ export interface MoneyPathData {
    * `fromBefore` (taken from earlier balances when the month paid out more
    * than it took in) are optional so steps 1 and 2 always add up.
    */
-  entered: { interest: number; capitalReturned: number; contributions?: number; fromBefore?: number };
+  entered: {
+    interest: number;
+    capitalReturned: number;
+    contributions?: number;
+    fromBefore?: number;
+  };
   /** Step 2, where it went: the four parts add up to step 1. */
-  left: { newLoans: number; expenses: number; toHouse: number; remained: number };
+  left: {
+    newLoans: number;
+    expenses: number;
+    toHouse: number;
+    remained: number;
+  };
   /** Step 3, how the house used what it received (`toHouse`). Surplus may be negative. */
   house: { fixed: number; variable: number; surplus: number };
 }
@@ -154,7 +171,8 @@ export interface EquationRow {
 }
 
 /** Swatch of an account in «Dónde está la plata»; ink shades are business accounts. */
-export type AccountSwatch = "ink" | "ink-soft" | "ink-faint" | "casa" | "casa-soft" | "ahorro";
+export type AccountSwatch =
+  "ink" | "ink-soft" | "ink-faint" | "casa" | "casa-soft" | "ahorro";
 
 export interface AccountBalance {
   id: string;

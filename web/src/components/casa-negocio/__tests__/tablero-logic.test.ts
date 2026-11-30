@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { demoTablero } from "../fixtures/canvas-noviembre";
 import { QUICK_ENTRY_KINDS, quickEntryFields } from "../header/quick-entry";
-import { CASA_NEGOCIO_TABS, MODULOS_CN, gruposDe, moduloDe } from "../header/tabs";
+import {
+  CASA_NEGOCIO_TABS,
+  MODULOS_CN,
+  gruposDe,
+  moduloDe,
+} from "../header/tabs";
 import { formatMillions, formatMoney } from "../shared/format";
 import { calendarCells } from "../tablero/calendar-grid";
 import { envelopeFillPct, envelopeState } from "../tablero/envelope-state";
@@ -64,7 +69,10 @@ describe("moneyPathSteps", () => {
     const beforeHouse = (3_000_000 + 180_000) / base;
     expect(steps[2].offsetPct).toBeCloseTo(beforeHouse * 100, 6);
     expect(steps[2].widthPct).toBeCloseTo((5_500_000 / base) * 100, 6);
-    expect(steps[1].arrow).toEqual({ atPct: expect.closeTo((beforeHouse + 2_750_000 / base) * 100, 6), tone: "casa" });
+    expect(steps[1].arrow).toEqual({
+      atPct: expect.closeTo((beforeHouse + 2_750_000 / base) * 100, 6),
+      tone: "casa",
+    });
   });
 
   it("captions only parts of at least 5 % and drops empty ones", () => {
@@ -75,7 +83,10 @@ describe("moneyPathSteps", () => {
       ["variables", true],
       ["sobra", true],
     ]);
-    const noExpenses = moneyPathSteps({ ...demoTablero.moneyPath, left: { ...demoTablero.moneyPath.left, expenses: 0 } });
+    const noExpenses = moneyPathSteps({
+      ...demoTablero.moneyPath,
+      left: { ...demoTablero.moneyPath.left, expenses: 0 },
+    });
     expect(noExpenses[1].parts.map((part) => part.key)).not.toContain("gastos");
     expect(noExpenses[1].note).toBeUndefined();
   });
@@ -85,14 +96,22 @@ describe("moneyPathSteps", () => {
       ...demoTablero.moneyPath,
       house: { fixed: 4_000_000, variable: 2_000_000, surplus: -500_000 },
     });
-    expect(over[2]).toMatchObject({ note: "Faltaron $ 0,5 M", noteTone: "problem" });
+    expect(over[2]).toMatchObject({
+      note: "Faltaron $ 0,5 M",
+      noteTone: "problem",
+    });
     expect(over[2].widthPct).toBeCloseTo((6_000_000 / base) * 100, 6);
-    expect(over[2].parts.map((part) => part.key)).toEqual(["fijos", "variables"]);
+    expect(over[2].parts.map((part) => part.key)).toEqual([
+      "fijos",
+      "variables",
+    ]);
   });
 });
 
 describe("quick entry", () => {
-  const o = (prefix: string) => [{ value: `${prefix}-1`, label: `${prefix} 1` }];
+  const o = (prefix: string) => [
+    { value: `${prefix}-1`, label: `${prefix} 1` },
+  ];
   const options: QuickEntryOptions = {
     categoriasCasa: o("cat"),
     origenesIngresoCasa: o("ing"),
@@ -119,7 +138,12 @@ describe("quick entry", () => {
 
   it("draws each type's two fields from the right lists", () => {
     const sources = Object.fromEntries(
-      QUICK_ENTRY_KINDS.map(({ kind }) => [kind, quickEntryFields(kind, options).map((f) => `${f.name}:${f.options[0].value}`)]),
+      QUICK_ENTRY_KINDS.map(({ kind }) => [
+        kind,
+        quickEntryFields(kind, options).map(
+          (f) => `${f.name}:${f.options[0].value}`,
+        ),
+      ]),
     );
     expect(sources).toEqual({
       gastoCasa: ["categoria:cat-1", "cuentaOrigen:casa-1"],
@@ -133,12 +157,25 @@ describe("quick entry", () => {
 });
 
 describe("tabs", () => {
-  const etiquetas = (modulo: keyof typeof MODULOS_CN) => MODULOS_CN[modulo].grupos.map((group) => group.map((tab) => tab.label));
+  const etiquetas = (modulo: keyof typeof MODULOS_CN) =>
+    MODULOS_CN[modulo].grupos.map((group) => group.map((tab) => tab.label));
 
   it("each module keeps the canvas grouping: to look │ to write down │ Configuración", () => {
-    expect(etiquetas("negocio")).toEqual([["Tablero", "Resumen"], ["Movimientos", "Arqueo"], ["Configuración"]]);
-    expect(etiquetas("casa")).toEqual([["Tablero"], ["Movimientos", "Ahorro", "Arqueo"], ["Configuración"]]);
-    expect(CASA_NEGOCIO_TABS.filter((tab) => tab.identity).map((tab) => tab.identity)).toEqual(["negocio", "casa", "ahorro"]);
+    expect(etiquetas("negocio")).toEqual([
+      ["Tablero", "Resumen"],
+      ["Movimientos", "Arqueo"],
+      ["Configuración"],
+    ]);
+    expect(etiquetas("casa")).toEqual([
+      ["Tablero"],
+      ["Movimientos", "Ahorro", "Arqueo"],
+      ["Configuración"],
+    ]);
+    expect(
+      CASA_NEGOCIO_TABS.filter((tab) => tab.identity).map(
+        (tab) => tab.identity,
+      ),
+    ).toEqual(["negocio", "casa", "ahorro"]);
   });
 
   it("a tab id is its path, and its module is the first segment", () => {

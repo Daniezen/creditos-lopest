@@ -15,9 +15,18 @@ export interface WhereMoneyProps {
  * balances take no width in the bar.
  */
 export function WhereMoney({ total, accounts }: WhereMoneyProps) {
-  const positive = accounts.reduce((sum, account) => sum + Math.max(account.balance, 0), 0);
-  const share = (balance: number) => (positive > 0 ? Math.max(balance, 0) / positive : 0);
-  const barLabel = accounts.map((account) => `${account.name} ${Math.round(share(account.balance) * 100)} %`).join(", ");
+  const positive = accounts.reduce(
+    (sum, account) => sum + Math.max(account.balance, 0),
+    0,
+  );
+  const share = (balance: number) =>
+    positive > 0 ? Math.max(balance, 0) / positive : 0;
+  const barLabel = accounts
+    .map(
+      (account) =>
+        `${account.name} ${Math.round(share(account.balance) * 100)} %`,
+    )
+    .join(", ");
 
   return (
     <section aria-labelledby="cn-plata" className={[r.card, r.money].join(" ")}>
@@ -28,7 +37,11 @@ export function WhereMoney({ total, accounts }: WhereMoneyProps) {
         <span className={r.moneyTotal}>{formatMoney(total)}</span>
       </div>
       {/* With nothing positive to split, an empty track keeps the bar's place. */}
-      <div role="img" aria-label={barLabel} className={[r.moneyBar, positive > 0 ? "" : r.moneyBarEmpty].join(" ")}>
+      <div
+        role="img"
+        aria-label={barLabel}
+        className={[r.moneyBar, positive > 0 ? "" : r.moneyBarEmpty].join(" ")}
+      >
         {accounts.map((account) => (
           <span
             key={account.id}
@@ -40,11 +53,18 @@ export function WhereMoney({ total, accounts }: WhereMoneyProps) {
       <ul className={r.moneyGrid}>
         {accounts.map((account) => (
           <li key={account.id} className={r.account}>
-            <span aria-hidden="true" className={[r.accountSwatch, r.swatch[account.swatch]].join(" ")} />
+            <span
+              aria-hidden="true"
+              className={[r.accountSwatch, r.swatch[account.swatch]].join(" ")}
+            />
             <div>
               <div className={r.accountName}>{account.name}</div>
-              <div className={r.accountBalance}>{formatMoney(account.balance)}</div>
-              <div className={r.accountStatus[account.status.tone]}>{account.status.text}</div>
+              <div className={r.accountBalance}>
+                {formatMoney(account.balance)}
+              </div>
+              <div className={r.accountStatus[account.status.tone]}>
+                {account.status.text}
+              </div>
             </div>
           </li>
         ))}

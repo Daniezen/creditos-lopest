@@ -1,4 +1,7 @@
-import { cnAhorroRecipes, cnArqueoRecipes } from "@/design-system/recipes/casa-negocio-ahorro-arqueo";
+import {
+  cnAhorroRecipes,
+  cnArqueoRecipes,
+} from "@/design-system/recipes/casa-negocio-ahorro-arqueo";
 import type { VistaAhorro } from "@/server/casa-negocio/vista-ahorro";
 
 import { Notice } from "../shared/notice";
@@ -13,7 +16,13 @@ import { GoalRing } from "./goal-ring";
  * Without a savings account chosen in Configuración, an empty state that
  * leads there.
  */
-export function AhorroView({ vista, pasar }: { vista: VistaAhorro; pasar?: CierreCardProps["pasar"] }) {
+export function AhorroView({
+  vista,
+  pasar,
+}: {
+  vista: VistaAhorro;
+  pasar?: CierreCardProps["pasar"];
+}) {
   if (vista.estado === "SIN_CUENTA") {
     return (
       <EstadoTab
@@ -23,7 +32,11 @@ export function AhorroView({ vista, pasar }: { vista: VistaAhorro; pasar?: Cierr
             ? "Elige en Configuración cuál cuenta de la casa guarda el ahorro."
             : "Quien configura el módulo debe elegir la cuenta de ahorro."
         }
-        accion={vista.puedeConfigurar ? { label: "Ir a Configuración", href: "/casa/configuracion" } : undefined}
+        accion={
+          vista.puedeConfigurar
+            ? { label: "Ir a Configuración", href: "/casa/configuracion" }
+            : undefined
+        }
       />
     );
   }
@@ -40,8 +53,16 @@ export function AhorroView({ vista, pasar }: { vista: VistaAhorro; pasar?: Cierr
         </div>
       ) : null}
       <div className={cnAhorroRecipes.top}>
-        <GoalRing cuenta={vista.cuenta} meta={vista.meta} puedeConfigurar={vista.puedeConfigurar} />
-        <CierreCard cierre={vista.cierre} destino={vista.cuenta.nombre} pasar={pasar} />
+        <GoalRing
+          cuenta={vista.cuenta}
+          meta={vista.meta}
+          puedeConfigurar={vista.puedeConfigurar}
+        />
+        <CierreCard
+          cierre={vista.cierre}
+          destino={vista.cuenta.nombre}
+          pasar={pasar}
+        />
       </div>
       <DepositsChart barras={vista.barras} />
     </>

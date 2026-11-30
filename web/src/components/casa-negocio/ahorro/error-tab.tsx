@@ -13,7 +13,13 @@ import { cnPaperRecipes } from "@/design-system/recipes/casa-negocio";
  * for the segment again (`router.refresh`) and clears the boundary; `reset`
  * alone would only re-render the client part and show the same failure.
  */
-export function ErrorTab({ titulo, reset }: { titulo: string; reset: () => void }) {
+export function ErrorTab({
+  titulo,
+  reset,
+}: {
+  titulo: string;
+  reset: () => void;
+}) {
   const router = useRouter();
   const reintentar = () =>
     startTransition(() => {
@@ -24,8 +30,14 @@ export function ErrorTab({ titulo, reset }: { titulo: string; reset: () => void 
     <div className={cnPaperRecipes.sheet}>
       <section role="alert" className={cnEstadoRecipes.box}>
         <h2 className={cnEstadoRecipes.title}>{titulo}</h2>
-        <p className={cnEstadoRecipes.text}>Algo falló al leer los datos. Nada cambió.</p>
-        <button type="button" onClick={reintentar} className={cnEstadoRecipes.action}>
+        <p className={cnEstadoRecipes.text}>
+          Algo falló al leer los datos. Nada cambió.
+        </p>
+        <button
+          type="button"
+          onClick={reintentar}
+          className={cnEstadoRecipes.action}
+        >
           Intentar de nuevo
         </button>
       </section>

@@ -162,3 +162,21 @@ describe("helpers", () => {
     expect(mesesVecinos("2026-10", "2026-12-20")).toEqual({ anterior: "2026-09", siguiente: "2026-11" });
   });
 });
+
+describe("formularios antes del inicio", () => {
+  it("antes del primer día no ofrecen anotar y dicen desde cuándo", () => {
+    const datos = mes({ hoy: "2026-11-30" });
+    for (const vista of [construirVistaCasa(datos), construirVistaNegocio(datos)]) {
+      expect(vista.puedeAnotar).toBe(false);
+      expect(vista.seAnotaDesde).toBe("2026-12-01");
+    }
+  });
+
+  it("desde el inicio sí, y una cuenta que abre después de hoy no se ofrece", () => {
+    const base = mes();
+    const futura = cuenta("futura", "Futura", "CASA", 0, { fechaSaldoInicial: "2099-01-01" });
+    const casa = construirVistaCasa({ ...base, cuentas: [...base.cuentas, futura] });
+    expect(casa.seAnotaDesde).toBeNull();
+    expect(casa.formulario.cuentas.map((c) => c.id)).not.toContain("futura");
+  });
+});

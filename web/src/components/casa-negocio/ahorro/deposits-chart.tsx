@@ -14,7 +14,10 @@ import { buildDepositsOption } from "./deposits-option";
  * also listed (visually hidden) month by month.
  */
 export function DepositsChart({ barras }: { barras: BarraAhorro[] }) {
-  const option = useCallback((theme: ChartTheme) => buildDepositsOption(barras, theme), [barras]);
+  const option = useCallback(
+    (theme: ChartTheme) => buildDepositsOption(barras, theme),
+    [barras],
+  );
   const vacio = barras.every((b) => b.valor <= 0);
 
   return (
@@ -26,7 +29,12 @@ export function DepositsChart({ barras }: { barras: BarraAhorro[] }) {
         <ChartEmptyState message="Todavía no ha entrado nada al ahorro." />
       ) : (
         <>
-          <Chart option={option} height="compact" label="Depósitos al ahorro por mes" palette="casa-negocio" />
+          <Chart
+            option={option}
+            height="compact"
+            label="Depósitos al ahorro por mes"
+            palette="casa-negocio"
+          />
           <ul className="sr-only">
             {barras.map((b) => (
               <li key={b.mes}>

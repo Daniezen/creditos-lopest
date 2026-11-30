@@ -1,7 +1,10 @@
 import { Fragment } from "react";
 import Link from "next/link";
 
-import { cnIdentityRecipes, cnTabRecipes } from "@/design-system/recipes/casa-negocio";
+import {
+  cnIdentityRecipes,
+  cnTabRecipes,
+} from "@/design-system/recipes/casa-negocio";
 
 import { gruposDe, type CasaNegocioTab } from "./tabs";
 
@@ -18,13 +21,21 @@ const DOT = {
  * `query` keeps the month being looked at when switching tabs. Only the
  * active tab's module is shown: Negocio and Casa each have their own tabs.
  */
-export function FolderTabs({ active, query }: { active: CasaNegocioTab; query?: string }) {
+export function FolderTabs({
+  active,
+  query,
+}: {
+  active: CasaNegocioTab;
+  query?: string;
+}) {
   return (
     <nav aria-label="Secciones" className={cnTabRecipes.nav}>
       <div className={cnTabRecipes.row}>
         {gruposDe(active).map((group, index) => (
           <Fragment key={group[0].id}>
-            {index > 0 ? <span aria-hidden="true" className={cnTabRecipes.separator} /> : null}
+            {index > 0 ? (
+              <span aria-hidden="true" className={cnTabRecipes.separator} />
+            ) : null}
             {group.map((tab) => (
               <Link
                 key={tab.id}
@@ -32,7 +43,12 @@ export function FolderTabs({ active, query }: { active: CasaNegocioTab; query?: 
                 aria-current={tab.id === active ? "page" : undefined}
                 className={cnTabRecipes.tab}
               >
-                {tab.identity ? <span aria-hidden="true" className={[cnTabRecipes.dot, DOT[tab.identity]].join(" ")} /> : null}
+                {tab.identity ? (
+                  <span
+                    aria-hidden="true"
+                    className={[cnTabRecipes.dot, DOT[tab.identity]].join(" ")}
+                  />
+                ) : null}
                 {tab.label}
               </Link>
             ))}

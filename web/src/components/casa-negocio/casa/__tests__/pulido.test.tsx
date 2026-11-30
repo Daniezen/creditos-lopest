@@ -13,9 +13,15 @@ vi.mock("@/app/(casa-negocio)/_acciones/casa", () => ({
   editarMovimientoAction: vi.fn(),
   anularMovimientoAction: vi.fn(),
 }));
-vi.mock("@/app/(casa-negocio)/_acciones/negocio", () => ({ asignarCuentaAction: vi.fn() }));
+vi.mock("@/app/(casa-negocio)/_acciones/negocio", () => ({
+  asignarCuentaAction: vi.fn(),
+}));
 
-import { cnCasaRecipes, cnFormRecipes, cnNegocioRecipes } from "@/design-system/recipes/casa-negocio-libros";
+import {
+  cnCasaRecipes,
+  cnFormRecipes,
+  cnNegocioRecipes,
+} from "@/design-system/recipes/casa-negocio-libros";
 import { construirVistaCasa } from "@/server/casa-negocio/vista-casa";
 import { construirVistaNegocio } from "@/server/casa-negocio/vista-negocio";
 import { mes } from "@/server/casa-negocio/__tests__/vistas.fixture";
@@ -26,9 +32,12 @@ import { EstadoLinea, enfocarPrimerError } from "../campos";
 import { destinoDelFoco } from "../editar-movimiento";
 import { montoNumero, normalizarPegado } from "../formas";
 
-const casa = (datos = mes()) => renderToStaticMarkup(<CasaTab vista={construirVistaCasa(datos)} />);
-const negocio = (datos = mes()) => renderToStaticMarkup(<NegocioTab vista={construirVistaNegocio(datos)} />);
-const lectura = () => mes({ usuario: { id: "m", nombre: "Madre", capacidades: ["VER"] } });
+const casa = (datos = mes()) =>
+  renderToStaticMarkup(<CasaTab vista={construirVistaCasa(datos)} />);
+const negocio = (datos = mes()) =>
+  renderToStaticMarkup(<NegocioTab vista={construirVistaNegocio(datos)} />);
+const lectura = () =>
+  mes({ usuario: { id: "m", nombre: "Madre", capacidades: ["VER"] } });
 
 describe("pasted amounts", () => {
   it.each([
@@ -55,7 +64,9 @@ describe("pasted amounts", () => {
 describe("focus helpers", () => {
   it("focuses the first control marked invalid, if any", () => {
     const focus = vi.fn();
-    const raiz = { querySelector: vi.fn(() => ({ focus })) } as unknown as ParentNode;
+    const raiz = {
+      querySelector: vi.fn(() => ({ focus })),
+    } as unknown as ParentNode;
     expect(enfocarPrimerError(raiz)).toBe(true);
     expect(raiz.querySelector).toHaveBeenCalledWith('[aria-invalid="true"]');
     expect(focus).toHaveBeenCalledOnce();
@@ -76,19 +87,43 @@ describe("focus helpers", () => {
 
 describe("status line", () => {
   it("keeps both live regions mounted and says «Error» in words", () => {
-    const vacio = renderToStaticMarkup(<EstadoLinea estado={{ mensaje: null, ok: false, campos: {}, serie: 0 }} />);
+    const vacio = renderToStaticMarkup(
+      <EstadoLinea
+        estado={{ mensaje: null, ok: false, campos: {}, serie: 0 }}
+      />,
+    );
     expect(vacio).toContain('role="status"');
     expect(vacio).toContain('role="alert"');
-    const error = renderToStaticMarkup(<EstadoLinea estado={{ mensaje: "Revisa los campos marcados.", ok: false, campos: {}, serie: 1 }} />);
-    expect(error).toMatch(/role="alert"[^>]*><span class="sr-only">Error: <\/span>Revisa los campos marcados\./);
-    const ok = renderToStaticMarkup(<EstadoLinea estado={{ mensaje: "Anotado.", ok: true, campos: {}, serie: 2 }} />);
+    const error = renderToStaticMarkup(
+      <EstadoLinea
+        estado={{
+          mensaje: "Revisa los campos marcados.",
+          ok: false,
+          campos: {},
+          serie: 1,
+        }}
+      />,
+    );
+    expect(error).toMatch(
+      /role="alert"[^>]*><span class="sr-only">Error: <\/span>Revisa los campos marcados\./,
+    );
+    const ok = renderToStaticMarkup(
+      <EstadoLinea
+        estado={{ mensaje: "Anotado.", ok: true, campos: {}, serie: 2 }}
+      />,
+    );
     expect(ok).toMatch(/role="status"[^>]*>Anotado\./);
   });
 });
 
 describe("touch and narrow screens", () => {
   it("grows segments, chips, the pencil and the picker to 44 px on touch", () => {
-    for (const receta of [cnFormRecipes.segment, cnFormRecipes.chip, cnNegocioRecipes.assignSelect, cnNegocioRecipes.assignSave]) {
+    for (const receta of [
+      cnFormRecipes.segment,
+      cnFormRecipes.chip,
+      cnNegocioRecipes.assignSelect,
+      cnNegocioRecipes.assignSave,
+    ]) {
       expect(receta).toContain("max-md:min-h-11");
       expect(receta).toContain("pointer-coarse:min-h-11");
     }
@@ -101,18 +136,24 @@ describe("touch and narrow screens", () => {
     expect(cnNegocioRecipes.cards).toContain("@4xl:hidden");
     const html = negocio();
     expect(html).toContain(`class="${cnNegocioRecipes.bookFrame}"`);
-    expect(html).toContain('<caption class="sr-only">Libro de caja de diciembre</caption>');
+    expect(html).toContain(
+      '<caption class="sr-only">Libro de caja de diciembre</caption>',
+    );
   });
 
   it("asks phones for the digits keypad on money", () => {
-    expect(casa()).toMatch(/name="monto"[^>]*inputMode="numeric"|inputMode="numeric"[^>]*name="monto"/);
+    expect(casa()).toMatch(
+      /name="monto"[^>]*inputMode="numeric"|inputMode="numeric"[^>]*name="monto"/,
+    );
     expect(negocio()).toContain('inputMode="numeric"');
   });
 });
 
 describe("render details", () => {
   it("marks the books as focus targets and the pencil as opening a dialog", () => {
-    expect(casa()).toMatch(/aria-label="Libro de la casa"[^>]*tabindex="-1"[^>]*data-libro=""/);
+    expect(casa()).toMatch(
+      /aria-label="Libro de la casa"[^>]*tabindex="-1"[^>]*data-libro=""/,
+    );
     expect(casa()).toContain('aria-haspopup="dialog"');
     expect(negocio()).toContain('data-libro=""');
   });

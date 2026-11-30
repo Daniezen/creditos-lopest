@@ -3,6 +3,7 @@ import type { VistaNegocio } from "@/server/casa-negocio/vista-negocio";
 
 import type { OpcionesEdicion } from "../casa/editar-movimiento";
 import { Franja } from "../casa/franja";
+import { fechaLarga } from "../shared/format";
 import { Notice } from "../shared/notice";
 import { AnotarNegocio } from "./anotar-negocio";
 import { LibroCaja } from "./libro-caja";
@@ -26,7 +27,9 @@ export function NegocioTab({ vista }: { vista: VistaNegocio }) {
         avisoSinSaldo: formulario.avisoSinSaldo,
       }
     : null;
-  const otrosMeses = vista.sinCuenta.filter((p) => !p.fecha.startsWith(vista.mes));
+  const otrosMeses = vista.sinCuenta.filter(
+    (p) => !p.fecha.startsWith(vista.mes),
+  );
 
   return (
     <>
@@ -36,19 +39,56 @@ export function NegocioTab({ vista }: { vista: VistaNegocio }) {
           { op: "", label: "Intereses", monto: ecuacion.intereses },
           { op: "−", label: "Gastos", monto: ecuacion.gastos },
           { op: "−", label: "Perdidos", monto: ecuacion.perdidos },
-          { op: "=", label: "Ganancia", monto: ecuacion.ganancia, resultado: true },
+          {
+            op: "=",
+            label: "Ganancia",
+            monto: ecuacion.ganancia,
+            resultado: true,
+          },
           { op: "−", label: "A la casa", monto: ecuacion.aCasa },
-          { op: "=", label: "Reinvertido", monto: ecuacion.reinvertido, resultado: true },
+          {
+            op: "=",
+            label: "Reinvertido",
+            monto: ecuacion.reinvertido,
+            resultado: true,
+          },
         ]}
       />
 
-      {vista.sinCuentas ? (
-        <section aria-label="Cuentas del negocio" className={cnCardRecipes.card}>
+      {vista.seAnotaDesde && !vista.sinCuentas ? (
+        <section
+          aria-label="Anotar en el negocio"
+          className={cnCardRecipes.card}
+        >
           <Notice
             level="atencion"
-            action={vista.puedeConfigurar ? { label: "Crear una cuenta", href: "/negocio/configuracion" } : undefined}
+            action={
+              vista.puedeConfigurar
+                ? { label: "Cambiar el inicio", href: "/negocio/configuracion" }
+                : undefined
+            }
           >
-            Aún no hay cuentas del negocio: los cobros y préstamos quedan sin cuenta.
+            Casa y Negocio empieza el {fechaLarga(vista.seAnotaDesde)}: desde
+            ese día se puede anotar.
+          </Notice>
+        </section>
+      ) : null}
+
+      {vista.sinCuentas ? (
+        <section
+          aria-label="Cuentas del negocio"
+          className={cnCardRecipes.card}
+        >
+          <Notice
+            level="atencion"
+            action={
+              vista.puedeConfigurar
+                ? { label: "Crear una cuenta", href: "/negocio/configuracion" }
+                : undefined
+            }
+          >
+            Aún no hay cuentas del negocio: los cobros y préstamos quedan sin
+            cuenta.
           </Notice>
         </section>
       ) : null}
@@ -61,8 +101,16 @@ export function NegocioTab({ vista }: { vista: VistaNegocio }) {
         sugerida={vista.sugerida}
         edicion={vista.sinCuentas ? null : edicion}
       >
-        {edicion && !vista.sinCuentas ? <AnotarNegocio formulario={formulario} hoy={vista.hoy} /> : null}
-        {edicion && !vista.sinCuentas ? <SinCuenta pendientes={otrosMeses} cuentas={formulario.cuentasNegocio} sugerida={vista.sugerida} /> : null}
+        {edicion && !vista.sinCuentas ? (
+          <AnotarNegocio formulario={formulario} hoy={vista.hoy} />
+        ) : null}
+        {edicion && !vista.sinCuentas ? (
+          <SinCuenta
+            pendientes={otrosMeses}
+            cuentas={formulario.cuentasNegocio}
+            sugerida={vista.sugerida}
+          />
+        ) : null}
       </LibroCaja>
     </>
   );

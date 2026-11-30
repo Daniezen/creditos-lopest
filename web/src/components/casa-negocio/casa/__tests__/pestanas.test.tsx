@@ -12,7 +12,9 @@ vi.mock("@/app/(casa-negocio)/_acciones/casa", () => ({
   editarMovimientoAction: vi.fn(),
   anularMovimientoAction: vi.fn(),
 }));
-vi.mock("@/app/(casa-negocio)/_acciones/negocio", () => ({ asignarCuentaAction: vi.fn() }));
+vi.mock("@/app/(casa-negocio)/_acciones/negocio", () => ({
+  asignarCuentaAction: vi.fn(),
+}));
 
 import { construirVistaCasa } from "@/server/casa-negocio/vista-casa";
 import { construirVistaNegocio } from "@/server/casa-negocio/vista-negocio";
@@ -21,11 +23,19 @@ import { cuenta, mes } from "@/server/casa-negocio/__tests__/vistas.fixture";
 import { NegocioTab } from "../../negocio/negocio-tab";
 import { avisoSinSaldo } from "../aviso-salida";
 import { CasaTab } from "../casa-tab";
-import { formatearMonto, montoInicial, montoNumero, payloadDe } from "../formas";
+import {
+  formatearMonto,
+  montoInicial,
+  montoNumero,
+  payloadDe,
+} from "../formas";
 
-const casa = (datos = mes()) => renderToStaticMarkup(<CasaTab vista={construirVistaCasa(datos)} />);
-const negocio = (datos = mes()) => renderToStaticMarkup(<NegocioTab vista={construirVistaNegocio(datos)} />);
-const lectura = () => mes({ usuario: { id: "m", nombre: "Madre", capacidades: ["VER"] } });
+const casa = (datos = mes()) =>
+  renderToStaticMarkup(<CasaTab vista={construirVistaCasa(datos)} />);
+const negocio = (datos = mes()) =>
+  renderToStaticMarkup(<NegocioTab vista={construirVistaNegocio(datos)} />);
+const lectura = () =>
+  mes({ usuario: { id: "m", nombre: "Madre", capacidades: ["VER"] } });
 
 describe("Casa", () => {
   const html = casa();
@@ -34,9 +44,16 @@ describe("Casa", () => {
     expect(html).toContain('aria-label="Casa este mes"');
     expect(html).toContain("Entró $ 3.400.000, menos Fijos $ 1.787.000");
     expect(html).toContain("Anotar en la casa");
-    expect(html.match(/aria-pressed="(true|false)"[^>]*>(Fijo|Variable|Ingreso)</g)?.length).toBe(3);
-    const campos = ["Gasto fijo", "Monto", "Pagado desde", "Fecha"].map((l) => html.indexOf(`>${l}</label>`));
-    expect(campos.every((i, k) => i > 0 && (k === 0 || i > campos[k - 1]))).toBe(true);
+    expect(
+      html.match(/aria-pressed="(true|false)"[^>]*>(Fijo|Variable|Ingreso)</g)
+        ?.length,
+    ).toBe(3);
+    const campos = ["Gasto fijo", "Monto", "Pagado desde", "Fecha"].map((l) =>
+      html.indexOf(`>${l}</label>`),
+    );
+    expect(
+      campos.every((i, k) => i > 0 && (k === 0 || i > campos[k - 1])),
+    ).toBe(true);
     expect(html.indexOf('type="submit"')).toBeGreaterThan(campos[3]);
   });
 
@@ -67,7 +84,12 @@ describe("Casa", () => {
   });
 
   it("shows the empty book and the missing-account state", () => {
-    const vacio = casa(mes({ movimientos: [], cuentas: [cuenta("banco", "Bancolombia", "NEGOCIO", 0)] }));
+    const vacio = casa(
+      mes({
+        movimientos: [],
+        cuentas: [cuenta("banco", "Bancolombia", "NEGOCIO", 0)],
+      }),
+    );
     expect(vacio).toContain("Nada anotado en diciembre.");
     expect(vacio).toContain("Para anotar falta una cuenta de la casa.");
     expect(vacio).not.toContain('id="anotar-casa"');
@@ -82,7 +104,9 @@ describe("Negocio", () => {
     expect(html).toMatch(/aria-pressed="true"[^>]*><span[^>]*>Todo el negocio/);
     expect(html).toContain("Faltan $ 50.000");
     expect(html).toContain("Anotar en el negocio");
-    expect(html.indexOf(">Sale de</label>")).toBeLessThan(html.indexOf(">Llega a</label>"));
+    expect(html.indexOf(">Sale de</label>")).toBeLessThan(
+      html.indexOf(">Llega a</label>"),
+    );
   });
 
   it("marks automatic rows with L and manual ones with the pencil", () => {
@@ -95,7 +119,9 @@ describe("Negocio", () => {
     expect(html).toContain("¿Dónde entró?");
     expect(html).toContain("¿De dónde salió?");
     expect(html).toMatch(/<select[^>]*data-asignar=""/);
-    expect(html).toMatch(/<option value="banco" selected="">Bancolombia<\/option>/);
+    expect(html).toMatch(
+      /<option value="banco" selected="">Bancolombia<\/option>/,
+    );
   });
 
   it("renders the book as a table and as phone cards", () => {
@@ -105,8 +131,14 @@ describe("Negocio", () => {
 
   it("lists pending assignments of other months", () => {
     const datos = mes();
-    const otro = { ...datos.cobros[1], eventoFinancieroId: "ev9", fechaPago: "2026-11-28" };
-    expect(negocio({ ...datos, sinCuenta: { cobros: [otro], desembolsos: [] } })).toContain("Sin cuenta de otros meses · 1");
+    const otro = {
+      ...datos.cobros[1],
+      eventoFinancieroId: "ev9",
+      fechaPago: "2026-11-28",
+    };
+    expect(
+      negocio({ ...datos, sinCuenta: { cobros: [otro], desembolsos: [] } }),
+    ).toContain("Sin cuenta de otros meses · 1");
   });
 
   it("is read-only without anotar: no form, pickers or edit buttons", () => {
@@ -118,7 +150,9 @@ describe("Negocio", () => {
   });
 
   it("explains a month without business accounts", () => {
-    expect(negocio(mes({ cuentas: [cuenta("casa", "Cuenta casa", "CASA", 0)] }))).toContain("Aún no hay cuentas del negocio");
+    expect(
+      negocio(mes({ cuentas: [cuenta("casa", "Cuenta casa", "CASA", 0)] })),
+    ).toContain("Aún no hay cuentas del negocio");
   });
 });
 
@@ -133,8 +167,24 @@ describe("form helpers", () => {
 
   it("sends empty the fields a kind does not use", () => {
     expect(
-      payloadDe({ tipo: "INGRESO_CASA", fecha: "2026-12-01", monto: "1", cuentaOrigenId: "x", cuentaDestinoId: "casa", categoriaId: "y", nota: "Regalo" }),
-    ).toEqual({ tipo: "INGRESO_CASA", fecha: "2026-12-01", monto: "1", cuentaOrigenId: "", cuentaDestinoId: "casa", categoriaId: "", nota: "Regalo" });
+      payloadDe({
+        tipo: "INGRESO_CASA",
+        fecha: "2026-12-01",
+        monto: "1",
+        cuentaOrigenId: "x",
+        cuentaDestinoId: "casa",
+        categoriaId: "y",
+        nota: "Regalo",
+      }),
+    ).toEqual({
+      tipo: "INGRESO_CASA",
+      fecha: "2026-12-01",
+      monto: "1",
+      cuentaOrigenId: "",
+      cuentaDestinoId: "casa",
+      categoriaId: "",
+      nota: "Regalo",
+    });
   });
 
   it("raises alert 7 only below zero, counting back what an edit already took", () => {

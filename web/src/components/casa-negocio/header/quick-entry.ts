@@ -1,4 +1,9 @@
-import type { CnIdentity, QuickEntryKind, QuickEntryOptions, QuickOption } from "../types";
+import type {
+  CnIdentity,
+  QuickEntryKind,
+  QuickEntryOptions,
+  QuickOption,
+} from "../types";
 
 /**
  * The six movement types of «Anotar» and the two selects each one needs
@@ -21,14 +26,22 @@ export interface QuickEntryPrefill {
 /** Query parameter that opens «Anotar» prefilled: `?anotar=gastoCasa&categoria=<id>&monto=<n>`. */
 export const PREFILL_PARAM = "anotar";
 
-const PREFILL_FIELDS = ["categoria", "cuentaOrigen", "cuentaDestino", "origen", "concepto"] as const;
+const PREFILL_FIELDS = [
+  "categoria",
+  "cuentaOrigen",
+  "cuentaDestino",
+  "origen",
+  "concepto",
+] as const;
 
 /**
  * Reads a prefill from query parameters (server: the page's searchParams;
  * client: a clicked «Pagar» link). Unknown kinds give null; values that are
  * not plain ids or whole amounts are dropped, never echoed into the form.
  */
-export function prefillFromParams(get: (name: string) => string | null | undefined): QuickEntryPrefill | null {
+export function prefillFromParams(
+  get: (name: string) => string | null | undefined,
+): QuickEntryPrefill | null {
   const kind = get(PREFILL_PARAM);
   if (!kind || !QUICK_ENTRY_KINDS.some((def) => def.kind === kind)) return null;
   const values: Record<string, string> = {};
@@ -37,7 +50,11 @@ export function prefillFromParams(get: (name: string) => string | null | undefin
     if (value && /^[\w:.-]{1,80}$/.test(value)) values[name] = value;
   }
   const monto = get("monto");
-  return { kind: kind as QuickEntryKind, values, monto: monto && /^\d{1,12}$/.test(monto) ? monto : undefined };
+  return {
+    kind: kind as QuickEntryKind,
+    values,
+    monto: monto && /^\d{1,12}$/.test(monto) ? monto : undefined,
+  };
 }
 
 export interface QuickEntryKindDef {
@@ -62,7 +79,10 @@ export interface QuickSelectField {
   options: QuickOption[];
 }
 
-export function quickEntryFields(kind: QuickEntryKind, o: QuickEntryOptions): [QuickSelectField, QuickSelectField] {
+export function quickEntryFields(
+  kind: QuickEntryKind,
+  o: QuickEntryOptions,
+): [QuickSelectField, QuickSelectField] {
   switch (kind) {
     case "gastoCasa":
       return [
@@ -77,12 +97,20 @@ export function quickEntryFields(kind: QuickEntryKind, o: QuickEntryOptions): [Q
     case "gastoNegocio":
       return [
         { name: "concepto", label: "Concepto", options: o.conceptosNegocio },
-        { name: "cuentaOrigen", label: "Pagado desde", options: o.cuentasNegocio },
+        {
+          name: "cuentaOrigen",
+          label: "Pagado desde",
+          options: o.cuentasNegocio,
+        },
       ];
     case "aporte":
       return [
         { name: "origen", label: "De dónde viene", options: o.origenesAporte },
-        { name: "cuentaDestino", label: "Recibido en", options: o.cuentasNegocio },
+        {
+          name: "cuentaDestino",
+          label: "Recibido en",
+          options: o.cuentasNegocio,
+        },
       ];
     case "retiro":
       return [

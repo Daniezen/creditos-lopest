@@ -1,4 +1,7 @@
-import { cnStateRecipes, cnTableroRecipes as r } from "@/design-system/recipes/casa-negocio";
+import {
+  cnStateRecipes,
+  cnTableroRecipes as r,
+} from "@/design-system/recipes/casa-negocio";
 
 import type {
   AccountBalance,
@@ -53,13 +56,29 @@ function QuietMonth({ text }: { text: string }) {
  * Negocio's Tablero sets `street` and no envelopes; Casa's has envelopes and
  * no street, so its envelopes take the place beside «Dónde está la plata».
  */
-export function Tablero({ data, readOnly, calendarOpenDay }: { data: TableroData; readOnly: boolean; calendarOpenDay?: number | null }) {
+export function Tablero({
+  data,
+  readOnly,
+  calendarOpenDay,
+}: {
+  data: TableroData;
+  readOnly: boolean;
+  calendarOpenDay?: number | null;
+}) {
   return (
     <>
       {data.next && !readOnly ? <NextAction data={data.next} /> : null}
       <div className={r.row}>
-        {data.quietMonth ? <QuietMonth text={data.quietMonth} /> : <MoneyPath data={data.moneyPath} />}
-        <MonthCalendar data={data.calendar} readOnly={readOnly} defaultOpenDay={calendarOpenDay} />
+        {data.quietMonth ? (
+          <QuietMonth text={data.quietMonth} />
+        ) : (
+          <MoneyPath data={data.moneyPath} />
+        )}
+        <MonthCalendar
+          data={data.calendar}
+          readOnly={readOnly}
+          defaultOpenDay={calendarOpenDay}
+        />
       </div>
       <MonthEquations rows={data.equations} readOnly={readOnly} />
       <div className={r.row}>
@@ -67,10 +86,18 @@ export function Tablero({ data, readOnly, calendarOpenDay }: { data: TableroData
         {data.street ? (
           <OnTheStreet data={data.street} />
         ) : data.envelopes.length > 0 ? (
-          <Envelopes envelopes={data.envelopes} nearShare={data.envelopeNearShare} />
+          <Envelopes
+            envelopes={data.envelopes}
+            nearShare={data.envelopeNearShare}
+          />
         ) : null}
       </div>
-      {data.street && data.envelopes.length > 0 ? <Envelopes envelopes={data.envelopes} nearShare={data.envelopeNearShare} /> : null}
+      {data.street && data.envelopes.length > 0 ? (
+        <Envelopes
+          envelopes={data.envelopes}
+          nearShare={data.envelopeNearShare}
+        />
+      ) : null}
     </>
   );
 }

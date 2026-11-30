@@ -4,6 +4,7 @@ import {
 } from "@/design-system/recipes/casa-negocio-libros";
 import type { VistaCasa } from "@/server/casa-negocio/vista-casa";
 
+import { fechaLarga } from "../shared/format";
 import { Notice } from "../shared/notice";
 import { AnotarCasa } from "./anotar-casa";
 import type { OpcionesEdicion } from "./editar-movimiento";
@@ -71,6 +72,20 @@ export function CasaTab({ vista, fijoInicial }: CasaTabProps) {
             fijoInicial={fijoInicial}
           />
         )
+      ) : vista.seAnotaDesde && !vista.sinCuentas ? (
+        <section aria-label="Anotar en la casa" className={cnCardRecipes.card}>
+          <Notice
+            level="atencion"
+            action={
+              vista.puedeConfigurar
+                ? { label: "Cambiar el inicio", href: "/casa/configuracion" }
+                : undefined
+            }
+          >
+            Casa y Negocio empieza el {fechaLarga(vista.seAnotaDesde)}: desde
+            ese día se puede anotar.
+          </Notice>
+        </section>
       ) : null}
 
       <div className={cnCasaRecipes.layout}>

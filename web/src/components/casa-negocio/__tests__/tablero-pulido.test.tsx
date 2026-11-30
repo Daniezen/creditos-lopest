@@ -53,9 +53,9 @@ describe("calendario con teclado y sin depender del color", () => {
   });
 
   it("nombra lo que significa cada punto", () => {
-    expect(calendarDayLabel("16 de noviembre", ["casa", "falta", "falta"])).toBe(
-      "16 de noviembre: 1 movimiento de la casa, 2 pendientes",
-    );
+    expect(
+      calendarDayLabel("16 de noviembre", ["casa", "falta", "falta"]),
+    ).toBe("16 de noviembre: 1 movimiento de la casa, 2 pendientes");
     expect(calendarDayLabel("3 de noviembre", [])).toBe("3 de noviembre");
   });
 });
@@ -87,21 +87,40 @@ describe("cuentas del mes en el celular", () => {
   };
 
   it("quita los términos en cero pero nunca el primero ni los resultados", () => {
-    expect(compactTerms(negocio).map((t) => t.label)).toEqual(["Intereses", "Gastos", "Ganancia", "A la casa", "Reinvertido"]);
+    expect(compactTerms(negocio).map((t) => t.label)).toEqual([
+      "Intereses",
+      "Gastos",
+      "Ganancia",
+      "A la casa",
+      "Reinvertido",
+    ]);
   });
 
   it("la casa junta fijos y variables en «Gastado» como el lienzo", () => {
     const terms = compactTerms(casa);
-    expect(terms.map((t) => t.label)).toEqual(["Entró", "Gastado", "Hoy", "Al cierre"]);
+    expect(terms.map((t) => t.label)).toEqual([
+      "Entró",
+      "Gastado",
+      "Hoy",
+      "Al cierre",
+    ]);
     expect(terms[1].amount).toBe(4_667_000);
   });
 
   it("solo lectura muestra los avisos sin sus acciones", () => {
     const rows = demoTablero.equations.map((row) => ({
       ...row,
-      notices: [{ level: "atencion" as const, text: "Vence el SOAT", action: { label: "Pagar", href: "/casa-negocio?anotar=gastoCasa" } }],
+      notices: [
+        {
+          level: "atencion" as const,
+          text: "Vence el SOAT",
+          action: { label: "Pagar", href: "/casa-negocio?anotar=gastoCasa" },
+        },
+      ],
     }));
-    expect(renderToStaticMarkup(<MonthEquations rows={rows} />)).toContain(">Pagar</a>");
+    expect(renderToStaticMarkup(<MonthEquations rows={rows} />)).toContain(
+      ">Pagar</a>",
+    );
     const html = renderToStaticMarkup(<MonthEquations rows={rows} readOnly />);
     expect(html).toContain("Vence el SOAT");
     expect(html).not.toContain(">Pagar</a>");
@@ -117,23 +136,40 @@ describe("estados del Tablero", () => {
       titulo: "Negocio empieza el 1 de diciembre",
       accion: { label: "Ver diciembre", href: "/negocio?mes=2026-12" },
     });
-    const header = construirEncabezado({ datos: noviembre, evaluado: evaluarMes(noviembre), tab: "negocio", consulta: {} });
+    const header = construirEncabezado({
+      datos: noviembre,
+      evaluado: evaluarMes(noviembre),
+      tab: "negocio",
+      consulta: {},
+    });
     expect(header.summary).toBeUndefined();
     expect(header.month.prevHref).toBeNull();
   });
 
   it("sin sobres configurados no dibuja la sección vacía", () => {
-    const html = renderToStaticMarkup(<Tablero data={{ ...demoTablero, envelopes: [] }} readOnly={false} />);
+    const html = renderToStaticMarkup(
+      <Tablero data={{ ...demoTablero, envelopes: [] }} readOnly={false} />,
+    );
     expect(html).not.toContain("Sobres de la casa");
   });
 
   it("sin saldo positivo la barra de cuentas conserva su pista", () => {
-    const data = { ...demoTablero, money: { total: 0, accounts: demoTablero.money.accounts.map((a) => ({ ...a, balance: 0 })) } };
-    expect(renderToStaticMarkup(<Tablero data={data} readOnly={false} />)).toContain("bg-[var(--cn-color-track)]");
+    const data = {
+      ...demoTablero,
+      money: {
+        total: 0,
+        accounts: demoTablero.money.accounts.map((a) => ({ ...a, balance: 0 })),
+      },
+    };
+    expect(
+      renderToStaticMarkup(<Tablero data={data} readOnly={false} />),
+    ).toContain("bg-[var(--cn-color-track)]");
   });
 
   it("la madre (solo ver) no recibe nada para editar en el Tablero real", () => {
-    const madre = mesDiciembre({ usuario: { id: "m", nombre: "Madre", capacidades: ["VER"] } });
+    const madre = mesDiciembre({
+      usuario: { id: "m", nombre: "Madre", capacidades: ["VER"] },
+    });
     const vista = construirTablero(madre, evaluarMes(madre), "negocio");
     if (vista.estado !== "listo") throw new Error("listo");
     const html = renderToStaticMarkup(<Tablero data={vista.data} readOnly />);
@@ -151,6 +187,8 @@ describe("marco del módulo", () => {
   });
 
   it("sin acceso conserva un h1", () => {
-    expect(renderToStaticMarkup(<NoAccess />)).toMatch(/<h1[^>]*>Casa y Negocio<\/h1>/);
+    expect(renderToStaticMarkup(<NoAccess />)).toMatch(
+      /<h1[^>]*>Casa y Negocio<\/h1>/,
+    );
   });
 });

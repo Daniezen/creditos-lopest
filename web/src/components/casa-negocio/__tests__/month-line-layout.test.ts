@@ -15,7 +15,12 @@ import type { MonthLineData, MonthMark } from "../types";
 
 const canvasLine = demoHeader("negocio").line;
 
-const mark = (id: string, day: number, label = id, kind: MonthMark["kind"] = "pagado"): MonthMark => ({
+const mark = (
+  id: string,
+  day: number,
+  label = id,
+  kind: MonthMark["kind"] = "pagado",
+): MonthMark => ({
   id,
   day,
   kind,
@@ -26,7 +31,9 @@ const mark = (id: string, day: number, label = id, kind: MonthMark["kind"] = "pa
 
 /** Pixel interval of each label, exactly as the layout reasons about it. */
 function labelBoxes(line: MonthLineData, trackWidthPx: number) {
-  const { marks } = layoutMonthMarks(line.marks, line.daysInMonth, { trackWidthPx });
+  const { marks } = layoutMonthMarks(line.marks, line.daysInMonth, {
+    trackWidthPx,
+  });
   return marks.map((m) => {
     const center = (m.leftPct / 100) * trackWidthPx + m.nudge * NUDGE_PX;
     const half = (m.label.length * LABEL_CHAR_PX) / 2;
@@ -59,21 +66,40 @@ describe("layoutMonthLine", () => {
     const line: MonthLineData = {
       ...canvasLine,
       daysInMonth: 31,
-      marks: [mark("cierre", 3, "Cierre", "cierre"), mark("a", 31), mark("b", 10)],
+      marks: [
+        mark("cierre", 3, "Cierre", "cierre"),
+        mark("a", 31),
+        mark("b", 10),
+      ],
     };
     const { marks } = layoutMonthLine(line);
-    expect(marks.at(-1)).toMatchObject({ id: "cierre", day: 31, leftPct: dayPercent(31, 31) });
+    expect(marks.at(-1)).toMatchObject({
+      id: "cierre",
+      day: 31,
+      leftPct: dayPercent(31, 31),
+    });
     expect(marks.map((m) => m.id)).toEqual(["b", "a", "cierre"]);
   });
 
   it("fills a closed month entirely and a future one not at all, without HOY", () => {
-    expect(layoutMonthLine({ ...canvasLine, today: null, period: "pasado" })).toMatchObject({ fillPct: 100, todayPct: null });
-    expect(layoutMonthLine({ ...canvasLine, today: null, period: "futuro" })).toMatchObject({ fillPct: 0, todayPct: null });
+    expect(
+      layoutMonthLine({ ...canvasLine, today: null, period: "pasado" }),
+    ).toMatchObject({ fillPct: 100, todayPct: null });
+    expect(
+      layoutMonthLine({ ...canvasLine, today: null, period: "futuro" }),
+    ).toMatchObject({ fillPct: 0, todayPct: null });
   });
 
   it("grows the line only when labels need more rows than the base height holds", () => {
-    expect(layoutMonthLine(canvasLine, { trackWidthPx: 1200 }).extraRows).toBe(0);
-    const crowded = { ...canvasLine, marks: Array.from({ length: 6 }, (_, i) => mark(`m${i}`, 10, "Etiqueta larga")) };
+    expect(layoutMonthLine(canvasLine, { trackWidthPx: 1200 }).extraRows).toBe(
+      0,
+    );
+    const crowded = {
+      ...canvasLine,
+      marks: Array.from({ length: 6 }, (_, i) =>
+        mark(`m${i}`, 10, "Etiqueta larga"),
+      ),
+    };
     const layout = layoutMonthLine(crowded, { trackWidthPx: 1200 });
     expect(layout.rows).toBe(6);
     expect(layout.extraRows).toBe(3);
@@ -81,24 +107,37 @@ describe("layoutMonthLine", () => {
 });
 
 describe("labels never overlap", () => {
-  it.each([360, 640, 900, 1200, 1400])("on the canvas month at %ipx", (width) => {
-    const boxes = labelBoxes(canvasLine, width);
-    for (const a of boxes) {
-      for (const b of boxes) {
-        if (a === b || a.row !== b.row) continue;
-        const apart = a.end + LABEL_GAP_PX <= b.start || b.end + LABEL_GAP_PX <= a.start;
-        expect(apart, `${a.id} and ${b.id} share row ${a.row}`).toBe(true);
+  it.each([360, 640, 900, 1200, 1400])(
+    "on the canvas month at %ipx",
+    (width) => {
+      const boxes = labelBoxes(canvasLine, width);
+      for (const a of boxes) {
+        for (const b of boxes) {
+          if (a === b || a.row !== b.row) continue;
+          const apart =
+            a.end + LABEL_GAP_PX <= b.start || b.end + LABEL_GAP_PX <= a.start;
+          expect(apart, `${a.id} and ${b.id} share row ${a.row}`).toBe(true);
+        }
       }
-    }
-  });
+    },
+  );
 
   it("keeps far-apart labels on the first row", () => {
-    const { marks } = layoutMonthMarks([mark("a", 2, "Uno"), mark("b", 15, "Dos"), mark("c", 28, "Tres")], 30);
+    const { marks } = layoutMonthMarks(
+      [mark("a", 2, "Uno"), mark("b", 15, "Dos"), mark("c", 28, "Tres")],
+      30,
+    );
     expect(marks.map((m) => m.row)).toEqual([0, 0, 0]);
   });
 
   it("drops the second of two same-day marks a row and nudges its dot", () => {
-    const { marks } = layoutMonthMarks([mark("davivienda", 16, "Davivienda"), mark("funeraria", 16, "Funeraria")], 30);
+    const { marks } = layoutMonthMarks(
+      [
+        mark("davivienda", 16, "Davivienda"),
+        mark("funeraria", 16, "Funeraria"),
+      ],
+      30,
+    );
     expect(marks[0]).toMatchObject({ nudge: 0, row: 0 });
     expect(marks[1]).toMatchObject({ nudge: 1, row: 1 });
     expect(marks[0].leftPct).toBe(marks[1].leftPct);

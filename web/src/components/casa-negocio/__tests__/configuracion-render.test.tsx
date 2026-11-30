@@ -35,22 +35,79 @@ function vista(cambios: Partial<VistaConfiguracion> = {}): VistaConfiguracion {
     inicio: "2026-12-01",
     cuentas: [
       {
-        id: "efectivo", nombre: "Efectivo", grupo: "NEGOCIO", tipo: "EFECTIVO", orden: 0, archivada: false,
-        saldoInicial: 1_320_000, fechaSaldoInicial: "2026-12-01", saldoActual: 1_320_000, tieneMovimientos: false, esCuentaAhorro: false, version: V,
+        id: "efectivo",
+        nombre: "Efectivo",
+        grupo: "NEGOCIO",
+        tipo: "EFECTIVO",
+        orden: 0,
+        archivada: false,
+        saldoInicial: 1_320_000,
+        fechaSaldoInicial: "2026-12-01",
+        saldoActual: 1_320_000,
+        tieneMovimientos: false,
+        esCuentaAhorro: false,
+        version: V,
       },
       {
-        id: "nu", nombre: "Nu · ahorro", grupo: "CASA", tipo: "AHORRO", orden: 1, archivada: false,
-        saldoInicial: 7_006_000, fechaSaldoInicial: "2026-12-01", saldoActual: 7_006_000, tieneMovimientos: true, esCuentaAhorro: true, version: V,
+        id: "nu",
+        nombre: "Nu · ahorro",
+        grupo: "CASA",
+        tipo: "AHORRO",
+        orden: 1,
+        archivada: false,
+        saldoInicial: 7_006_000,
+        fechaSaldoInicial: "2026-12-01",
+        saldoActual: 7_006_000,
+        tieneMovimientos: true,
+        esCuentaAhorro: true,
+        version: V,
       },
     ],
     gastos: [
-      { id: "arriendo", nombre: "Arriendo", clase: "FIJO", monto: 1_787_000, periodicidad: "MENSUAL", mesAnual: null, diaPago: 17, activa: true, orden: 0, movimientos: 0, version: V },
+      {
+        id: "arriendo",
+        nombre: "Arriendo",
+        clase: "FIJO",
+        monto: 1_787_000,
+        periodicidad: "MENSUAL",
+        mesAnual: null,
+        diaPago: 17,
+        activa: true,
+        orden: 0,
+        movimientos: 0,
+        version: V,
+      },
     ],
-    configuracion: { metaAsignacionCasa: 5_500_000, metaAhorro: 20_000_000, cuentaAhorroId: "nu", version: V },
-    avisos: [{ codigo: "SOBRE_CERCA_DEL_TOPE", activa: true, umbral: 90, version: V }],
+    configuracion: {
+      metaAsignacionCasa: 5_500_000,
+      metaAhorro: 20_000_000,
+      cuentaAhorroId: "nu",
+      version: V,
+    },
+    avisos: [
+      { codigo: "SOBRE_CERCA_DEL_TOPE", activa: true, umbral: 90, version: V },
+    ],
     personas: [
-      { userId: "padre", nombre: "Padre", imagen: null, iniciales: "P", activo: true, esUsted: true, esAdministrador: false, capacidades: ["VER", "ANOTAR", "CONTAR", "CONFIGURAR"] },
-      { userId: "madre", nombre: "Madre", imagen: null, iniciales: "M", activo: true, esUsted: false, esAdministrador: false, capacidades: ["VER"] },
+      {
+        userId: "padre",
+        nombre: "Padre",
+        imagen: null,
+        iniciales: "P",
+        activo: true,
+        esUsted: true,
+        esAdministrador: false,
+        capacidades: ["VER", "ANOTAR", "CONTAR", "CONFIGURAR"],
+      },
+      {
+        userId: "madre",
+        nombre: "Madre",
+        imagen: null,
+        iniciales: "M",
+        activo: true,
+        esUsted: false,
+        esAdministrador: false,
+        capacidades: ["VER"],
+      },
     ],
     ...cambios,
   };
@@ -80,7 +137,14 @@ describe("Configuración markup", () => {
   });
 
   it("no savings goal field until a savings account is chosen", () => {
-    const sin = vista({ configuracion: { metaAsignacionCasa: null, metaAhorro: null, cuentaAhorroId: null, version: V } });
+    const sin = vista({
+      configuracion: {
+        metaAsignacionCasa: null,
+        metaAhorro: null,
+        cuentaAhorroId: null,
+        version: V,
+      },
+    });
     expect(renderToStaticMarkup(ambos(sin))).not.toContain("Meta de ahorro");
   });
 
@@ -90,7 +154,9 @@ describe("Configuración markup", () => {
     expect(html).not.toContain("+ Cuenta");
     expect(html).not.toContain("Pasar Arriendo a variables");
     expect(html).toContain("$ 20.000.000");
-    expect((html.match(/role="switch"[^>]*disabled=""/g) ?? []).length).toBe((html.match(/role="switch"/g) ?? []).length);
+    expect((html.match(/role="switch"[^>]*disabled=""/g) ?? []).length).toBe(
+      (html.match(/role="switch"/g) ?? []).length,
+    );
   });
 
   it("small controls keep a 44px touch target", () => {
@@ -104,7 +170,9 @@ describe("Configuración markup", () => {
 
 describe("cada módulo, su Configuración", () => {
   it("Negocio: sus cuentas, sus avisos y quién puede qué; sin gastos de la casa ni meta de ahorro", () => {
-    const html = renderToStaticMarkup(<Configuracion vista={vista()} modulo="negocio" />);
+    const html = renderToStaticMarkup(
+      <Configuracion vista={vista()} modulo="negocio" />,
+    );
     expect(html).toContain("Efectivo");
     expect(html).not.toContain("Nu · ahorro");
     expect(html).not.toContain("Gastos de la casa");
@@ -113,7 +181,9 @@ describe("cada módulo, su Configuración", () => {
   });
 
   it("Casa: sus cuentas con la meta de ahorro y los gastos; sin permisos", () => {
-    const html = renderToStaticMarkup(<Configuracion vista={vista()} modulo="casa" />);
+    const html = renderToStaticMarkup(
+      <Configuracion vista={vista()} modulo="casa" />,
+    );
     expect(html).toContain("Nu · ahorro");
     expect(html).not.toContain(">Efectivo<");
     expect(html).toContain("Gastos de la casa");
@@ -123,10 +193,36 @@ describe("cada módulo, su Configuración", () => {
 
   it("los gastos desactivados esperan plegados en su columna", () => {
     const gastos: VistaConfiguracion["gastos"] = [
-      { id: "arriendo", nombre: "Arriendo", clase: "FIJO", monto: 1_787_000, periodicidad: "MENSUAL", mesAnual: null, diaPago: 17, activa: true, orden: 0, movimientos: 4, version: V },
-      { id: "gimnasio", nombre: "Gimnasio", clase: "FIJO", monto: 90_000, periodicidad: "MENSUAL", mesAnual: null, diaPago: 5, activa: false, orden: 1, movimientos: 2, version: V },
+      {
+        id: "arriendo",
+        nombre: "Arriendo",
+        clase: "FIJO",
+        monto: 1_787_000,
+        periodicidad: "MENSUAL",
+        mesAnual: null,
+        diaPago: 17,
+        activa: true,
+        orden: 0,
+        movimientos: 4,
+        version: V,
+      },
+      {
+        id: "gimnasio",
+        nombre: "Gimnasio",
+        clase: "FIJO",
+        monto: 90_000,
+        periodicidad: "MENSUAL",
+        mesAnual: null,
+        diaPago: 5,
+        activa: false,
+        orden: 1,
+        movimientos: 2,
+        version: V,
+      },
     ];
-    const html = renderToStaticMarkup(<Configuracion vista={vista({ gastos })} modulo="casa" />);
+    const html = renderToStaticMarkup(
+      <Configuracion vista={vista({ gastos })} modulo="casa" />,
+    );
     expect(html).toContain("Arriendo");
     expect(html).toContain("Desactivados (1)");
     expect(html).not.toContain("Gimnasio");

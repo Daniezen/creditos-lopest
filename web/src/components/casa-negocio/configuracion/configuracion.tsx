@@ -16,7 +16,13 @@ import { Permisos } from "./permisos";
  * it is one switch, saved once.
  */
 const AVISOS_DE: Record<ModuloCN, readonly CodigoAviso[]> = {
-  negocio: ["RETIRO_SUPERA_GANANCIA", "CREDITO_SIN_PAGOS", "CUENTA_SIN_CONTAR", "ARQUEO_NO_CUADRA", "MOVIMIENTO_DEJA_SIN_SALDO"],
+  negocio: [
+    "RETIRO_SUPERA_GANANCIA",
+    "CREDITO_SIN_PAGOS",
+    "CUENTA_SIN_CONTAR",
+    "ARQUEO_NO_CUADRA",
+    "MOVIMIENTO_DEJA_SIN_SALDO",
+  ],
   casa: [
     "FIJO_VENCIDO_SIN_PAGAR",
     "SOBRE_CERCA_DEL_TOPE",
@@ -35,7 +41,13 @@ const AVISOS_DE: Record<ModuloCN, readonly CodigoAviso[]> = {
  * capabilities cover both modules); Casa sets its accounts with the savings
  * goal, the fixed and variable expenses with the monthly goal, and its alerts.
  */
-export function Configuracion({ vista, modulo }: { vista: VistaConfiguracion; modulo: ModuloCN }) {
+export function Configuracion({
+  vista,
+  modulo,
+}: {
+  vista: VistaConfiguracion;
+  modulo: ModuloCN;
+}) {
   const { puedeConfigurar } = vista;
   return (
     <>
@@ -47,9 +59,21 @@ export function Configuracion({ vista, modulo }: { vista: VistaConfiguracion; mo
         hoy={vista.hoy}
         grupo={GRUPO_DE_MODULO[modulo]}
       />
-      {modulo === "casa" ? <Gastos gastos={vista.gastos} configuracion={vista.configuracion} puedeConfigurar={puedeConfigurar} /> : null}
-      <Avisos avisos={vista.avisos} puedeConfigurar={puedeConfigurar} codigos={AVISOS_DE[modulo]} />
-      {modulo === "negocio" ? <Permisos personas={vista.personas} puedeConfigurar={puedeConfigurar} /> : null}
+      {modulo === "casa" ? (
+        <Gastos
+          gastos={vista.gastos}
+          configuracion={vista.configuracion}
+          puedeConfigurar={puedeConfigurar}
+        />
+      ) : null}
+      <Avisos
+        avisos={vista.avisos}
+        puedeConfigurar={puedeConfigurar}
+        codigos={AVISOS_DE[modulo]}
+      />
+      {modulo === "negocio" ? (
+        <Permisos personas={vista.personas} puedeConfigurar={puedeConfigurar} />
+      ) : null}
     </>
   );
 }
@@ -57,7 +81,11 @@ export function Configuracion({ vista, modulo }: { vista: VistaConfiguracion; mo
 /** Placeholder with the sections' footprint while the server reads. */
 export function ConfiguracionCargando() {
   return (
-    <div aria-busy="true" aria-label="Cargando la configuración" className="contents">
+    <div
+      aria-busy="true"
+      aria-label="Cargando la configuración"
+      className="contents"
+    >
       <div className={r.section}>
         <div className={`${r.skeleton} ${r.skeletonTitle}`} />
         <div className={r.accounts}>
@@ -81,6 +109,10 @@ export function ConfiguracionCargando() {
   );
 }
 
-export function ConfiguracionAviso({ children }: { children: React.ReactNode }) {
+export function ConfiguracionAviso({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return <p className={r.notice}>{children}</p>;
 }
