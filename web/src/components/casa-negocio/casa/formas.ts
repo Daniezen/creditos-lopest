@@ -42,14 +42,14 @@ export const FORMAS: Record<TipoMovimiento, FormaMovimiento> = {
     origen: { grupo: "CASA", label: "Pagado desde" },
     destino: null,
     categoria: { clase: "FIJO", label: "Gasto fijo" },
-    nota: null,
+    nota: { label: "Detalle", placeholder: "Opcional" },
     sale: true,
   },
   GASTO_VARIABLE: {
     origen: { grupo: "CASA", label: "Pagado desde" },
     destino: null,
     categoria: { clase: "VARIABLE", label: "Sobre" },
-    nota: null,
+    nota: { label: "Detalle", placeholder: "Luces, árbol, adornos…" },
     sale: true,
   },
   INGRESO_CASA: {
@@ -92,6 +92,24 @@ export const FORMAS: Record<TipoMovimiento, FormaMovimiento> = {
     sale: true,
   },
 };
+
+/** A transfer between two household accounts (cuenta → efectivo…), written in Casa. */
+export const FORMA_TRASLADO_CASA: FormaMovimiento = {
+  origen: { grupo: "CASA", label: "Sale de" },
+  destino: { grupo: "CASA", label: "Llega a" },
+  categoria: null,
+  nota: { label: "Nota", placeholder: "Retiro del cajero…" },
+  sale: true,
+};
+
+/**
+ * The form of a kind. A TRASLADO lives in one group (rules: same group on
+ * both sides), so the group picks Negocio's or Casa's form; both send the same
+ * fields, which is why `payloadDe` can keep reading `FORMAS`.
+ */
+export function formaDe(tipo: TipoMovimiento, grupo: GrupoCampo = "NEGOCIO"): FormaMovimiento {
+  return tipo === "TRASLADO" && grupo === "CASA" ? FORMA_TRASLADO_CASA : FORMAS[tipo];
+}
 
 /** The form's values, as text, exactly what the zod schema parses. */
 export interface ValoresMovimiento {

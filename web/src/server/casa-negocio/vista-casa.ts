@@ -330,9 +330,11 @@ export function construirVistaCasa(datos: CasaNegocioMes): VistaCasa {
         fila = {
           id: m.id,
           clase: m.tipo === "GASTO_FIJO" ? "fijo" : "variable",
-          nombre:
-            categoria.get(m.categoriaId ?? "")?.nombre ?? "Gasto de la casa",
-          detalle: m.nota ?? cuenta(m.cuentaOrigenId),
+          // The «Detalle» typed with the expense (luces, árbol…) follows its name.
+          nombre: [categoria.get(m.categoriaId ?? "")?.nombre ?? "Gasto de la casa", m.nota]
+            .filter(Boolean)
+            .join(" · "),
+          detalle: cuenta(m.cuentaOrigenId),
           monto: -m.monto,
           montoTraslado: null,
           editable: editableDe(m),
@@ -377,14 +379,15 @@ export function construirVistaCasa(datos: CasaNegocioMes): VistaCasa {
         fila = {
           id: m.id,
           clase: "otro",
-          nombre:
-            datos.configuracion.cuentaAhorroId === m.cuentaDestinoId
-              ? "Al ahorro"
-              : "Traslado",
+          nombre: [datos.configuracion.cuentaAhorroId === m.cuentaDestinoId ? "Al ahorro" : "Traslado", m.nota]
+            .filter(Boolean)
+            .join(" · "),
           detalle: `${cuenta(m.cuentaOrigenId)} → ${cuenta(m.cuentaDestinoId)}`,
           monto: 0,
           montoTraslado: m.monto,
-          editable: null,
+          // A transfer written in Casa is edited here; one that leaves or
+          // reaches the business (none today) stays with Negocio.
+          editable: sale && entra ? editableDe(m) : null,
         };
     }
     filas.push({ fecha: m.fecha, creadoEn: m.creadoEn, fila });

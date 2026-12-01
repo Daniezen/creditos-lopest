@@ -21,14 +21,15 @@ import {
   useEnvio,
   type Opcion,
 } from "./campos";
-import { FORMAS, montoInicial, montoNumero, payloadDe } from "./formas";
+import { formaDe, montoInicial, montoNumero, payloadDe } from "./formas";
 
-type TipoCasa = "GASTO_FIJO" | "GASTO_VARIABLE" | "INGRESO_CASA";
+type TipoCasa = "GASTO_FIJO" | "GASTO_VARIABLE" | "INGRESO_CASA" | "TRASLADO";
 
 const TIPOS: { id: TipoCasa; label: string }[] = [
   { id: "GASTO_FIJO", label: "Fijo" },
   { id: "GASTO_VARIABLE", label: "Variable" },
   { id: "INGRESO_CASA", label: "Ingreso" },
+  { id: "TRASLADO", label: "Traslado" },
 ];
 
 export interface AnotarCasaProps {
@@ -63,12 +64,15 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
     inicial ? montoInicial(inicial.pendiente) : "",
   );
   const [cuentaId, setCuentaId] = useState(formulario.cuentas[0]?.id ?? "");
+  // Traslado only: where the money lands (another household account).
+  const [destinoId, setDestinoId] = useState(formulario.cuentas[1]?.id ?? "");
   const [fecha, setFecha] = useState(formulario.fechaPorDefecto);
   const [nota, setNota] = useState("");
   const { pendiente, estado, enviar, limpiarCampo, reiniciar, formRef } =
     useEnvio<{ saldoOrigenDespues: number | null }>();
 
-  const forma = FORMAS[tipo];
+  const forma = formaDe(tipo, "CASA");
+  const destinos = formulario.cuentas.filter((c) => c.id !== cuentaId);
   const opciones =
     tipo === "GASTO_FIJO"
       ? opcionesFijos(formulario)
@@ -116,7 +120,7 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
       fecha,
       monto,
       cuentaOrigenId: cuentaId,
-      cuentaDestinoId: cuentaId,
+      cuentaDestinoId: tipo === "TRASLADO" ? destinoId : cuentaId,
       categoriaId,
       nota,
     };
@@ -177,7 +181,7 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
               }
               error={e.categoriaId}
             />
-          ) : (
+          ) : tipo === "TRASLADO" ? null : (
             <CampoTexto
               label={forma.nota!.label}
               name="nota"
@@ -203,13 +207,28 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
             label={(forma.origen ?? forma.destino)!.label}
             name="cuenta"
             value={cuentaId}
-            onChange={setCuentaId}
+            onChange={(id) => {
+              setCuentaId(id);
+              // A traslado cannot land where it left: move the destination away.
+              if (id === destinoId) setDestinoId(formulario.cuentas.find((c) => c.id !== id)?.id ?? "");
+            }}
             opciones={formulario.cuentas.map((c) => ({
               value: c.id,
               label: c.nombre,
             }))}
-            error={e.cuentaOrigenId || e.cuentaDestinoId}
+            error={e.cuentaOrigenId || (tipo === "TRASLADO" ? undefined : e.cuentaDestinoId)}
           />
+          {tipo === "TRASLADO" ? (
+            <CampoSelect
+              label={forma.destino!.label}
+              name="cuentaDestino"
+              value={destinoId}
+              onChange={setDestinoId}
+              opciones={destinos.map((c) => ({ value: c.id, label: c.nombre }))}
+              vacio={destinos.length === 0 ? "Hace falta otra cuenta de la casa" : undefined}
+              error={e.cuentaDestinoId}
+            />
+          ) : null}
           <CampoFecha
             value={fecha}
             onChange={(v) => {
@@ -220,6 +239,20 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
             desde={cuenta?.desde}
             error={e.fecha}
           />
+          {forma.nota && (forma.categoria || tipo === "TRASLADO") ? (
+            // «Detalle» of an expense (luces, árbol…) or the traslado's note.
+            <CampoTexto
+              label={forma.nota.label}
+              name="nota"
+              value={nota}
+              onChange={(v) => {
+                setNota(v);
+                limpiarCampo("nota");
+              }}
+              placeholder={forma.nota.placeholder}
+              error={e.nota}
+            />
+          ) : null}
         </div>
 
         {aviso ? <Notice level="problema">{aviso}</Notice> : null}

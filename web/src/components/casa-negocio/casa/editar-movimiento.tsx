@@ -30,7 +30,7 @@ import {
   useEnvio,
 } from "./campos";
 import {
-  FORMAS,
+  formaDe,
   MARCA_LIBRO,
   montoInicial,
   montoNumero,
@@ -197,7 +197,10 @@ function FormularioEdicion({
     useEnvio<unknown>();
   const [conflicto, setConflicto] = useState(false);
   useFocoInicial(formRef);
-  const forma = FORMAS[v.tipo];
+  const forma = formaDe(
+    v.tipo,
+    opciones.cuentasCasa.some((c) => c.id === movimiento.cuentaOrigenId) ? "CASA" : "NEGOCIO",
+  );
   const e = estado.campos;
   const cuentas = (grupo: "CASA" | "NEGOCIO") =>
     grupo === "CASA" ? opciones.cuentasCasa : opciones.cuentasNegocio;

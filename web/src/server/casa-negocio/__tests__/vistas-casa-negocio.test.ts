@@ -22,7 +22,9 @@ describe("construirVistaCasa", () => {
     expect(vista.libro[2]).toMatchObject({ dia: 1, semana: "mar" });
     const retiro = vista.libro[2].filas[0];
     expect(retiro).toMatchObject({ clase: "retiro", nombre: "Retiro del negocio", detalle: "Bancolombia → Cuenta casa", monto: 3_000_000, editable: null });
-    expect(vista.libro[1].filas.map((f) => f.nombre).sort()).toEqual(["Arriendo", "Gasolina"]);
+    expect(vista.libro[1].filas.map((f) => f.nombre).sort()).toEqual(["Arriendo", "Gasolina · Tanqueo"]);
+    // The detail goes with the name; the account stays as the subline.
+    expect(vista.libro[1].filas.find((f) => f.nombre.startsWith("Gasolina"))?.detalle).toBe("Cuenta casa");
     expect(vista.libro[0].filas[0]).toMatchObject({ clase: "ingreso", nombre: "Regalo", monto: 400_000 });
     expect(vista.libro[0].filas[0].editable?.version).toBe(V);
   });
