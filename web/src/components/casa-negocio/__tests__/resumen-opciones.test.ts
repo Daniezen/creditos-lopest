@@ -185,11 +185,11 @@ describe("opcionCobros", () => {
 });
 
 describe("formatos", () => {
-  it("escribe millones, ejes y años como el lienzo", () => {
-    expect(millonesCorto(6_060_000)).toBe("6,1");
-    expect(millonesCorto(-1_700_000)).toBe("−1,7");
-    expect(ejeCorto(8_000_000)).toBe("8 M");
-    expect(ejeCorto(500_000)).toBe("500 mil");
+  it("escribe pesos completos, ejes y años", () => {
+    expect(millonesCorto(6_060_000)).toBe("$ 6.060.000");
+    expect(millonesCorto(-1_700_000)).toBe("−$ 1.700.000");
+    expect(ejeCorto(8_000_000)).toBe("$ 8.000.000");
+    expect(ejeCorto(500_000)).toBe("$ 500.000");
     expect(ejeCorto(0)).toBe("0");
     const meses = ["2025-12", "2026-01", "2026-02"];
     expect(meses.map((_, i) => anioVisible(meses, i))).toEqual([

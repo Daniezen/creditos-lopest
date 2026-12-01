@@ -13,6 +13,7 @@
  */
 import type { ChartOption, ChartTheme } from "@/design-system";
 import { cnResumenRecipes } from "@/design-system/recipes/casa-negocio";
+import { pesos } from "@/features/casa-negocio/domain/texto";
 
 import type {
   CobrosVista,
@@ -33,7 +34,6 @@ const MESES_CORTOS = [
   "Nov",
   "Dic",
 ] as const;
-const MINUS = "−";
 
 export function mesCorto(mes: string): string {
   return MESES_CORTOS[Number(mes.slice(5, 7)) - 1];
@@ -44,32 +44,19 @@ export function anioVisible(meses: readonly string[], i: number): string {
   return i === 0 || meses[i].endsWith("-01") ? meses[i].slice(0, 4) : "";
 }
 
-/** «4,2» (millions, one decimal) for the values printed on the drawing. */
-export function millonesCorto(pesos: number): string {
-  const sign = pesos < 0 ? MINUS : "";
-  return (
-    sign +
-    (Math.abs(pesos) / 1e6).toLocaleString("es-CO", {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    })
-  );
+/** Values printed on the drawing: full pesos, like everywhere else. */
+export function millonesCorto(valor: number): string {
+  return pesos(valor);
 }
 
-/** Axis ticks: «0», «4 M», «500 mil». */
-export function ejeCorto(pesos: number): string {
-  if (pesos === 0) return "0";
-  const abs = Math.abs(pesos);
-  const sign = pesos < 0 ? MINUS : "";
-  if (abs >= 1e6)
-    return `${sign}${(abs / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 1 })} M`;
-  return `${sign}${Math.round(abs / 1e3).toLocaleString("es-CO")} mil`;
+/** Axis ticks: «0», «$ 4.000.000». */
+export function ejeCorto(valor: number): string {
+  return valor === 0 ? "0" : pesos(valor);
 }
 
 /** Whole pesos for tooltips: «$ 1.787.000». */
-export function pesosLargo(pesos: number): string {
-  const sign = pesos < 0 ? MINUS : "";
-  return `${sign}$ ${Math.round(Math.abs(pesos)).toLocaleString("es-CO")}`;
+export function pesosLargo(valor: number): string {
+  return pesos(valor);
 }
 
 function escapar(texto: string): string {
@@ -246,6 +233,8 @@ export function opcionGanancia(
           borderColor: c.negocio,
           borderWidth: s.markStroke,
         },
+        // Full pesos are long: a label that would overlap its neighbour hides (the tooltip keeps it).
+        labelLayout: { hideOverlap: true },
         label: {
           show: true,
           position: "top",
@@ -422,6 +411,7 @@ export function opcionCobros(
         symbolSize: 0,
         silent: true,
         tooltip: { show: false },
+        labelLayout: { hideOverlap: true },
         label: {
           show: true,
           position: "top",

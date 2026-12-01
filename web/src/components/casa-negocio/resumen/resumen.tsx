@@ -10,7 +10,7 @@ import {
   type VistaResumen,
 } from "@/server/casa-negocio/vista-resumen";
 
-import { formatMillions } from "../shared/format";
+import { formatMoney } from "../shared/format";
 import { Notice } from "../shared/notice";
 import { GraficaCobros, GraficaGanancia } from "./graficas";
 import { TramoFila } from "./tramo-detalle";
@@ -156,7 +156,7 @@ function SeccionCobros({ vista }: { vista: VistaResumen["cobros"] }) {
   const kpis = [
     {
       label: `Cobrado en ${historia === MESES_GRAFICA ? "12 meses" : plural(historia, "mes", "meses")}`,
-      valor: formatMillions(vista.cobrado),
+      valor: formatMoney(vista.cobrado),
       sub:
         vista.cumplimiento === null
           ? "Sin cuotas programadas"
@@ -164,12 +164,12 @@ function SeccionCobros({ vista }: { vista: VistaResumen["cobros"] }) {
     },
     {
       label: `Viene en ${MESES_PROYECCION} meses`,
-      valor: formatMillions(vista.viene),
+      valor: formatMoney(vista.viene),
       sub: "Si todos pagan a tiempo",
     },
     {
       label: "De eso, intereses",
-      valor: formatMillions(vista.vieneIntereses),
+      valor: formatMoney(vista.vieneIntereses),
       sub: "La cartera baja si no se presta más",
     },
   ];
@@ -273,7 +273,7 @@ function SeccionCartera({ vista }: { vista: VistaResumen["cartera"] }) {
                 En la calle · {plural(vista.creditos, "crédito", "créditos")}
               </span>
               <span className={cnTypeRecipes.figureXsMedium}>
-                {formatMillions(vista.enLaCalle)}
+                {formatMoney(vista.enLaCalle)}
               </span>
             </div>
           </>
@@ -301,8 +301,8 @@ function Valor({
   }
   const texto =
     tono === "signo" && valor >= 0
-      ? `+${millonesCorto(valor)} M`
-      : `${millonesCorto(valor)} M`;
+      ? `+${millonesCorto(valor)}`
+      : millonesCorto(valor);
   return <div className={clase}>{texto}</div>;
 }
 
@@ -315,7 +315,7 @@ function Tarjeta({ t }: { t: TarjetaMes }) {
       <div className={r.monthName}>{mesLargo(t.mes)}</div>
       <div>
         <div className={r.monthLabel}>Ganancia</div>
-        <div className={r.monthFigure}>{formatMillions(t.ganancia)}</div>
+        <div className={r.monthFigure}>{formatMoney(t.ganancia)}</div>
       </div>
       {t.retiros === null ? (
         // Before the module started nothing but the interest was recorded.

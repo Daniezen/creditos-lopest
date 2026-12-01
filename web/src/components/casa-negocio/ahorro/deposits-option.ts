@@ -4,7 +4,7 @@ import type { BarraAhorro } from "@/server/casa-negocio/vista-ahorro";
 
 /**
  * ECharts option of «Lo que entró cada mes» (`Ahorro.dc.html`): one gold bar
- * per month with its short value on top («7 M», «631 mil», «—»), empty
+ * per month with its short value on top (full pesos, «—» when nothing), empty
  * months as a faint stub, and the selected month's pending cierre drawn as
  * an outline (soft gold fill, gold edge). No y axis: the labels carry the
  * numbers, as in the canvas. Colors and sizes come from the resolved theme.

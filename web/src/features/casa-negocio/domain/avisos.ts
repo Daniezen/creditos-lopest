@@ -24,7 +24,7 @@ import type {
 } from "./inputs";
 import { sumarPesos } from "./money";
 import { diasSinPagos } from "./resumen";
-import { millones, pesos, plural } from "./texto";
+import { pesos, plural } from "./texto";
 
 /**
  * Warning evaluator for the 10 rules of spec §5.
@@ -363,7 +363,7 @@ export function evaluarAvisos(
         if (lentos.length > 0) {
           const saldo = sumarPesos(lentos.map((c) => c.saldoCapital));
           add(
-            `${plural(lentos.length, "crédito")} sin pagos hace más de ${n} días · $ ${millones(saldo)}`,
+            `${plural(lentos.length, "crédito")} sin pagos hace más de ${n} días · ${pesos(saldo)}`,
             "en-la-calle",
             { saldo },
             lentos.map((c) => c.creditoId),

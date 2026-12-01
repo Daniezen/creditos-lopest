@@ -76,11 +76,11 @@ describe("línea del mes", () => {
 
   it("cada módulo marca lo suyo; el retiro a la casa está en los dos", () => {
     expect(negocio.marks.map((m) => [m.day, m.kind, m.label])).toEqual([
-      [1, "entrada", "Retiro +3,0 M"],
+      [1, "entrada", "Retiro +$ 3.000.000"],
       [27, "viene", "1 cobro"],
     ]);
     expect(casa.marks.map((m) => [m.day, m.kind, m.label])).toEqual([
-      [1, "entrada", "Retiro +3,0 M"],
+      [1, "entrada", "Retiro +$ 3.000.000"],
       [16, "vencido", "Funeraria"],
       [17, "pagado", "Arriendo"],
       [31, "cierre", "Cierre"],
@@ -224,7 +224,7 @@ describe("Tablero", () => {
     expect(tablero(datos).street).toEqual({
       amount: 186_400_000,
       activeCredits: 42,
-      stale: { text: "1 crédito sin pagos hace más de 90 días · $ 8,4 M", href: "/creditos" },
+      stale: { text: "1 crédito sin pagos hace más de 90 días · $ 8.400.000", href: "/creditos" },
     });
   });
 

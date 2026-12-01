@@ -102,7 +102,7 @@ describe("Resumen markup", () => {
     expect(html).toContain("<caption>Cobros por mes</caption>");
     expect(html).toContain("Dic 2026 (por venir)");
     expect(html).toMatch(
-      /role="img" aria-label="Cartera de \$ 10,0 M por días de atraso/,
+      /role="img" aria-label="Cartera de \$ 10\.000\.000 por días de atraso/,
     );
   });
 

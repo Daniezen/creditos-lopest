@@ -43,6 +43,7 @@ import {
   proyectarCobros,
 } from "@/features/casa-negocio/domain/resumen";
 import { NOMBRES_MES } from "@/features/casa-negocio/domain/dates";
+import { pesos as pesosCompletos } from "@/features/casa-negocio/domain/texto";
 import {
   fechaClave,
   mesClave,
@@ -344,14 +345,9 @@ function enumerar(items: readonly string[]): string {
   return `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
 }
 
-/** «$ 2,0 M» for the notices, «$ 850.000» under a million. */
-export function montoCorto(pesos: number): string {
-  const abs = Math.abs(pesos);
-  const sign = pesos < 0 ? "−" : "";
-  if (abs >= 1_000_000) {
-    return `${sign}$ ${(abs / 1e6).toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} M`;
-  }
-  return `${sign}$ ${Math.round(abs).toLocaleString("es-CO")}`;
+/** Full pesos for the notices («$ 2.000.000»): no abbreviations anywhere. */
+export function montoCorto(monto: number): string {
+  return pesosCompletos(monto);
 }
 
 // ---------------------------------------------------------------------------

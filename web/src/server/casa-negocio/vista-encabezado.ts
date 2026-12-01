@@ -33,10 +33,7 @@ import {
   type CasaNegocioTab,
   type ModuloCN,
 } from "@/components/casa-negocio/header/tabs";
-import {
-  formatMillions,
-  formatMoney,
-} from "@/components/casa-negocio/shared/format";
+import { formatMoney } from "@/components/casa-negocio/shared/format";
 import type {
   CnAction,
   MonthLineData,
@@ -406,7 +403,7 @@ export function construirEncabezado({
       ? modulo === "negocio"
         ? {
             total: formatMoney(total),
-            detail: `en cuentas · ${formatMillions(datos.cartera.enLaCalle)} en la calle`,
+            detail: `en cuentas · ${formatMoney(datos.cartera.enLaCalle)} en la calle`,
           }
         : { total: formatMoney(total), detail: "en las cuentas de la casa" }
       : undefined;

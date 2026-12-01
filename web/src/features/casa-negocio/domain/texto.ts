@@ -13,19 +13,18 @@ function agrupar(entero: number): string {
   return String(entero).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
-/** "$ 1.787.000" / "−$ 1.499.000". */
-export function pesos(n: Pesos): string {
-  return (n < 0 ? "−$ " : "$ ") + agrupar(Math.abs(n));
-}
-
 /**
- * Millions with one decimal and a comma: 3_000_000 → "3,0 M", 8_400_000 → "8,4 M".
- * Rounds half away from zero on the tenth using integer math (no float drift).
+ * Colombian pesos, always in full: "$ 1.787.000", "−$ 1.499.000", and the
+ * cents when there are any ("$ 1.735.912,50"). The father asked for full
+ * pesos everywhere (2-dic-2026): no "1,6 M" or "631 mil" abbreviations.
+ * Cents are computed in integers (no float drift).
  */
-export function millones(n: Pesos): string {
-  const decimas = Math.round(Math.abs(n) / 100_000);
-  const texto = `${agrupar(Math.floor(decimas / 10))},${decimas % 10} M`;
-  return n < 0 ? `−${texto}` : texto;
+export function pesos(n: Pesos): string {
+  const centavos = Math.round(Math.abs(n) * 100);
+  const entero = Math.floor(centavos / 100);
+  const resto = centavos % 100;
+  const texto = agrupar(entero) + (resto ? `,${String(resto).padStart(2, "0")}` : "");
+  return (n < 0 ? "−$ " : "$ ") + texto;
 }
 
 /** "1 crédito" / "3 créditos". */

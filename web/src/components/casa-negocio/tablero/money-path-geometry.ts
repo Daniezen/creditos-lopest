@@ -1,4 +1,4 @@
-import { formatMillions } from "../shared/format";
+import { formatMoney } from "../shared/format";
 import type { MoneyPathData } from "../types";
 
 /**
@@ -110,7 +110,7 @@ export function moneyPathSteps({
       total: left.newLoans + left.expenses + left.toHouse + left.remained,
       note:
         left.expenses > 0
-          ? `Incluye gastos por ${formatMillions(left.expenses)}`
+          ? `Incluye gastos por ${formatMoney(left.expenses)}`
           : undefined,
       offsetPct: 0,
       widthPct: 100,
@@ -129,7 +129,7 @@ export function moneyPathSteps({
       n: 3,
       title: "Se usó en la casa",
       total: left.toHouse,
-      note: overspent > 0 ? `Faltaron ${formatMillions(overspent)}` : undefined,
+      note: overspent > 0 ? `Faltaron ${formatMoney(overspent)}` : undefined,
       noteTone: overspent > 0 ? "problem" : undefined,
       offsetPct,
       widthPct,

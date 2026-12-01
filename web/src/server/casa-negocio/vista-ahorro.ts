@@ -25,7 +25,7 @@ import { z } from "zod";
 import {
   calcularCuentasCasa,
   evaluarAvisos,
-  millones,
+  pesos,
   nombreMes,
   porcentajeEntero,
   type CierreMesInput,
@@ -89,7 +89,7 @@ export interface BarraAhorro {
   etiqueta: string;
   /** Whole pesos that went into savings for that month. */
   valor: number;
-  /** «7 M», «631 mil», «—». */
+  /** Full pesos («$ 7.000.000»), «—» when nothing. */
   texto: string;
   /** The selected month's cierre still to pass: drawn as an outline. */
   pendiente: boolean;
@@ -143,11 +143,10 @@ export type VistaAhorro =
       avisos: AvisoVista[];
     };
 
-/** «7 M», «2,5 M», «631 mil», «—» (canvas bar labels). */
+/** «$ 7.000.000», «—» (bar labels, full pesos). */
 export function textoBarra(valor: number): string {
   if (valor <= 0) return "—";
-  if (valor >= 1_000_000) return millones(valor).replace(",0 M", " M");
-  return `${Math.max(1, Math.round(valor / 1000))} mil`;
+  return pesos(valor);
 }
 
 function etiquetaMes(mes: Mes): string {

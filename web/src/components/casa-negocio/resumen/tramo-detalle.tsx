@@ -7,7 +7,7 @@ import { cnDialogRecipes } from "@/design-system/recipes/casa-negocio-libros";
 import { cnResumenRecipes as r } from "@/design-system/recipes/casa-negocio";
 import type { TramoVista } from "@/server/casa-negocio/vista-resumen";
 
-import { formatMillions, formatMoney } from "../shared/format";
+import { formatMoney } from "../shared/format";
 import { Glyph } from "../shared/glyph";
 
 const CHEVRON = "M9 6l6 6-6 6";
@@ -47,7 +47,7 @@ export function TramoFila({
       <span className={r.tramoCount}>
         {plural(tramo.creditos, "crédito", "créditos")}
       </span>
-      <span className={r.tramoValue}>{formatMillions(tramo.saldo)}</span>
+      <span className={r.tramoValue}>{formatMoney(tramo.saldo)}</span>
     </>
   );
 

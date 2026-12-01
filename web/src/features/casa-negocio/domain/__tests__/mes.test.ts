@@ -370,7 +370,7 @@ describe("agenda del mes", () => {
       e.accion,
     ]);
 
-  it("día 1: cobros hechos y el retiro de 3,0 M", () => {
+  it("día 1: cobros hechos y el retiro de $ 3.000.000", () => {
     expect(de(1)).toEqual([
       [
         "COBRO_HECHO",
@@ -382,7 +382,7 @@ describe("agenda del mes", () => {
       [
         "RETIRO",
         "HECHO",
-        "Retiro +3,0 M",
+        "Retiro +$ 3.000.000",
         "$ 3.000.000 · Bancolombia → Cuenta casa",
         null,
       ],

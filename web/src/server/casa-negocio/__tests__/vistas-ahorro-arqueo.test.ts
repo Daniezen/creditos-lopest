@@ -101,7 +101,7 @@ describe("vista Ahorro", () => {
     // The savings account itself is never an origin.
     expect(cierre.origenes.map((o) => o.id)).toEqual(["casa", "casa2"]);
     // The current month's bar is the outline with the amount still to pass.
-    expect(barras.at(-1)).toMatchObject({ mes: "2026-11", etiqueta: "Nov", valor: 631_000, texto: "631 mil", pendiente: true });
+    expect(barras.at(-1)).toMatchObject({ mes: "2026-11", etiqueta: "Nov", valor: 631_000, texto: "$ 631.000", pendiente: true });
   });
 
   it("a cierre already passed is HECHO and its bar is filled, even if passed the next month", () => {
@@ -116,7 +116,7 @@ describe("vista Ahorro", () => {
     const v = listo(construirVistaAhorro({ ...data, historial: historial("2026-10") }, cierres));
     expect(v.cierre.estado).toBe("HECHO");
     expect(v.cierre.hecho).toEqual({ monto: 7_000_000, fecha: "2026-11-02" });
-    expect(v.barras.at(-1)).toMatchObject({ mes: "2026-10", valor: 7_000_000, texto: "7 M", pendiente: false });
+    expect(v.barras.at(-1)).toMatchObject({ mes: "2026-10", valor: 7_000_000, texto: "$ 7.000.000", pendiente: false });
 
     // Seen from November: the 7 M dated the 2nd belongs to October, not November.
     const nov = listo(
@@ -170,11 +170,11 @@ describe("vista Ahorro", () => {
   it("bar labels and cierre keys", () => {
     expect([0, 300_000, 631_000, 1_000_000, 2_500_000, 7_000_000].map(textoBarra)).toEqual([
       "—",
-      "300 mil",
-      "631 mil",
-      "1 M",
-      "2,5 M",
-      "7 M",
+      "$ 300.000",
+      "$ 631.000",
+      "$ 1.000.000",
+      "$ 2.500.000",
+      "$ 7.000.000",
     ]);
     expect(claveCierre("2026-11", 0)).toBe("ahorro-cierre-2026-11-0");
     expect(prefijoCierre("2026-11")).toBe("ahorro-cierre-2026-11-");

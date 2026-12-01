@@ -355,7 +355,7 @@ describe("8 · crédito más de N días sin pagos", () => {
     );
     expect(a).toHaveLength(1);
     expect(a[0]).toMatchObject({
-      texto: "3 créditos sin pagos hace más de 90 días · $ 8,4 M",
+      texto: "3 créditos sin pagos hace más de 90 días · $ 8.400.000",
       refs: ["a", "b", "c"],
       montos: { saldo: 8_400_000 },
       elemento: "en-la-calle",

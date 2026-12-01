@@ -1,6 +1,6 @@
 import { cnTableroRecipes as r } from "@/design-system/recipes/casa-negocio";
 
-import { formatMillions } from "../shared/format";
+import { formatMoney } from "../shared/format";
 import type { MoneyPathData } from "../types";
 import { moneyPathSteps } from "./money-path-geometry";
 
@@ -27,7 +27,7 @@ export function MoneyPath({ data }: { data: MoneyPathData }) {
               </span>
               <div>
                 <h3 className={r.pathStepTitle}>{step.title}</h3>
-                <div className={r.pathTotal}>{formatMillions(step.total)}</div>
+                <div className={r.pathTotal}>{formatMoney(step.total)}</div>
                 {step.note ? (
                   <div
                     className={
@@ -74,7 +74,7 @@ export function MoneyPath({ data }: { data: MoneyPathData }) {
                           {part.label}
                         </span>
                         <span className={r.pathCaptionValue}>
-                          {formatMillions(part.amount)}
+                          {formatMoney(part.amount)}
                         </span>
                       </>
                     ) : null}
@@ -96,7 +96,7 @@ export function MoneyPath({ data }: { data: MoneyPathData }) {
                   />
                   <span className={r.tone[part.tone]}>{part.label}</span>
                   <span className={r.pathCaptionValue}>
-                    {formatMillions(part.amount)}
+                    {formatMoney(part.amount)}
                   </span>
                 </li>
               ))}

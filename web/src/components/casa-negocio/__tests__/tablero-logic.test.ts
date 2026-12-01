@@ -8,19 +8,20 @@ import {
   gruposDe,
   moduloDe,
 } from "../header/tabs";
-import { formatMillions, formatMoney } from "../shared/format";
+import { formatMoney } from "../shared/format";
 import { calendarCells } from "../tablero/calendar-grid";
 import { envelopeFillPct, envelopeState } from "../tablero/envelope-state";
 import { moneyPathSteps } from "../tablero/money-path-geometry";
 import type { QuickEntryOptions } from "../types";
 
-describe("formatMoney / formatMillions", () => {
+describe("formatMoney / formatMoney", () => {
   it("writes pesos as the canvas does, with a true minus sign", () => {
     expect(formatMoney(1_787_000)).toBe("$ 1.787.000");
     expect(formatMoney(-1_499_000)).toBe("−$ 1.499.000");
     expect(formatMoney(0)).toBe("$ 0");
-    expect(formatMillions(6_240_000)).toBe("$ 6,2 M");
-    expect(formatMillions(186_400_000)).toBe("$ 186,4 M");
+    expect(formatMoney(6_240_000)).toBe("$ 6.240.000");
+    expect(formatMoney(1_735_912.5)).toBe("$ 1.735.912,50");
+    expect(formatMoney(186_400_000)).toBe("$ 186.400.000");
   });
 });
 
@@ -62,7 +63,7 @@ describe("moneyPathSteps", () => {
 
   it("totals the canvas month", () => {
     expect(steps.map((step) => step.total)).toEqual([base, base, 5_500_000]);
-    expect(steps[1].note).toBe("Incluye gastos por $ 0,2 M");
+    expect(steps[1].note).toBe("Incluye gastos por $ 180.000");
   });
 
   it("puts step 3 right under «A la casa», as wide as it, with the teal arrow at its centre", () => {
@@ -97,7 +98,7 @@ describe("moneyPathSteps", () => {
       house: { fixed: 4_000_000, variable: 2_000_000, surplus: -500_000 },
     });
     expect(over[2]).toMatchObject({
-      note: "Faltaron $ 0,5 M",
+      note: "Faltaron $ 500.000",
       noteTone: "problem",
     });
     expect(over[2].widthPct).toBeCloseTo((6_000_000 / base) * 100, 6);

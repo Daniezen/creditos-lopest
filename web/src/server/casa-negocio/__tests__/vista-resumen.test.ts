@@ -274,7 +274,7 @@ describe("ganancia y retiros", () => {
     expect(vista.ganancia.mesesCapitalBajo).toEqual(["2026-09", "2026-10", "2026-11"]);
     expect(vista.ganancia.capitalPerdido).toBeCloseTo(66_666.67 + 166_666.67 + 150_000, 2);
     expect(vista.ganancia.aviso).toBe(
-      "En septiembre, octubre y noviembre se llevó a la casa más de lo que ganó el negocio: el capital bajó $ 383.333.",
+      "En septiembre, octubre y noviembre se llevó a la casa más de lo que ganó el negocio: el capital bajó $ 383.333,34.",
     );
   });
 
@@ -351,7 +351,7 @@ describe("cartera", () => {
     expect(vista.cartera.tramos.map((t) => t.label)).toEqual(["Al día", "1 a 30 días", "31 a 60 días", "61 a 90 días", "Más de 90 días"]);
     expect(vista.cartera.enLaCalle).toBe(181_300_000.75);
     expect(vista.cartera.creditos).toBe(40);
-    expect(vista.cartera.lectura).toContain("más de 90 días, $ 8,4 M en 3 créditos");
+    expect(vista.cartera.lectura).toContain("más de 90 días, $ 8.400.000 en 3 créditos");
     expect(vista.cartera.lectura).not.toContain("31 a 60");
   });
 

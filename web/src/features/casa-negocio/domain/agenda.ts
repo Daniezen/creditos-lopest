@@ -9,7 +9,7 @@ import type {
   RetiroInput,
 } from "./inputs";
 import { assertPesos, sumarPesos } from "./money";
-import { millones, pesos, plural } from "./texto";
+import { pesos, plural } from "./texto";
 
 /**
  * "Agenda del mes": the events that feed both the month line (ModuloTabs.dc.html) and the
@@ -199,7 +199,7 @@ export function construirAgenda(input: AgendaInput): AgendaMes {
       dia: r.fecha,
       tipo: "RETIRO",
       estado: "HECHO",
-      texto: `Retiro +${millones(monto)}`,
+      texto: `Retiro +${pesos(monto)}`,
       titulo: "Retiro a la casa",
       detalle: `${pesos(monto)} · ${r.cuentaOrigen} → ${r.cuentaDestino}`,
       monto,

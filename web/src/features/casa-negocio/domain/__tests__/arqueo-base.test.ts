@@ -10,7 +10,7 @@ import {
   sumarMeses,
 } from "../dates";
 import { assertPesos, porcentajeEntero } from "../money";
-import { millones, pesos } from "../texto";
+import { pesos } from "../texto";
 
 describe("arqueo", () => {
   it("lienzo: 3 de 5 cuadran, Nequi faltan $ 50.000, Bancolombia por contar", () => {
@@ -133,9 +133,7 @@ describe("dinero y texto", () => {
     expect(pesos(5_000)).toBe("$ 5.000");
     expect(pesos(-1_499_000)).toBe("−$ 1.499.000");
     expect(pesos(0)).toBe("$ 0");
-    expect(millones(3_000_000)).toBe("3,0 M");
-    expect(millones(8_400_000)).toBe("8,4 M");
-    expect(millones(186_400_000)).toBe("186,4 M");
-    expect(millones(-2_049_999)).toBe("−2,0 M");
+    expect(pesos(1_735_912.5)).toBe("$ 1.735.912,50");
+    expect(pesos(0.07)).toBe("$ 0,07");
   });
 });
