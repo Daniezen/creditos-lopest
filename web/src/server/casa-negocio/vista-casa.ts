@@ -331,7 +331,10 @@ export function construirVistaCasa(datos: CasaNegocioMes): VistaCasa {
           id: m.id,
           clase: m.tipo === "GASTO_FIJO" ? "fijo" : "variable",
           // The «Detalle» typed with the expense (luces, árbol…) follows its name.
-          nombre: [categoria.get(m.categoriaId ?? "")?.nombre ?? "Gasto de la casa", m.nota]
+          nombre: [
+            categoria.get(m.categoriaId ?? "")?.nombre ?? "Gasto de la casa",
+            m.nota,
+          ]
             .filter(Boolean)
             .join(" · "),
           detalle: cuenta(m.cuentaOrigenId),
@@ -379,7 +382,12 @@ export function construirVistaCasa(datos: CasaNegocioMes): VistaCasa {
         fila = {
           id: m.id,
           clase: "otro",
-          nombre: [datos.configuracion.cuentaAhorroId === m.cuentaDestinoId ? "Al ahorro" : "Traslado", m.nota]
+          nombre: [
+            datos.configuracion.cuentaAhorroId === m.cuentaDestinoId
+              ? "Al ahorro"
+              : "Traslado",
+            m.nota,
+          ]
             .filter(Boolean)
             .join(" · "),
           detalle: `${cuenta(m.cuentaOrigenId)} → ${cuenta(m.cuentaDestinoId)}`,

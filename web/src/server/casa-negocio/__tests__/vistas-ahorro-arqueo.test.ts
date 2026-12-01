@@ -264,3 +264,22 @@ describe("vista Arqueo", () => {
     expect(diaCorto("2026-11-02")).toBe("2 nov");
   });
 });
+
+describe("Ahorro: desglose del cierre y movimientos", () => {
+  it("explains the cierre part by part and lists what entered or left savings", () => {
+    const movimientos = [
+      ...movimientosNoviembre,
+      { ...movimiento("t1", "TRASLADO", 200_000, "2026-11-20"), cuentaOrigenId: "casa", cuentaDestinoId: "nu", nota: "Prima" },
+      { ...movimiento("g1", "GASTO_VARIABLE", 50_000, "2026-11-21"), cuentaOrigenId: "nu" },
+    ];
+    const v = listo(construirVistaAhorro(mesFixture({ movimientos }), []));
+    const d = v.cierre.desglose;
+    expect(d.entro - d.fijos - d.variables - d.fijosPorPagar).toBe(d.alCierre);
+    expect(d.alCierre).toBe(v.cierre.sobrante);
+    expect(v.movimientos.map((m) => [m.id, m.monto])).toEqual([
+      ["g1", -50_000],
+      ["t1", 200_000],
+    ]);
+    expect(v.movimientos[1].nombre).toBe("Traslado · Prima");
+  });
+});

@@ -138,6 +138,7 @@ export function CierreCard({ cierre, destino, pasar }: CierreCardProps) {
           {figura === null ? "—" : pesos(figura)}
         </div>
         {cierre.estado === "SIN_ORIGEN" ? null : ruta}
+        {cierre.estado === "FUTURO" ? null : <Desglose d={cierre.desglose} />}
       </div>
 
       {cierre.estado === "HECHO" && cierre.hecho ? (
@@ -254,4 +255,25 @@ export function CierreCard({ cierre, destino, pasar }: CierreCardProps) {
 
 function nombreDelMes(dia: string): string {
   return NOMBRES_MES[Number(dia.slice(5, 7)) - 1] ?? "";
+}
+
+/**
+ * How the cierre is made: entró − fijos − variables − fijos por pagar. Mid-
+ * month the unpaid fixed expenses are still ahead, which is why this can be
+ * negative while the Tablero's «Queda hoy» is positive.
+ */
+function Desglose({ d }: { d: CierreCardProps["cierre"]["desglose"] }) {
+  return (
+    <p className={cnAhorroRecipes.closingDone}>
+      Entró {pesos(d.entro)} − fijos {pesos(d.fijos)} − variables{" "}
+      {pesos(d.variables)}
+      {d.fijosPorPagar > 0
+        ? ` − fijos por pagar ${pesos(d.fijosPorPagar)}`
+        : ""}
+      .
+      {d.alCierre < 0
+        ? ` Con lo que ha entrado no alcanza para los fijos que faltan: faltan ${pesos(-d.alCierre)}, así que este mes no queda para el ahorro.`
+        : ""}
+    </p>
+  );
 }

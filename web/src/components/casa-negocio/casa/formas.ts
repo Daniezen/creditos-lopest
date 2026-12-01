@@ -107,8 +107,13 @@ export const FORMA_TRASLADO_CASA: FormaMovimiento = {
  * both sides), so the group picks Negocio's or Casa's form; both send the same
  * fields, which is why `payloadDe` can keep reading `FORMAS`.
  */
-export function formaDe(tipo: TipoMovimiento, grupo: GrupoCampo = "NEGOCIO"): FormaMovimiento {
-  return tipo === "TRASLADO" && grupo === "CASA" ? FORMA_TRASLADO_CASA : FORMAS[tipo];
+export function formaDe(
+  tipo: TipoMovimiento,
+  grupo: GrupoCampo = "NEGOCIO",
+): FormaMovimiento {
+  return tipo === "TRASLADO" && grupo === "CASA"
+    ? FORMA_TRASLADO_CASA
+    : FORMAS[tipo];
 }
 
 /** The form's values, as text, exactly what the zod schema parses. */

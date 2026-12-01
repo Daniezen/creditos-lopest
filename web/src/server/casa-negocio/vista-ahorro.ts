@@ -128,6 +128,8 @@ export interface CierreVista {
   origenId: string | null;
   /** Viewer holds `casa_negocio.anotar`. */
   puedePasar: boolean;
+  /** How the sobrante is made, so a negative one explains itself. */
+  desglose: DesgloseCierre;
 }
 
 export type VistaAhorro =
@@ -140,6 +142,8 @@ export type VistaAhorro =
       meta: { monto: number; porcentaje: number; falta: number } | null;
       cierre: CierreVista;
       barras: BarraAhorro[];
+      /** This month's movements in and out of the savings account, newest first. */
+      movimientos: MovimientoAhorroVista[];
       avisos: AvisoVista[];
     };
 
@@ -160,6 +164,16 @@ function etiquetaMes(mes: Mes): string {
  * not fall due this month owes nothing.
  */
 export function sobranteCasa(data: CasaNegocioMes): number {
+  return desgloseCierre(data).alCierre;
+}
+
+/**
+ * The parts of the house «al cierre», as the Ahorro card writes them:
+ * entró − fijos pagados − variables − fijos que faltan por pagar. Mid-month
+ * the unpaid fixed expenses are still ahead, so this can be negative while
+ * the Tablero's «Queda hoy» (which ignores them) is positive.
+ */
+export function desgloseCierre(data: CasaNegocioMes): DesgloseCierre {
   const suma = (tipo: string) =>
     data.movimientos
       .filter((m) => m.tipo === tipo)
@@ -172,17 +186,45 @@ export function sobranteCasa(data: CasaNegocioMes): number {
         Math.max(0, Math.round(c.monto ?? 0) - Math.round(c.gastadoMes)),
       0,
     );
+  const entro = suma("RETIRO_CASA") + suma("INGRESO_CASA");
+  const fijos = suma("GASTO_FIJO");
+  const variables = suma("GASTO_VARIABLE");
   const casa = calcularCuentasCasa({
     ingresos: {
       retirosRecibidos: suma("RETIRO_CASA"),
       ingresosExtra: suma("INGRESO_CASA"),
     },
-    fijos: suma("GASTO_FIJO"),
-    variables: suma("GASTO_VARIABLE"),
+    fijos,
+    variables,
     fijosSinPagar,
     quedaEnSobres: 0,
   });
-  return casa.alCierre;
+  return {
+    entro,
+    fijos,
+    variables,
+    fijosPorPagar: fijosSinPagar,
+    alCierre: casa.alCierre,
+  };
+}
+
+export interface DesgloseCierre {
+  entro: number;
+  fijos: number;
+  variables: number;
+  fijosPorPagar: number;
+  alCierre: number;
+}
+
+/** A movement in or out of the savings account this month («Movimientos del ahorro»). */
+export interface MovimientoAhorroVista {
+  id: string;
+  fecha: FechaDia;
+  nombre: string;
+  /** The other account, «Efectivo Casa → Nu». */
+  detalle: string;
+  /** Signed: positive enters savings, negative leaves it. */
+  monto: number;
 }
 
 export function construirVistaAhorro(
@@ -257,7 +299,49 @@ export function construirVistaAhorro(
     origenes,
     origenId,
     puedePasar: data.usuario.capacidades.includes("ANOTAR"),
+    desglose: desgloseCierre(data),
   };
+
+  // Every movement of the month that enters or leaves the savings account.
+  const nombreCuenta = new Map(data.cuentas.map((c) => [c.id, c.nombre]));
+  const categoria = new Map(data.categorias.map((c) => [c.id, c.nombre]));
+  const NOMBRE: Record<string, string> = {
+    GASTO_FIJO: "Gasto fijo",
+    GASTO_VARIABLE: "Gasto variable",
+    INGRESO_CASA: "Ingreso",
+    RETIRO_CASA: "Retiro del negocio",
+    TRASLADO: "Traslado",
+    APORTE: "Aporte al negocio",
+    GASTO_NEGOCIO: "Gasto del negocio",
+  };
+  const movimientos: MovimientoAhorroVista[] = data.movimientos
+    .filter(
+      (m) =>
+        m.cuentaOrigenId === cuentaAhorro.id ||
+        m.cuentaDestinoId === cuentaAhorro.id,
+    )
+    .map((m) => {
+      const entra =
+        m.cuentaDestinoId === cuentaAhorro.id &&
+        m.cuentaOrigenId !== cuentaAhorro.id;
+      const base =
+        (m.categoriaId && categoria.get(m.categoriaId)) ||
+        NOMBRE[m.tipo] ||
+        "Movimiento";
+      const otra = entra ? m.cuentaOrigenId : m.cuentaDestinoId;
+      return {
+        id: m.id,
+        fecha: m.fecha,
+        nombre: [base, m.nota].filter(Boolean).join(" · "),
+        detalle: otra
+          ? `${entra ? "Desde" : "A"} ${nombreCuenta.get(otra) ?? ""}`
+          : entra
+            ? "Entrada"
+            : "Salida",
+        monto: entra ? Math.round(m.monto) : -Math.round(m.monto),
+      };
+    })
+    .sort((a, b) => b.fecha.localeCompare(a.fecha));
 
   // Bars: what went into savings each month. Cierre transfers count for the
   // month they closed, not the day they were made; every other deposit by date.
@@ -304,6 +388,7 @@ export function construirVistaAhorro(
     meta,
     cierre,
     barras,
+    movimientos,
     avisos,
   };
 }

@@ -199,7 +199,9 @@ function FormularioEdicion({
   useFocoInicial(formRef);
   const forma = formaDe(
     v.tipo,
-    opciones.cuentasCasa.some((c) => c.id === movimiento.cuentaOrigenId) ? "CASA" : "NEGOCIO",
+    opciones.cuentasCasa.some((c) => c.id === movimiento.cuentaOrigenId)
+      ? "CASA"
+      : "NEGOCIO",
   );
   const e = estado.campos;
   const cuentas = (grupo: "CASA" | "NEGOCIO") =>

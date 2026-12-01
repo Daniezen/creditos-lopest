@@ -9,6 +9,7 @@ import { CierreCard, type CierreCardProps } from "./cierre-card";
 import { DepositsChart } from "./deposits-chart";
 import { EstadoTab } from "./estado";
 import { GoalRing } from "./goal-ring";
+import { MovimientosAhorro } from "./movimientos-ahorro";
 
 /**
  * Ahorro tab content (`Ahorro.dc.html`): goal ring and the dark cierre card
@@ -65,6 +66,11 @@ export function AhorroView({
         />
       </div>
       <DepositsChart barras={vista.barras} />
+      <MovimientosAhorro
+        movimientos={vista.movimientos}
+        cuenta={vista.cuenta.nombre}
+        nombreMes={vista.cierre.titulo.replace(/^Cierre de /, "")}
+      />
     </>
   );
 }

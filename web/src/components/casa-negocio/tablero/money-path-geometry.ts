@@ -136,7 +136,14 @@ export function moneyPathSteps({
       parts: nonZero([
         part("fijos", "Fijos", house.fixed, "casa", "casa"),
         part("variables", "Variables", house.variable, "casa-soft", "casa"),
-        part("sobra", "Sobra", Math.max(house.surplus, 0), "ahorro", "ahorro"),
+        // «Queda hoy», not «Sobra»: the unpaid fijos are still ahead (Ahorro shows the cierre).
+        part(
+          "sobra",
+          "Queda hoy",
+          Math.max(house.surplus, 0),
+          "ahorro",
+          "ahorro",
+        ),
       ]),
       arrow: null,
     },

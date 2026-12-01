@@ -210,13 +210,19 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
             onChange={(id) => {
               setCuentaId(id);
               // A traslado cannot land where it left: move the destination away.
-              if (id === destinoId) setDestinoId(formulario.cuentas.find((c) => c.id !== id)?.id ?? "");
+              if (id === destinoId)
+                setDestinoId(
+                  formulario.cuentas.find((c) => c.id !== id)?.id ?? "",
+                );
             }}
             opciones={formulario.cuentas.map((c) => ({
               value: c.id,
               label: c.nombre,
             }))}
-            error={e.cuentaOrigenId || (tipo === "TRASLADO" ? undefined : e.cuentaDestinoId)}
+            error={
+              e.cuentaOrigenId ||
+              (tipo === "TRASLADO" ? undefined : e.cuentaDestinoId)
+            }
           />
           {tipo === "TRASLADO" ? (
             <CampoSelect
@@ -225,7 +231,11 @@ export function AnotarCasa({ formulario, hoy, fijoInicial }: AnotarCasaProps) {
               value={destinoId}
               onChange={setDestinoId}
               opciones={destinos.map((c) => ({ value: c.id, label: c.nombre }))}
-              vacio={destinos.length === 0 ? "Hace falta otra cuenta de la casa" : undefined}
+              vacio={
+                destinos.length === 0
+                  ? "Hace falta otra cuenta de la casa"
+                  : undefined
+              }
               error={e.cuentaDestinoId}
             />
           ) : null}
